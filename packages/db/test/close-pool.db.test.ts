@@ -3,29 +3,80 @@
 // with no listener, crashing the run. closePool() returns only once every connection has closed.
 import pg from 'pg';
 import { describe, expect, inject, it } from 'vitest';
-import { closePool } from '../src/pool.js';
+import { closePool, createPool } from '../src/pool.js';
 import { roleUrl } from '../src/roles.js';
 import { useTestDatabase } from '../src/testing/index.js';
 
 const testDb = useTestDatabase();
 
-describe('closePool()', () => {
-  it('returns only after every connection, idle or checked out, has closed', async () => {
-    const pool = new pg.Pool({
-      connectionString: roleUrl(inject('platformDb').adminUrl, 'app_user', testDb.name),
-      max: 3,
+/** A pool on the test database that records whether each connection it made has closed. */
+function trackedPool(max: number) {
+  const pool = createPool({
+    connectionString: roleUrl(inject('platformDb').adminUrl, 'app_user', testDb.name),
+    max,
+  });
+  const ended: boolean[] = [];
+  pool.on('connect', (client) => {
+    const i = ended.push(false) - 1;
+    client.on('end', () => {
+      ended[i] = true;
     });
-    const [a, b, c] = await Promise.all([pool.connect(), pool.connect(), pool.connect()]);
+  });
+  return { pool, ended };
+}
+
+describe('closePool()', () => {
+  it('returns only after every idle connection has closed', async () => {
+    const { pool, ended } = trackedPool(3);
+    const clients = await Promise.all([pool.connect(), pool.connect(), pool.connect()]);
+    for (const c of clients) c.release();
+    await closePool(pool);
+    expect(ended).toEqual([true, true, true]);
+  });
+
+  it('waits for a connection released during the close', async () => {
+    const { pool, ended } = trackedPool(2);
+    const [a, b] = await Promise.all([pool.connect(), pool.connect()]);
+    a.release();
+    const closing = closePool(pool);
+    b.release();
+    await closing;
+    expect(ended).toEqual([true, true]);
+  });
+
+  it('waits for a connection that was already being removed', async () => {
+    // pg-pool forgets a connection as soon as it starts closing it, so with this the only one, the
+    // pool has nothing left to wait for: only createPool()'s own record still knows about it.
+    const { pool, ended } = trackedPool(1);
+    const a = await pool.connect();
+    a.release(new Error('the query failed: drop this connection'));
+    await closePool(pool);
+    expect(ended).toEqual([true]);
+  });
+
+  it('absorbs connection errors raised while the pool shuts down, and still waits for each', async () => {
+    const { pool, ended } = trackedPool(2);
+    const [a, b] = await Promise.all([pool.connect(), pool.connect()]);
     a.release();
     b.release();
-    let closed = 0;
-    pool.on('remove', () => {
-      closed += 1;
-    });
     const closing = closePool(pool);
-    c.release();
+    // What a forced drop does to a connection that has not closed yet.
+    (a as unknown as { emit(event: string, error: Error): void }).emit(
+      'error',
+      new Error('terminating connection due to administrator command'),
+    );
     await closing;
-    expect(closed).toBe(3);
+    expect(ended).toEqual([true, true]);
+  });
+
+  it('returns when a connection attempt in progress fails, instead of hanging', async () => {
+    const pool = new pg.Pool({ connectionString: 'postgres://nobody@127.0.0.1:1/none' });
+    const attempt = pool.connect().then(
+      () => 'connected',
+      () => 'failed',
+    );
+    await expect(closePool(pool, { timeoutMs: 5_000 })).resolves.toBeUndefined();
+    expect(await attempt).toBe('failed');
   });
 
   it('closes a pool that never connected', async () => {
@@ -33,19 +84,12 @@ describe('closePool()', () => {
     await expect(closePool(pool)).resolves.toBeUndefined();
   });
 
-  it('absorbs a connection error raised while the pool shuts down', async () => {
-    const pool = new pg.Pool({
-      connectionString: roleUrl(inject('platformDb').adminUrl, 'app_user', testDb.name),
-      max: 1,
-    });
-    const client = await pool.connect();
-    client.release();
-    const closing = closePool(pool);
-    // What the forced drop does to a connection that has not closed yet.
-    (client as unknown as { emit(event: string, error: Error): void }).emit(
-      'error',
-      new Error('terminating connection due to administrator command'),
+  it('fails loudly, instead of hanging, when a connection is never given back', async () => {
+    const { pool } = trackedPool(1);
+    const held = await pool.connect();
+    await expect(closePool(pool, { timeoutMs: 200 })).rejects.toThrow(
+      /1 database connection\(s\) did not close within 200 ms/,
     );
-    await expect(closing).resolves.toBeUndefined();
+    held.release();
   });
 });

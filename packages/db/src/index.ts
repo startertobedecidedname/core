@@ -3,5 +3,5 @@
 export * as schema from './schema/index.js';
 export { DB_ROLES, roleUrl, type DbRole } from './roles.js';
 export { MIGRATIONS_FOLDER, runMigrations } from './migrate.js';
-export { closePool } from './pool.js';
+export { closePool, createPool } from './pool.js';
 export * from './tenancy/index.js';

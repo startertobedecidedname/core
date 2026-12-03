@@ -4,8 +4,8 @@
 // Attributes fall into three tiers:
 // - known UI attributes (alt, title, label, placeholder, the aria-* text attributes, React Native
 //   accessibility text, and common component text props): any literal with a letter is reported;
-// - known non-UI attributes (className, id, key, href, src, type, name, role, style, rel, target,
-//   data-*, the other aria-* attributes, ...): never reported;
+// - known non-UI attributes (className and any *ClassName, id, key, href, src, type, name, role,
+//   style, rel, target, data-*, the other aria-* attributes, ...): never reported;
 // - any other attribute (a custom component prop, value, content, ...): reported when the literal
 //   reads like prose, that is it has two words or starts with a capital letter. So
 //   `variant="primary"` and `value="fr"` pass, while `tagline="Fresh every day"` and
@@ -65,6 +65,7 @@ const NON_UI_ATTRIBUTES = new Set([
   'class',
   'className',
   'color',
+  'controlsList',
   'crossOrigin',
   'd',
   'decoding',
@@ -72,6 +73,7 @@ const NON_UI_ATTRIBUTES = new Set([
   'encType',
   'enterKeyHint',
   'fill',
+  'fontFamily',
   'for',
   'form',
   'height',
@@ -80,6 +82,7 @@ const NON_UI_ATTRIBUTES = new Set([
   'htmlFor',
   'httpEquiv',
   'icon',
+  'iconName',
   'id',
   'inputMode',
   'itemProp',
@@ -92,10 +95,12 @@ const NON_UI_ATTRIBUTES = new Set([
   'name',
   'nativeID',
   'pattern',
+  'preserveAspectRatio',
   'property',
   'referrerPolicy',
   'rel',
   'role',
+  'sandbox',
   'sizes',
   'src',
   'srcSet',
@@ -103,14 +108,23 @@ const NON_UI_ATTRIBUTES = new Set([
   'style',
   'target',
   'testID',
+  'timeZone',
+  'transition',
+  'tw',
   'type',
   'viewBox',
   'width',
   'xmlns',
 ]);
 
-/** Elements whose children are code or data, not text: CSS and scripts (including JSON-LD). */
-const CODE_ELEMENTS = new Set(['script', 'style']);
+/**
+ * Elements whose children are code or data, not text: CSS and scripts (including JSON-LD), and
+ * the framework script component (`<Script>`).
+ */
+const CODE_ELEMENTS = new Set(['script', 'style', 'Script']);
+
+/** Image placeholder modes (`placeholder="blur"` on an image component), not placeholder text. */
+const PLACEHOLDER_MODES = new Set(['blur', 'empty']);
 
 const LETTER = /\p{L}/u;
 // Prose: two words, or a capitalised word.
@@ -121,7 +135,12 @@ const UNIT_ONLY = /^[^\p{L}]*(?:px|r?em|v[hw]|vmin|vmax|[dsl]vh|ch|ex|fr|deg|m?s
 /** @param {string} name */
 function attributeTier(name) {
   if (UI_ATTRIBUTES.has(name)) return 'ui';
-  if (NON_UI_ATTRIBUTES.has(name) || name.startsWith('data-') || name.startsWith('aria-')) {
+  if (
+    NON_UI_ATTRIBUTES.has(name) ||
+    name.endsWith('ClassName') ||
+    name.startsWith('data-') ||
+    name.startsWith('aria-')
+  ) {
     return 'none';
   }
   return 'prose';
@@ -178,26 +197,57 @@ function renderedStrings(node) {
     case 'TSTypeAssertion':
       return renderedStrings(node.expression);
     case 'CallExpression':
-      // A literal argument is data for the callee (`t('key')`); a callback's return is rendered.
-      return node.arguments.flatMap((/** @type {any} */ arg) => returnedStrings(arg));
+      // A literal argument is data for the callee (`t('key')`); a callback's return is rendered,
+      // and so is the receiver of a method call (`"Hello".toUpperCase()`, `["A", "B"].join()`).
+      return [
+        ...(node.callee.type === 'MemberExpression' ? renderedStrings(node.callee.object) : []),
+        ...node.arguments.flatMap((/** @type {any} */ arg) => returnedStrings(arg)),
+      ];
     default:
       return [];
   }
 }
 
+const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration']);
+
+/**
+ * The return statements of a function body, at any depth (inside `if`, loops, `switch`, `try`),
+ * but not those of nested functions.
+ *
+ * @param {any} node
+ * @param {any[]} out
+ */
+function collectReturns(node, out) {
+  if (node === null || typeof node !== 'object' || typeof node.type !== 'string') return;
+  if (FUNCTIONS.has(node.type)) return;
+  if (node.type === 'ReturnStatement') out.push(node);
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'parent') continue;
+    if (Array.isArray(value)) for (const child of value) collectReturns(child, out);
+    else collectReturns(value, out);
+  }
+}
+
 /** @param {any} fn @returns {any[]} */
 function returnedStrings(fn) {
-  if (fn.type !== 'ArrowFunctionExpression' && fn.type !== 'FunctionExpression') return [];
+  if (!FUNCTIONS.has(fn.type)) return [];
   if (fn.body.type !== 'BlockStatement') return renderedStrings(fn.body);
-  return fn.body.body
-    .filter((/** @type {any} */ s) => s.type === 'ReturnStatement')
-    .flatMap((/** @type {any} */ s) => renderedStrings(s.argument));
+  /** @type {any[]} */
+  const returns = [];
+  for (const statement of fn.body.body) collectReturns(statement, returns);
+  return returns.flatMap((s) => renderedStrings(s.argument));
 }
 
 /** @param {any} element a JSXElement @returns {string | undefined} */
 function elementName(element) {
   const name = element?.openingElement?.name;
   return name?.type === 'JSXIdentifier' ? name.name : undefined;
+}
+
+/** @param {any} key a property key @returns {string} */
+function propertyName(key) {
+  if (key.type === 'Identifier') return key.name;
+  return typeof key.value === 'string' ? key.value : '';
 }
 
 /** @type {RuleModule} */
@@ -223,8 +273,21 @@ export const noLiteralUiStrings = {
         data: { text: JSON.stringify(context.sourceCode.getText(node).trim().slice(0, 40)) },
       });
     };
+    /** @param {any} object an ObjectExpression: each property is checked like an attribute */
+    const checkObject = (object) => {
+      for (const prop of object.properties) {
+        if (prop.type !== 'Property' || prop.computed) continue;
+        const tier = attributeTier(propertyName(prop.key));
+        if (tier !== 'none') checkValue(prop.value, tier);
+      }
+    };
     /** @param {any} expression @param {'ui' | 'prose'} tier */
     const checkValue = (expression, tier) => {
+      // `options={{ title: "Home" }}`, `accessibilityValue={{ text: "Half full" }}`.
+      if (expression?.type === 'ObjectExpression') {
+        checkObject(expression);
+        return;
+      }
       for (const node of renderedStrings(expression)) {
         if (tier === 'ui' || PROSE.test(literalText(node) ?? '')) report(node);
       }
@@ -254,20 +317,13 @@ export const noLiteralUiStrings = {
         const tier = attributeTier(name);
         if (tier === 'none') return;
         const value = node.value;
+        if (name === 'placeholder' && PLACEHOLDER_MODES.has(value?.value)) return;
         if (value?.type === 'Literal') checkValue(value, tier);
         else if (value?.type === 'JSXExpressionContainer') checkValue(value.expression, tier);
       },
       /** @param {any} node `{...{ title: "Home" }}` spreads attributes too */
       JSXSpreadAttribute(node) {
-        if (node.argument?.type !== 'ObjectExpression') return;
-        for (const prop of node.argument.properties) {
-          if (prop.type !== 'Property' || prop.computed) continue;
-          const key = prop.key;
-          const name =
-            key.type === 'Identifier' ? key.name : typeof key.value === 'string' ? key.value : '';
-          const tier = attributeTier(name);
-          if (tier !== 'none') checkValue(prop.value, tier);
-        }
+        if (node.argument?.type === 'ObjectExpression') checkObject(node.argument);
       },
     });
   },

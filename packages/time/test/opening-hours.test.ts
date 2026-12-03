@@ -198,6 +198,15 @@ describe('parseOpeningHours: validation', () => {
       'exceptions[0].intervals[0]',
     ],
     [
+      'a Christmas Eve exception until 03:00 running into Friday’s weekly 01:00 opening',
+      {
+        weekly: [{ day: 5, opens: '01:00', closes: '05:00' }],
+        exceptions: [{ date: '2026-12-24', intervals: [{ opens: '20:00', closes: '03:00' }] }],
+      },
+      'overlapping_intervals',
+      'exceptions[0].intervals[0]',
+    ],
+    [
       'an overnight exception running into the next day’s exception',
       {
         weekly: [],

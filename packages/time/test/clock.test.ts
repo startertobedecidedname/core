@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { Temporal, createManualClock, fixedClock, systemClock } from '../src/index.js';
+import { readFileSync } from 'node:fs';
+
+import * as root from '../src/index.js';
+import { Temporal } from '../src/index.js';
+import { systemClock } from '../src/system.js';
+import { createManualClock, fixedClock } from '../src/testing.js';
 
 const T0 = Temporal.Instant.from('2026-03-08T06:59:00Z');
 
@@ -31,5 +36,24 @@ describe('Clock', () => {
 
   it('the system clock returns a Temporal.Instant', () => {
     expect(systemClock.now()).toBeInstanceOf(Temporal.Instant);
+  });
+});
+
+describe('where the clocks are exported', () => {
+  it('the package root exports no clock implementation: domain code gets a Clock injected', () => {
+    expect(Object.keys(root)).not.toContain('systemClock');
+    expect(Object.keys(root)).not.toContain('fixedClock');
+    expect(Object.keys(root)).not.toContain('createManualClock');
+  });
+
+  it('the system clock and the test clocks are subpath exports', () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ) as { exports: Record<string, string> };
+    expect(manifest.exports).toEqual({
+      '.': './src/index.ts',
+      './system': './src/system.ts',
+      './testing': './src/testing.ts',
+    });
   });
 });

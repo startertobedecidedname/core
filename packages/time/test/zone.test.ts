@@ -48,6 +48,32 @@ describe('parseTimeZone', () => {
     },
   );
 
+  it.each([
+    '2026-01-01T00:00Z',
+    '2026-01-01T00:00:00+05:45',
+    '2026-01-01T00:00[Europe/London]',
+    '[Europe/London]',
+    'Europe/London[u-ca=iso8601]',
+    'Europe//London',
+    'Europe/London/',
+  ])('refuses %j: only a plain zone identifier, never a date-time string', (input) => {
+    expect(() => parseTimeZone(input)).toThrow(InvalidTimeZoneError);
+  });
+
+  it('the error has a code and does not echo the input', () => {
+    const input = `Europe/${'x'.repeat(500)}`;
+    let error: unknown;
+    try {
+      parseTimeZone(input);
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(InvalidTimeZoneError);
+    expect((error as InvalidTimeZoneError).code).toBe('invalid_time_zone');
+    expect((error as InvalidTimeZoneError).message).not.toContain('xxxx');
+    expect(JSON.stringify(error)).not.toContain('xxxx');
+  });
+
   it.each([undefined, null, 42, {}])('refuses the non-string %j', (input) => {
     expect(() => parseTimeZone(input)).toThrow(InvalidTimeZoneError);
     expect(isTimeZone(input)).toBe(false);

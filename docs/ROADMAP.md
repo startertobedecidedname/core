@@ -148,6 +148,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 
 **P0-15 Web app skeleton, brand config, performance gates.**
 - Next.js App Router, `packages/brand` (`BRAND_NAME` and the rest), next-intl, the image loader, and `size-limit` plus Lighthouse CI wired into CI.
+- The next-intl request config is wired here (deferred from P0-07, which had no Next.js app): `negotiateLocale` for the locale, `loadMessages` for the messages, and `STRICT_ERROR_HANDLING` for `onError` and `getMessageFallback`, because next-intl's defaults log and render a fallback instead of throwing.
 - *Accept:* changing `BRAND_NAME` changes every rendered title. A missing brand config fails the production build. A sample page meets the storefront budget in CI.
 
 **P0-16 Design system v1.**

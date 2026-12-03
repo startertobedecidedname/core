@@ -25,6 +25,8 @@ How the gates in `docs/QUALITY.md` §2 are implemented, how to run them locally,
 
 Gates 6, 7, 11, 12 and 14 are added by their roadmap items (P0-09, P0-17, P0-15, P1-30 and P3-06).
 
+**The base of the diff-based gates** (the journal check and the residue scan): on a PR, the PR's base; on `main`, the push's previous head. A first push, such as the one that creates `main`, has no previous head, and GitHub sends the all-zero object id. Both gates then compare with git's empty tree, so they check the whole tree (`tools/ci/src/base.ts`). Any other base that git cannot resolve still fails the gate.
+
 ## 2. Gate details
 
 ### Secret scan (gitleaks)

@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  InvalidTimeZoneError,
   OpeningHoursError,
   Temporal,
   isOpenAt,
   parseOpeningHours,
+  parseTimeZone,
   slotsForDate,
   toInstant,
-  type OpeningHoursInput,
+  type OpeningHoursRules,
   type TimeZoneId,
 } from '../src/index.js';
+
+const NAIROBI = parseTimeZone('Africa/Nairobi');
+
+/** Opening hours take their zone from the business record, never from the rules. */
+const hoursIn = (zone: string, rules: OpeningHoursRules) =>
+  parseOpeningHours(rules, parseTimeZone(zone));
 
 const weekdays = (opens: string, closes: string, days = [1, 2, 3, 4, 5, 6, 7]) =>
   days.map((day) => ({ day, opens, closes }));
@@ -19,7 +27,7 @@ const at = (iso: string, zone: string) =>
 
 function errorOf(input: unknown): OpeningHoursError {
   try {
-    parseOpeningHours(input);
+    parseOpeningHours(input, NAIROBI);
   } catch (error) {
     if (error instanceof OpeningHoursError) return error;
     throw error;
@@ -28,21 +36,30 @@ function errorOf(input: unknown): OpeningHoursError {
 }
 
 describe('parseOpeningHours: validation', () => {
-  const valid: OpeningHoursInput = {
-    timeZone: 'Africa/Nairobi',
+  const valid: OpeningHoursRules = {
     weekly: weekdays('09:00', '17:00', [1, 2, 3, 4, 5]),
   };
 
-  it('accepts a valid model and normalises the zone', () => {
-    const hours = parseOpeningHours({ ...valid, timeZone: 'africa/nairobi' });
+  it('binds the rules to the zone it is given', () => {
+    const hours = parseOpeningHours(valid, NAIROBI);
     expect(hours.timeZone).toBe('Africa/Nairobi');
   });
 
+  it.each(['Mars/Olympus', '+03:00', 'Etc/GMT-3'])(
+    'refuses the unvalidated zone %j (re-checked at runtime)',
+    (zone) => {
+      expect(() => parseOpeningHours(valid, zone as TimeZoneId)).toThrow(InvalidTimeZoneError);
+    },
+  );
+
+  it('ignores a zone carried inside the rules: the business record owns the zone', () => {
+    const rules = { ...valid, timeZone: 'Asia/Tokyo' };
+    expect(parseOpeningHours(rules, NAIROBI).timeZone).toBe('Africa/Nairobi');
+  });
+
   it.each([
-    ['an unknown zone', { ...valid, timeZone: 'Mars/Olympus' }, 'invalid_time_zone', 'timeZone'],
-    ['an offset zone', { ...valid, timeZone: '+03:00' }, 'invalid_time_zone', 'timeZone'],
     ['a non-object', 'open 9-5', 'invalid_shape', ''],
-    ['missing weekly', { timeZone: 'Africa/Nairobi' }, 'invalid_shape', 'weekly'],
+    ['missing weekly', {}, 'invalid_shape', 'weekly'],
     [
       'a weekday of 0',
       { ...valid, weekly: [{ day: 0, opens: '09:00', closes: '17:00' }] },
@@ -162,6 +179,36 @@ describe('parseOpeningHours: validation', () => {
       'overlapping_intervals',
       'exceptions[0].intervals[1]',
     ],
+    [
+      'an exception that overlaps the previous day’s overnight interval',
+      {
+        weekly: [{ day: 5, opens: '22:00', closes: '04:00' }],
+        exceptions: [{ date: '2026-06-13', intervals: [{ opens: '00:00', closes: '12:00' }] }],
+      },
+      'overlapping_intervals',
+      'exceptions[0].intervals[0]',
+    ],
+    [
+      'an overnight exception running into the next day’s weekly interval',
+      {
+        weekly: [{ day: 6, opens: '02:00', closes: '10:00' }],
+        exceptions: [{ date: '2026-06-12', intervals: [{ opens: '22:00', closes: '04:00' }] }],
+      },
+      'overlapping_intervals',
+      'exceptions[0].intervals[0]',
+    ],
+    [
+      'an overnight exception running into the next day’s exception',
+      {
+        weekly: [],
+        exceptions: [
+          { date: '2026-06-12', intervals: [{ opens: '22:00', closes: '04:00' }] },
+          { date: '2026-06-13', intervals: [{ opens: '01:00', closes: '05:00' }] },
+        ],
+      },
+      'overlapping_intervals',
+      'exceptions[0].intervals[0]',
+    ],
   ])('refuses %s', (_name, input, code, path) => {
     const error = errorOf(input);
     expect(error.code).toBe(code);
@@ -170,26 +217,43 @@ describe('parseOpeningHours: validation', () => {
 
   it('accepts touching intervals (closes at 13:00, next opens at 13:00)', () => {
     expect(() =>
-      parseOpeningHours({
-        ...valid,
-        weekly: [
-          { day: 1, opens: '09:00', closes: '13:00' },
-          { day: 1, opens: '13:00', closes: '17:00' },
-        ],
-      }),
+      parseOpeningHours(
+        {
+          ...valid,
+          weekly: [
+            { day: 1, opens: '09:00', closes: '13:00' },
+            { day: 1, opens: '13:00', closes: '17:00' },
+          ],
+        },
+        NAIROBI,
+      ),
+    ).not.toThrow();
+  });
+
+  it('accepts an exception that starts when the previous night’s interval closes', () => {
+    expect(() =>
+      parseOpeningHours(
+        {
+          weekly: [{ day: 5, opens: '22:00', closes: '04:00' }],
+          exceptions: [
+            { date: '2026-06-13', intervals: [{ opens: '04:00', closes: '12:00' }] },
+            { date: '2026-06-20', closed: true },
+          ],
+        },
+        NAIROBI,
+      ),
     ).not.toThrow();
   });
 
   it('accepts 00:00 to 24:00 on every day (always open)', () => {
-    const hours = parseOpeningHours({ ...valid, weekly: weekdays('00:00', '24:00') });
+    const hours = parseOpeningHours({ ...valid, weekly: weekdays('00:00', '24:00') }, NAIROBI);
     expect(isOpenAt(hours, at('2026-06-01T00:00', 'Africa/Nairobi'))).toBe(true);
     expect(isOpenAt(hours, at('2026-06-01T23:59', 'Africa/Nairobi'))).toBe(true);
   });
 });
 
 describe('isOpenAt', () => {
-  const nairobi = parseOpeningHours({
-    timeZone: 'Africa/Nairobi',
+  const nairobi = hoursIn('Africa/Nairobi', {
     weekly: [
       ...weekdays('09:00', '17:00', [1, 2, 3, 4]),
       { day: 5, opens: '09:00', closes: '12:00' },
@@ -248,8 +312,7 @@ describe('isOpenAt', () => {
 
 describe('isOpenAt across DST', () => {
   it('New York: an overnight interval through the spring-forward gap is 5 hours long', () => {
-    const hours = parseOpeningHours({
-      timeZone: 'America/New_York',
+    const hours = hoursIn('America/New_York', {
       weekly: [{ day: 6, opens: '22:00', closes: '04:00' }],
     });
     // Saturday 7 March 2026 22:00 EST (03:00Z) to Sunday 8 March 04:00 EDT (08:00Z).
@@ -260,8 +323,7 @@ describe('isOpenAt across DST', () => {
   });
 
   it('London: an overnight interval through the fall-back overlap is open in both 01:30s', () => {
-    const hours = parseOpeningHours({
-      timeZone: 'Europe/London',
+    const hours = hoursIn('Europe/London', {
       weekly: [{ day: 6, opens: '22:00', closes: '03:00' }],
     });
     expect(isOpenAt(hours, Temporal.Instant.from('2026-10-25T00:30:00Z'))).toBe(true); // 01:30 BST
@@ -271,8 +333,7 @@ describe('isOpenAt across DST', () => {
   });
 
   it('an opening time inside the gap opens at the first instant that exists', () => {
-    const hours = parseOpeningHours({
-      timeZone: 'America/New_York',
+    const hours = hoursIn('America/New_York', {
       weekly: [{ day: 7, opens: '02:30', closes: '10:00' }],
     });
     // 8 March 2026: 02:00 EST jumps to 03:00 EDT (07:00Z). Open from 03:00, not from 03:30.
@@ -281,8 +342,7 @@ describe('isOpenAt across DST', () => {
   });
 
   it('an interval wholly inside the gap never opens', () => {
-    const hours = parseOpeningHours({
-      timeZone: 'America/New_York',
+    const hours = hoursIn('America/New_York', {
       weekly: [{ day: 7, opens: '02:00', closes: '02:30' }],
     });
     for (const iso of ['2026-03-08T06:59:59Z', '2026-03-08T07:00:00Z', '2026-03-08T07:29:59Z']) {
@@ -294,8 +354,7 @@ describe('isOpenAt across DST', () => {
   });
 
   it('a closing time of 24:00 on a day whose next midnight is skipped (Santiago)', () => {
-    const hours = parseOpeningHours({
-      timeZone: 'America/Santiago',
+    const hours = hoursIn('America/Santiago', {
       weekly: [{ day: 6, opens: '20:00', closes: '24:00' }],
     });
     // Saturday 5 Sep 2026 20:00 -04 (Sun 00:00Z); midnight is skipped to 01:00 -03 (04:00Z).
@@ -304,9 +363,50 @@ describe('isOpenAt across DST', () => {
   });
 });
 
+describe('isOpenAt: a fall-back that moves the local date backwards', () => {
+  it('St John’s, 7 Nov 2010: 00:01 NDT went back to 23:01 NST on the 6th', () => {
+    const hours = hoursIn('America/St_Johns', {
+      weekly: [{ day: 7, opens: '00:00', closes: '01:00' }],
+    });
+    // Sunday's interval is [02:30Z, 04:30Z). 03:00Z is 23:30 NST on Saturday (the second time),
+    // so its local date is the day *before* the interval's date.
+    const instant = Temporal.Instant.from('2010-11-07T03:00:00Z');
+    expect(instant.toZonedDateTimeISO('America/St_Johns').toPlainDate().toString()).toBe(
+      '2010-11-06',
+    );
+    expect(isOpenAt(hours, instant)).toBe(true);
+    expect(isOpenAt(hours, Temporal.Instant.from('2010-11-07T04:30:00Z'))).toBe(false);
+  });
+});
+
+describe('slotsForDate: dates and ordering', () => {
+  it('a date in another calendar still finds its exception', () => {
+    const hours = hoursIn('Africa/Nairobi', {
+      weekly: weekdays('09:00', '17:00'),
+      exceptions: [{ date: '2026-06-01', closed: true }],
+    });
+    const iso = Temporal.PlainDate.from('2026-06-01');
+    expect(slotsForDate(hours, iso, { stepMinutes: 60 })).toEqual([]);
+    expect(slotsForDate(hours, iso.withCalendar('gregory'), { stepMinutes: 60 })).toEqual([]);
+    expect(
+      slotsForDate(hours, iso.add({ days: 7 }).withCalendar('gregory'), { stepMinutes: 60 }),
+    ).toHaveLength(8);
+  });
+
+  it('slots from several intervals come back in time order', () => {
+    const hours = hoursIn('Africa/Nairobi', {
+      weekly: [
+        { day: 1, opens: '14:00', closes: '15:00' },
+        { day: 1, opens: '09:00', closes: '10:00' },
+      ],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-06-01'), { stepMinutes: 60 });
+    expect(slots.map(String)).toEqual(['2026-06-01T06:00:00Z', '2026-06-01T11:00:00Z']);
+  });
+});
+
 describe('slotsForDate: options', () => {
-  const hours = parseOpeningHours({
-    timeZone: 'Africa/Nairobi',
+  const hours = hoursIn('Africa/Nairobi', {
     weekly: [{ day: 5, opens: '22:00', closes: '02:00' }],
   });
   const friday = Temporal.PlainDate.from('2026-06-12');

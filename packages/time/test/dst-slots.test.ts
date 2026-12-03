@@ -8,12 +8,15 @@ import {
   parseTimeZone,
   slotsForDate,
   wallClockKind,
+  type OpeningHoursRules,
   type TimeZoneId,
 } from '../src/index.js';
 
+const hoursIn = (zone: string, rules: OpeningHoursRules) =>
+  parseOpeningHours(rules, parseTimeZone(zone));
+
 function allDay(zone: string) {
-  return parseOpeningHours({
-    timeZone: zone,
+  return hoursIn(zone, {
     weekly: [1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, opens: '00:00', closes: '24:00' })),
   });
 }
@@ -45,19 +48,19 @@ describe.each([
   const hours = allDay(zoneName);
 
   it(`offers no slot inside the spring-forward gap on ${gapDay}`, () => {
-    const slots = slotsForDate(hours, Temporal.PlainDate.from(gapDay), { stepMinutes: 30 });
-    const offered = wallTimes(slots, zone);
+    const day = Temporal.PlainDate.from(gapDay);
     for (const time of gapTimes) {
-      const wall = Temporal.PlainDateTime.from(`${gapDay}T${time}`);
-      expect(wallClockKind(wall, zone)).toBe('gap');
-      // The slot is not offered, and it was not moved forward onto another time either.
-      expect(offered).not.toContain(wall.toString());
+      expect(wallClockKind(day.toPlainDateTime(time), zone)).toBe('gap');
     }
-    expect(slots).toHaveLength(48 - gapTimes.length);
+    // Exactly the half-hour grid of the day, minus the wall times that do not exist.
+    const expected = Array.from({ length: 48 }, (_, i) =>
+      day.toPlainDateTime().add({ minutes: i * 30 }),
+    )
+      .filter((wall) => !gapTimes.includes(wall.toPlainTime().toString({ smallestUnit: 'minute' })))
+      .map(String);
+    const slots = slotsForDate(hours, day, { stepMinutes: 30 });
+    expect(wallTimes(slots, zone)).toEqual(expected);
     expectSortedAndUnique(slots, zone);
-    for (const slot of slots) {
-      expect(wallClockKind(slot.toZonedDateTimeISO(zone).toPlainDateTime(), zone)).not.toBe('gap');
-    }
   });
 
   it(`offers each slot once in the fall-back overlap on ${overlapDay}`, () => {
@@ -104,10 +107,7 @@ describe('a gap time is dropped, never moved onto another time', () => {
     ],
   ])('%s on %s from %s with %d-minute slots', (zoneName, day, opens, step, expected) => {
     const zone = parseTimeZone(zoneName);
-    const hours = parseOpeningHours({
-      timeZone: zone,
-      weekly: [{ day: 7, opens, closes: '03:01' }],
-    });
+    const hours = hoursIn(zone, { weekly: [{ day: 7, opens, closes: '03:01' }] });
     const slots = slotsForDate(hours, Temporal.PlainDate.from(day), {
       stepMinutes: step,
       durationMinutes: 1,
@@ -119,10 +119,7 @@ describe('a gap time is dropped, never moved onto another time', () => {
 describe('fixed and fractional offsets', () => {
   it('Kathmandu slots are at +05:45', () => {
     const zone = parseTimeZone('Asia/Kathmandu');
-    const hours = parseOpeningHours({
-      timeZone: zone,
-      weekly: [{ day: 3, opens: '09:00', closes: '10:00' }],
-    });
+    const hours = hoursIn(zone, { weekly: [{ day: 3, opens: '09:00', closes: '10:00' }] });
     const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-07-15'), { stepMinutes: 30 });
     expect(slots.map(String)).toEqual(['2026-07-15T03:15:00Z', '2026-07-15T03:45:00Z']);
     expect(slots[0]?.toZonedDateTimeISO(zone).offset).toBe('+05:45');
@@ -133,10 +130,7 @@ describe('fixed and fractional offsets', () => {
     ['2026-07-15', '+12:45', ['2026-07-14T20:15:00Z', '2026-07-14T20:45:00Z']],
   ])('Chatham slots on %s are at %s', (day, offset, expected) => {
     const zone = parseTimeZone('Pacific/Chatham');
-    const hours = parseOpeningHours({
-      timeZone: zone,
-      weekly: [{ day: 3, opens: '09:00', closes: '10:00' }],
-    });
+    const hours = hoursIn(zone, { weekly: [{ day: 3, opens: '09:00', closes: '10:00' }] });
     const slots = slotsForDate(hours, Temporal.PlainDate.from(day), { stepMinutes: 30 });
     expect(slots.map(String)).toEqual(expected);
     expect(slots[0]?.toZonedDateTimeISO(zone).offset).toBe(offset);
@@ -157,10 +151,7 @@ describe('fixed and fractional offsets', () => {
 describe('overnight hours across DST', () => {
   it('New York: Saturday 22:00 to Sunday 04:00 through the gap', () => {
     const zone = parseTimeZone('America/New_York');
-    const hours = parseOpeningHours({
-      timeZone: zone,
-      weekly: [{ day: 6, opens: '22:00', closes: '04:00' }],
-    });
+    const hours = hoursIn(zone, { weekly: [{ day: 6, opens: '22:00', closes: '04:00' }] });
     const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-03-07'), {
       stepMinutes: 60,
       durationMinutes: 60,
@@ -176,10 +167,7 @@ describe('overnight hours across DST', () => {
 
   it('London: Saturday 22:00 to Sunday 03:00 through the overlap', () => {
     const zone = parseTimeZone('Europe/London');
-    const hours = parseOpeningHours({
-      timeZone: zone,
-      weekly: [{ day: 6, opens: '22:00', closes: '03:00' }],
-    });
+    const hours = hoursIn(zone, { weekly: [{ day: 6, opens: '22:00', closes: '03:00' }] });
     const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-10-24'), {
       stepMinutes: 60,
       durationMinutes: 60,

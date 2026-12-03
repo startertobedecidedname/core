@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest';
+import { formatFinding } from '../src/finding.js';
+import {
+  checkI18nKeys,
+  loadI18nAllowlist,
+  loadRepoCatalogues,
+  type CatalogueFile,
+  type I18nAllowEntry,
+} from '../src/i18n-keys.js';
+import { listSourceFiles, readSourceFiles, repoRoot } from '../src/source-files.js';
+
+const CAT = 'packages/i18n/messages';
+
+function catalogue(locale: string, namespace: string, messages: unknown): CatalogueFile {
+  return {
+    path: `${CAT}/${locale}/${namespace}.json`,
+    locale,
+    namespace,
+    text: JSON.stringify(messages, null, 2),
+  };
+}
+
+function check(
+  sources: Record<string, string>,
+  catalogues: CatalogueFile[],
+  allowlist: I18nAllowEntry[] = [],
+) {
+  return checkI18nKeys({
+    sources: Object.entries(sources).map(([path, text]) => ({ path, text })),
+    catalogues,
+    allowlist,
+  });
+}
+
+const page = (body: string) =>
+  `import { getTranslator } from '@platform/i18n';\nexport function page(locale: 'en') {\n${body}\n}\n`;
+
+describe('i18n key census on the repository', () => {
+  it('every key used exists in en, every en key is used, and no locale has extra keys', () => {
+    const root = repoRoot();
+    const findings = checkI18nKeys({
+      sources: readSourceFiles(
+        root,
+        listSourceFiles(root).filter((file) => !/(^|\/)test\/|\.test\.[cm]?[jt]sx?$/.test(file)),
+      ),
+      catalogues: loadRepoCatalogues(root),
+      allowlist: loadI18nAllowlist(root),
+    });
+    expect(findings.map(formatFinding)).toEqual([]);
+  });
+
+  it('finds the real catalogues', () => {
+    const files = loadRepoCatalogues(repoRoot()).map((c) => c.path);
+    expect(files).toContain('packages/i18n/messages/en/common.json');
+  });
+});
+
+describe('i18n key census: planted violations', () => {
+  it('reports a key used in code but missing from en, with file and line', () => {
+    const findings = check(
+      {
+        'apps/web/src/page.ts': page(
+          "  const t = getTranslator(locale, 'common');\n  return t('missing');",
+        ),
+      },
+      [catalogue('en', 'common', {})],
+    );
+    expect(findings).toEqual([
+      expect.objectContaining({ file: 'apps/web/src/page.ts', line: 4, rule: 'i18n/missing-key' }),
+    ]);
+    expect(findings[0]?.message).toContain('common.missing');
+  });
+
+  it('reports a key in en that no code uses, at its line in the catalogue', () => {
+    const findings = check({}, [catalogue('en', 'common', { used: 'x', unused: 'y' })]);
+    expect(findings.map((f) => [f.file, f.line, f.rule])).toEqual([
+      [`${CAT}/en/common.json`, 2, 'i18n/unused-key'],
+      [`${CAT}/en/common.json`, 3, 'i18n/unused-key'],
+    ]);
+  });
+
+  it('reports a key another locale has but en does not', () => {
+    const findings = check(
+      { 'a.ts': page("  const t = getTranslator(locale, 'common');\n  return t('open');") },
+      [
+        catalogue('en', 'common', { open: 'Open' }),
+        catalogue('fr', 'common', { open: 'Ouvert', shut: 'Fermé' }),
+      ],
+    );
+    expect(findings.map((f) => [f.file, f.line, f.rule])).toEqual([
+      [`${CAT}/fr/common.json`, 3, 'i18n/extra-key'],
+    ]);
+  });
+
+  it('accepts nested keys, rich, markup and has calls', () => {
+    const findings = check(
+      {
+        'a.tsx': page(
+          "  const t = getTranslator(locale, 'shop');\n  return [t('cart.title'), t.rich('cart.terms'), t.markup('cart.note'), t.has('cart.extra')];",
+        ),
+      },
+      [catalogue('en', 'shop', { cart: { title: 'Cart', terms: 'T', note: 'N', extra: 'E' } })],
+    );
+    expect(findings.map(formatFinding)).toEqual([]);
+  });
+
+  it('resolves each call to its own translator binding, by scope', () => {
+    const source = [
+      "import { useTranslations } from 'use-intl';",
+      // An outer translator that every inner one shadows.
+      "const t = useTranslations('outer');",
+      "export const top = t('top');",
+      'export function A() {',
+      "  const t = useTranslations('a');",
+      "  return t('one');",
+      '}',
+      'export async function B() {',
+      "  const t = await getTranslations({ locale: 'en', namespace: 'b' });",
+      "  return t('two');",
+      '}',
+      'export function C() {',
+      "  const t = createTranslator({ locale: 'en', messages: {}, namespace: 'c.sub' });",
+      "  return t('three');",
+      '}',
+      'export function D(t: (k: string) => string) {',
+      "  return t('ignored: a parameter is not a known translator');",
+      '}',
+    ].join('\n');
+    const findings = check({ 'a.tsx': source }, [
+      catalogue('en', 'a', { one: '1' }),
+      catalogue('en', 'b', { two: '2' }),
+      catalogue('en', 'c', { sub: { three: '3' } }),
+      catalogue('en', 'outer', { top: 'T' }),
+    ]);
+    expect(findings.map(formatFinding)).toEqual([]);
+  });
+
+  it('reports a dynamic key unless allow-listed, and counts the allow-listed keys as used', () => {
+    const source = page(
+      "  const t = getTranslator(locale, 'common');\n  return t(`day.${String(1)}`);",
+    );
+    const cats = [catalogue('en', 'common', { day: { '1': 'Monday' } })];
+    expect(check({ 'a.ts': source }, cats).map((f) => [f.file, f.line, f.rule])).toEqual([
+      ['a.ts', 4, 'i18n/dynamic-key'],
+      [`${CAT}/en/common.json`, 3, 'i18n/unused-key'],
+    ]);
+    const allow: I18nAllowEntry = {
+      file: 'a.ts',
+      rule: 'i18n/dynamic-key',
+      match: 'return t(`day.${String(1)}`);',
+      keys: ['common.day.1'],
+      reason: 'weekday names by number',
+    };
+    expect(check({ 'a.ts': source }, cats, [allow]).map(formatFinding)).toEqual([]);
+  });
+
+  it('reports a translator whose namespace is not a literal, where it is called', () => {
+    const findings = check(
+      { 'a.ts': page("  const t = getTranslator(locale, pick());\n  return t('x');") },
+      [],
+    );
+    expect(findings.map((f) => [f.file, f.line, f.rule])).toEqual([
+      ['a.ts', 4, 'i18n/dynamic-namespace'],
+    ]);
+  });
+
+  it('reports an allow-list entry that matches nothing (stale), and allow-listed keys missing from en', () => {
+    const stale: I18nAllowEntry = {
+      file: 'gone.ts',
+      rule: 'i18n/dynamic-key',
+      match: 't(key)',
+      keys: ['common.nope'],
+      reason: 'old',
+    };
+    const findings = check({}, [catalogue('en', 'common', {})], [stale]);
+    expect(findings.map((f) => f.rule).sort()).toEqual([
+      'i18n/missing-key',
+      'i18n/stale-allowlist',
+    ]);
+    expect(findings.every((f) => f.file === 'packages/censuses/allowlists/i18n-keys.json')).toBe(
+      true,
+    );
+  });
+
+  it('reports a catalogue that is not a tree of strings with dot-free keys', () => {
+    const findings = check({}, [
+      catalogue('en', 'common', { count: 3 }),
+      catalogue('en', 'other', { 'a.b': 'x' }),
+      { path: `${CAT}/en/broken.json`, locale: 'en', namespace: 'broken', text: '{ "a": ' },
+    ]);
+    expect(findings.map((f) => [f.file, f.rule])).toEqual([
+      [`${CAT}/en/broken.json`, 'i18n/invalid-catalogue'],
+      [`${CAT}/en/common.json`, 'i18n/invalid-catalogue'],
+      [`${CAT}/en/other.json`, 'i18n/invalid-catalogue'],
+    ]);
+  });
+});

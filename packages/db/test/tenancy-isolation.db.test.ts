@@ -39,6 +39,15 @@ const addMember = (owner: Fixture, role: repositories.BusinessRole = 'staff') =>
 const readMember = (owner: Fixture, id: string) =>
   withBusiness(testDb.db, owner.id, (ctx) => repositories.getMembership(ctx, id));
 
+const auditEntry = (): repositories.AuditEntry => ({
+  actor: { type: 'system' },
+  action: 'fixture.write',
+  subject: { type: 'business', id: randomUUID() },
+});
+
+const writeAudit = (owner: Fixture) =>
+  withBusiness(testDb.db, owner.id, (ctx) => repositories.audit(ctx, auditEntry()));
+
 const cases = [
   isolationCase<Fixture, Fixture>({
     name: 'getBusiness',
@@ -122,6 +131,37 @@ const cases = [
       expect(await readMember(owner, before.id)).toEqual(before);
     },
   }),
+  isolationCase<Fixture, repositories.AuditLogEntry>({
+    name: 'listAuditLog',
+    prepare: (owner) => writeAudit(owner),
+    act: async (actor, target) =>
+      reach(
+        (await withBusiness(testDb.db, actor.id, (ctx) => api.listAuditLog(ctx))).some(
+          (e) => e.businessId === target.businessId && e.seq === target.seq,
+        ),
+      ),
+  }),
+  isolationCase<Fixture, { business: Fixture; seqs: number[] }>({
+    // audit takes no business id: it writes under the context's business. A write by A must never
+    // land in B's log.
+    name: 'audit',
+    prepare: async (owner) => ({
+      business: owner,
+      seqs: (await withBusiness(testDb.db, owner.id, (ctx) => repositories.listAuditLog(ctx))).map(
+        (e) => e.seq,
+      ),
+    }),
+    act: async (actor, target) => {
+      const written = await withBusiness(testDb.db, actor.id, (ctx) =>
+        api.audit(ctx, auditEntry()),
+      );
+      return reach(written.businessId === target.business.id);
+    },
+    intact: async (owner, before) => {
+      const now = await withBusiness(testDb.db, owner.id, (ctx) => repositories.listAuditLog(ctx));
+      expect(now.map((e) => e.seq)).toEqual(before.seqs);
+    },
+  }),
   isolationCase<Fixture, repositories.Membership>({
     name: 'removeMembership',
     prepare: (owner) => addMember(owner),
@@ -149,6 +189,9 @@ describe('repository isolation matrix coverage', () => {
           'creates a new tenant under its own new id; it reaches no existing business. ' +
           'tenancy-context.db.test.ts checks that only its own context sees it, and ' +
           'tenancy-sql.db.test.ts that an insert under another id is refused.',
+        verifyAuditChain:
+          'takes no id: it reads only the context business chain (RLS plus an explicit filter). ' +
+          'audit.db.test.ts checks its row count against that business entries alone.',
       },
     );
   });

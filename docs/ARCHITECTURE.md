@@ -288,6 +288,11 @@ created → requires_action → processing → succeeded | failed | canceled
   - dunning counts.
 - **Real-user monitoring (RUM):** Core Web Vitals reported from the storefront and dashboard, by country and connection type.
 - **The audit log** (`audit_logs`) is append-only and DB-enforced: triggers reject UPDATE and DELETE, and `app_user` gets no UPDATE or DELETE grant. Each row is hash-chained to the previous one. It records who did what, to what, and when, for every money, auth, settings, payments-connection and vault action.
+  - **Writing:** `audit(ctx, { actor, action, subject, meta })` (`packages/db/src/audit`) adds an entry under the context's business, in the caller's transaction, so the entry commits or rolls back with the change it records. `meta` holds ids, codes and changed field names only, up to 4 KiB; never personal data.
+  - **One chain per business.** A tenant table under the usual RLS policy. A `BEFORE INSERT` trigger takes a per-business advisory lock, then sets `seq` (1, 2, 3, …), `at` and `prev_hash`, and computes `hash` with `audit_log_digest()`: SHA-256 over the previous hash and a canonical JSON of the row. Values supplied by the insert are overwritten.
+  - **Append-only:** statement-level triggers reject `UPDATE`, `DELETE` and `TRUNCATE` for every role, the owner included. `app_user` holds only `SELECT` and `INSERT`. The `business_id` foreign key has no cascade, so a business with entries cannot be deleted.
+  - **Verification:** `verifyAuditChain(ctx, knownHead?)` checks numbering, links and hashes. Deleting the newest rows leaves a valid shorter chain, so callers that keep a head (`seq`) pass it in. Anchoring heads outside the database is a later item.
+  - **Not yet covered:** events with no business (a sign-in, platform staff actions) need their own chain. P0-10 decides where they go.
 
 ## 13. Environments
 | Env | Purpose | Data |

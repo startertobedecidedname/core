@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { formatFinding } from '../src/finding.js';
 import {
@@ -222,7 +225,12 @@ describe('i18n key census: planted violations', () => {
       'a.ts',
       4,
     ],
-    ['a let binding', "  let u = getTranslator(locale, 'common');\n  return u('missing');", 'a.ts', 3],
+    [
+      'a let binding',
+      "  let u = getTranslator(locale, 'common');\n  return u('missing');",
+      'a.ts',
+      3,
+    ],
     [
       'a block-scoped var',
       "  if (locale) {\n    var v = getTranslator(locale, 'common');\n  }\n  return v('missing');",
@@ -297,6 +305,37 @@ describe('i18n key census: planted violations', () => {
     };
     const findings = check({ 'a.ts': source }, [catalogue('en', 'common', {})], [entry]);
     expect(findings.map((f) => f.rule)).toContain('i18n/invalid-allowlist');
+  });
+
+  // Review B, item 8.
+  it('treats a catch parameter as a binding that shadows an outer translator', () => {
+    const source = [
+      "const t = getTranslator('en', 'common');",
+      'export function f() {',
+      '  try {',
+      "    return t('open');",
+      '  } catch (t) {',
+      "    return t('not a key: the catch parameter shadows the translator');",
+      '  }',
+      '}',
+    ].join('\n');
+    const findings = check({ 'a.ts': source }, [catalogue('en', 'common', { open: 'Open' })]);
+    expect(findings.map(formatFinding)).toEqual([]);
+  });
+
+  it('skips files in the catalogue folder that are not locale folders or JSON', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'pt-cat-'));
+    try {
+      const dir = path.join(root, CAT);
+      mkdirSync(path.join(dir, 'en'), { recursive: true });
+      writeFileSync(path.join(dir, '.DS_Store'), 'x');
+      writeFileSync(path.join(dir, 'README'), 'x');
+      writeFileSync(path.join(dir, 'en', '.DS_Store'), 'x');
+      writeFileSync(path.join(dir, 'en', 'common.json'), '{}\n');
+      expect(loadRepoCatalogues(root).map((c) => c.path)).toEqual([`${CAT}/en/common.json`]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('refuses catalogue keys that would touch an object prototype', () => {

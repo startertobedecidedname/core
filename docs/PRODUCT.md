@@ -20,8 +20,8 @@ A business can combine types; a café, for example, can both take orders and sel
 - wallets or stored value.
 
 ## 2. Principles
-1. **Customers need no app and no account.** They open a link or scan a QR code, order or book, and pay. Guest checkout always works. An account is optional and only adds conveniences.
-2. **The business keeps 100% of its price.** A service fee (8% by default, a platform setting) is added **on top** and shown to the customer as its own line *before* they pay. It is never hidden inside the business's prices.
+1. **One app for everyone, and the web always works.** There is one app (iOS and Android) for customers and businesses, in the class of the best commerce apps. Customers use it to discover, order, book, buy, track and reorder across every business. Business owners and staff switch the same app into business mode to run their business (orders, kitchen, bookings, catalogue, drivers, payments, reports). The app is never required: a customer can still open a link or scan a QR code and order, book and pay on the web as a guest, and an account only adds conveniences.
+2. **The fee is always honest.** The platform's per-sale fee follows Q8: the business chooses whether customers pay it (shown inside the displayed prices wherever the law requires all-in prices, otherwise as its own line before payment) or the business absorbs it. It is never a surprise at checkout.
 3. **Money goes straight to the business.** The customer pays through the business's own connected provider, in cash, or by bank transfer to the business. The platform never touches order money.
 4. **Ten-minute self-signup.** No human approval is needed to start. Automated risk checks replace manual document review (see GUARDRAILS §6).
 5. **Global by default.** Any currency, time zone, language, phone number and address format.
@@ -146,7 +146,6 @@ A business can combine types; a café, for example, can both take orders and sel
 ### Later
 - **Delivery by the business's own staff (Phase 3, `docs/KITCHEN-AND-DISPATCH.md` v2):** a driver role and driver mode in the business app (assign, batch suggestions, route hand-off, proof of delivery by photo or PIN, cash collected), a dispatch board, a live tracking map for the customer, and a delivery zone editor. The platform employs no drivers and runs no delivery network.
 - Kitchen and dispatch v3 (Phase 6): a pass photo and AI quality check, an ML quote model, multi-location driver sharing, staffing forecasts, automatic dispatch.
-- Business app (Expo) for iOS and Android (Phase 3; the web dashboard covers v1).
 - Full marketplace with SEO city and category pages, reviews and customer accounts (Phase 4).
 - More payment plugs:
   - by OAuth: PayPal, Square, Mercado Pago;
@@ -202,3 +201,10 @@ The marketplace, the public API and apps, and the partner integrations are speci
 - OD-5: the platform's fee is reversed in full on refunds and in proportion on partial refunds, and reversed on lost chargebacks.
 - OD-6: marketplace listing is ON by default once a business is verified and published; the business can turn it off.
 - Delivery order: PowerTranz (P5-06) and PayPal (P5-01) plugs move earlier, because card processors common elsewhere do not serve the Caribbean.
+
+## Decision — one app (3 Dec)
+- One app for iOS and Android, built with Expo, serving both sides:
+  - **Customer mode** (default): marketplace home, search, nearby, a business's store (ordering, shop, booking), cart and checkout through the business's own provider, live tracking, order and booking history, receipts, one-tap reorder, saved addresses, favourites, notifications, per-business loyalty.
+  - **Business mode** (for owners and staff, by role): live orders with sound, kitchen screens, bookings calendar, catalogue with camera AI import, driver mode, payments status, reports, billing. One account can be both a customer and a member of one or more businesses, and switches modes in one tap.
+- The app ships with the public launch: Phase 3 runs in parallel with Phases 1 and 2, not after them.
+- The web stays complete for both sides. Storefront links and QR codes never force an app download. A smart banner may offer the app.

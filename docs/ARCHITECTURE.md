@@ -12,7 +12,7 @@ These are decisions, not options. To change one, open a PR that edits this file 
 | DB access | **Drizzle ORM + drizzle-kit SQL migrations** | Explained below. |
 | API | **Fastify 5** + `fastify-type-provider-zod`; OpenAPI generated from the zod schemas | Fast and mature. The schemas are the contract, shared with clients from `packages/contracts`. |
 | Web | **Next.js (App Router)**: storefront, marketplace and business dashboard | SSR and streaming with CDN caching for storefronts under 1 s. React Server Components keep client JS small. |
-| Business app | **Expo (React Native)** with Reanimated, Gesture Handler and FlashList | One codebase for iOS and Android with native-thread animation. Phase 3. |
+| App (customer + business) | **Expo (React Native)** with Reanimated, Gesture Handler and FlashList | One app, one codebase for iOS and Android with native-thread animation: customer mode and business mode. Ships with the public launch. |
 | Styling | Web: Tailwind CSS with our own design tokens and Radix primitives. Native: our own components on the same tokens. | Full control of the look (no template look). Primitives are accessible by default. |
 | Auth | **Better Auth** (self-hosted, Postgres sessions) mounted in the API, behind `packages/auth` | Email magic link, passkeys, Google and Apple, and organisations/members, which map to business/staff. No per-user vendor fee, and the data stays in our database. If it blocks us, we swap it behind the package boundary. |
 | Jobs | **pg-boss** (Postgres-backed queue) | Jobs are enqueued **in the same transaction** as the business write (a transactional outbox for free). No second datastore is needed for correctness. |
@@ -41,7 +41,7 @@ apps/
   api/            Fastify HTTP API (also serves webhooks)
   worker/         pg-boss job runners (same image as api, different entrypoint)
   web/            Next.js: storefront (/[slug]), marketplace (/), dashboard (/dashboard)
-  business/       Expo business app (Phase 3)
+  mobile/         Expo app: customer mode + business mode
 packages/
   db/             Drizzle schema, SQL migrations, RLS helpers, test DB harness
   contracts/      zod request/response schemas + generated OpenAPI + typed client

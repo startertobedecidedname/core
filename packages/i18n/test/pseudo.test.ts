@@ -1,6 +1,7 @@
 import { isStructurallySame, parse } from '@formatjs/icu-messageformat-parser';
 import { describe, expect, it } from 'vitest';
-import { pseudoLocalise, pseudoLocaliseMessages, translatorFor } from '../src/index.js';
+import { translatorFor } from '../src/index.js';
+import { pseudoLocalise, pseudoLocaliseMessages } from '../src/pseudo.js';
 
 const LETTERS = /[A-Za-z]/;
 

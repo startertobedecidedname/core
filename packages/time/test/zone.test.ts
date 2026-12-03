@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { InvalidTimeZoneError, isTimeZone, parseTimeZone } from '../src/index.js';
+import { InvalidTimeZoneError, Temporal, isTimeZone, parseTimeZone } from '../src/index.js';
 
 describe('parseTimeZone', () => {
   it.each([
@@ -58,6 +58,21 @@ describe('parseTimeZone', () => {
     'Europe/London/',
   ])('refuses %j: only a plain zone identifier, never a date-time string', (input) => {
     expect(() => parseTimeZone(input)).toThrow(InvalidTimeZoneError);
+  });
+
+  it('refuses an identifier longer than 64 characters before it reaches Temporal', () => {
+    const input = `America/${'A'.repeat(60)}`;
+    expect(input).toMatch(/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/);
+    const resolve = vi.spyOn(Temporal.Instant, 'fromEpochMilliseconds');
+    try {
+      expect(() => parseTimeZone(input)).toThrow(InvalidTimeZoneError);
+      expect(resolve).not.toHaveBeenCalled();
+      // A normal name does reach Temporal (the spy works).
+      parseTimeZone('America/New_York');
+      expect(resolve).toHaveBeenCalledTimes(1);
+    } finally {
+      resolve.mockRestore();
+    }
   });
 
   it('the error has a code and does not echo the input', () => {

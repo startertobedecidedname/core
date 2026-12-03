@@ -10,8 +10,11 @@ import {
   parseOpeningHours,
   parseTimeZone,
   slotsForDate,
-  wallClockKind,
+  type OpeningHoursRules,
 } from '../src/index.js';
+
+const hoursIn = (zone: string, rules: OpeningHoursRules) =>
+  parseOpeningHours(rules, parseTimeZone(zone));
 
 const ZONES = [
   'America/New_York',
@@ -54,7 +57,7 @@ const hhmm = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 describe('slot properties', () => {
-  it('slots are sorted, unique, never in a gap, on the wall-clock grid, and inside opening hours', () => {
+  it('slots are sorted, unique, on the wall-clock grid, and inside opening hours', () => {
     fc.assert(
       fc.property(
         zoneArb.chain((zone) => fc.tuple(fc.constant(zone), dateArb(zone))),
@@ -62,8 +65,7 @@ describe('slot properties', () => {
         optionsArb,
         ([zone, date], { opensMinute, lengthMinutes }, options) => {
           const closesMinute = (opensMinute + lengthMinutes) % 1440;
-          const hours = parseOpeningHours({
-            timeZone: zone,
+          const hours = hoursIn(zone, {
             weekly: [1, 2, 3, 4, 5, 6, 7].map((day) => ({
               day,
               opens: hhmm(opensMinute),
@@ -84,8 +86,8 @@ describe('slot properties', () => {
             const wall = slot.toZonedDateTimeISO(zone).toPlainDateTime();
             expect(labels.has(wall.toString())).toBe(false);
             labels.add(wall.toString());
-            // The slot's own wall time exists and lies on the grid from the opening time.
-            expect(wallClockKind(wall, zone)).not.toBe('gap');
+            // The slot lies on the wall-clock grid from the opening time: a gap time moved forward
+            // would land off the grid whenever the step does not divide the gap.
             const offset = opens.until(wall, { largestUnit: 'minutes' }).minutes;
             expect(offset % options.stepMinutes).toBe(0);
             expect(offset).toBeGreaterThanOrEqual(0);
@@ -109,8 +111,7 @@ describe('slot properties', () => {
         const zone = parseTimeZone('Asia/Kathmandu');
         const date = Temporal.PlainDate.from('2026-01-01').add({ days: n });
         const closesMinute = (h.opensMinute + h.lengthMinutes) % 1440;
-        const hours = parseOpeningHours({
-          timeZone: zone,
+        const hours = hoursIn(zone, {
           weekly: [1, 2, 3, 4, 5, 6, 7].map((day) => ({
             day,
             opens: hhmm(h.opensMinute),

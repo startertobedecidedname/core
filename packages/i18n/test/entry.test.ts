@@ -69,8 +69,7 @@ describe('runtime entry', () => {
       if (
         ts.isImportDeclaration(node) &&
         ts.isStringLiteral(node.moduleSpecifier) &&
-        node.moduleSpecifier.text.endsWith('.json') &&
-        node.importClause?.isTypeOnly !== true
+        node.moduleSpecifier.text.endsWith('.json')
       ) {
         staticCatalogueImports++;
       }

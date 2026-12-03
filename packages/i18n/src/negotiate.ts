@@ -5,6 +5,10 @@ const MAX_HEADER_LENGTH = 1024;
 const MAX_ENTRIES = 32;
 const QVALUE = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
 
+// Macrolanguage codes that name the same written language as a supported individual code.
+// `no` (Norwegian) is written as Bokmål, `nb`, in practice and in CLDR.
+const LANGUAGE_ALIASES: Record<string, string> = { no: 'nb' };
+
 /** Canonical BCP 47 spelling of a tag, or undefined if it is not a valid tag. */
 function canonical(tag: string): string | undefined {
   try {
@@ -24,13 +28,13 @@ export function parseAcceptLanguage(header: string | undefined): string[] {
   const entries: { tag: string; q: number; index: number }[] = [];
   for (const part of header.slice(0, MAX_HEADER_LENGTH).split(',').slice(0, MAX_ENTRIES)) {
     const [rawTag = '', ...params] = part.split(';').map((s) => s.trim());
+    // q-values are compared as integer thousandths.
     let q = 1000;
     let valid = true;
     for (const param of params) {
       const [name = '', value = ''] = param.split('=').map((s) => s.trim());
       if (name.toLowerCase() !== 'q') continue;
       if (!QVALUE.test(value)) valid = false;
-      // A q-value is at most three decimals, compared exactly as thousandths.
       else q = Math.round(Number(value) * 1000);
     }
     if (!valid || q === 0 || rawTag === '') continue;
@@ -48,39 +52,36 @@ interface Candidate {
   script: string | undefined;
 }
 
-function candidates(supported: readonly string[]): Candidate[] {
-  return supported.flatMap((tag) => {
-    const c = canonical(tag);
-    if (c === undefined) return [];
-    const max = new Intl.Locale(c).maximize();
-    return [{ tag, canonical: c, language: max.language, script: max.script }];
-  });
+function describe(tag: string): Candidate | undefined {
+  const c = canonical(tag);
+  if (c === undefined) return undefined;
+  const max = new Intl.Locale(c).maximize();
+  return {
+    tag,
+    canonical: c,
+    language: LANGUAGE_ALIASES[max.language] ?? max.language,
+    script: max.script,
+  };
 }
 
 /**
  * Finds the supported locale for one requested tag: an exact match, then a match on a truncated
  * tag (RFC 4647 lookup: `zh-Hant-TW` → `zh-Hant` → `zh`), then a supported locale with the same
- * language and script (`pt-PT` → `pt-BR`, `zh-TW` → `zh-Hant`, never `zh-Hans`). The
- * pseudo-locale matches only exactly.
+ * language and script (`pt-PT` → `pt-BR`, `zh-TW` → `zh-Hant`, never `zh-Hans`; `no` → `nb`).
+ * The pseudo-locale is never matched here.
  */
 function match(requested: string, pool: Candidate[]): string | undefined {
-  const req = canonical(requested);
+  const req = describe(requested);
   if (req === undefined) return undefined;
-  const lower = (s: string) => s.toLowerCase();
-  const subtags = req.split('-');
+  const real = pool.filter((c) => c.canonical !== PSEUDO_LOCALE);
+  const subtags = req.canonical.split('-');
   for (let n = subtags.length; n > 0; n--) {
-    const prefix = lower(subtags.slice(0, n).join('-'));
-    // Truncation never lands on the pseudo-locale: `en-XA-x` is not a request for `en-XA`.
-    const hit = pool.find(
-      (c) =>
-        lower(c.canonical) === prefix && (n === subtags.length || c.canonical !== PSEUDO_LOCALE),
-    );
+    const prefix = subtags.slice(0, n).join('-').toLowerCase();
+    const hit = real.find((c) => c.canonical.toLowerCase() === prefix);
     if (hit) return hit.tag;
   }
-  const max = new Intl.Locale(req).maximize();
-  const same = pool
-    .filter((c) => c.canonical !== PSEUDO_LOCALE)
-    .filter((c) => c.language === max.language && c.script === max.script)
+  const same = real
+    .filter((c) => c.language === req.language && c.script === req.script)
     // The shortest tag is the most general one (`pt` before `pt-BR`).
     .sort((a, b) => a.canonical.length - b.canonical.length)[0];
   return same?.tag;
@@ -91,39 +92,43 @@ export interface NegotiationInput {
   userChoice?: string | undefined;
   /** The raw `Accept-Language` header. */
   acceptLanguage?: string | undefined;
-  /** The business's default locale. */
+  /** The business's default locale, possibly region-qualified (`es-MX`). */
   businessDefault?: string | undefined;
 }
 
 /**
- * Chooses the locale for a customer (ARCHITECTURE §6): the user's explicit choice if supported,
- * else the best `Accept-Language` match, else the business default, else `en` (or, for a list
- * without `en`, its first locale that is not the pseudo-locale). Returns a tag spelled as in
- * `supported`.
+ * Chooses the locale for a customer (ARCHITECTURE §6), each step with the same matcher: the
+ * user's explicit choice, else the best `Accept-Language` entry, else the business default, else
+ * `en` (or, for a list without `en`, its first locale that is not the pseudo-locale). The
+ * pseudo-locale is served only when the user's explicit choice is exactly it. Returns a tag
+ * spelled as in `supported`.
  */
 export function negotiateLocale(
   input: NegotiationInput,
   supported: readonly string[] = LOCALES,
 ): string {
-  const pool = candidates(supported);
-  const exact = (tag: string | undefined) => {
-    const c = tag === undefined ? undefined : canonical(tag);
-    return c === undefined
-      ? undefined
-      : pool.find((p) => p.canonical.toLowerCase() === c.toLowerCase())?.tag;
-  };
+  const pool = supported.flatMap((tag) => describe(tag) ?? []);
 
-  const chosen = exact(input.userChoice);
-  if (chosen) return chosen;
+  if (input.userChoice !== undefined) {
+    const pseudo = pool.find(
+      (c) => c.canonical === PSEUDO_LOCALE && c.canonical === canonical(input.userChoice ?? ''),
+    );
+    if (pseudo) return pseudo.tag;
+    const chosen = match(input.userChoice, pool);
+    if (chosen) return chosen;
+  }
 
   for (const tag of parseAcceptLanguage(input.acceptLanguage)) {
+    // `*` accepts any language: the business default (or the last resort) satisfies it.
     if (tag === '*') break;
     const hit = match(tag, pool);
     if (hit) return hit;
   }
 
-  const business = exact(input.businessDefault);
-  if (business) return business;
+  if (input.businessDefault !== undefined) {
+    const business = match(input.businessDefault, pool);
+    if (business) return business;
+  }
 
   const fallback =
     pool.find((c) => c.canonical === DEFAULT_LOCALE) ??

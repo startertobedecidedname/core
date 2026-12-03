@@ -5,22 +5,29 @@
   "type": "module",
   "description": "ICU message catalogues, locale negotiation and formatters.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./pseudo": "./src/pseudo.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "pseudo": "tsx scripts/generate-pseudo.ts"
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "use-intl": "4.15.1"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   },
   "devDependencies": {
     "@platform/config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "react": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  },
-  "dependencies": {
-    "@formatjs/icu-messageformat-parser": "3.5.23",
-    "use-intl": "4.15.1"
   }
 }

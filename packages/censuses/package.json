@@ -12,11 +12,13 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --passWithNoTests"
   },
+  "dependencies": {
+    "typescript": "catalog:"
+  },
   "devDependencies": {
     "@platform/config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
-    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

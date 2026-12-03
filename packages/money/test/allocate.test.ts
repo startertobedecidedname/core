@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CURRENCY_CODES,
   InvalidAmountError,
+  MAX_SPLIT_PARTS,
   allocate,
   money,
   split,
@@ -115,7 +116,7 @@ describe('split()', () => {
     expect(amounts(split(money(-5, 'KWD'), 2))).toEqual([-3, -2]);
   });
 
-  it.each([0, -1, 1.5, Number.NaN])('refuses %s parts', (n) => {
+  it.each([0, -1, 1.5, Number.NaN, MAX_SPLIT_PARTS + 1, 2 ** 32])('refuses %s parts', (n) => {
     expect(() => split(money(1, 'USD'), n)).toThrow(InvalidAmountError);
   });
 

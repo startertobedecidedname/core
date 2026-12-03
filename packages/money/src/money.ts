@@ -123,6 +123,11 @@ export function times(a: Money, quantity: number): Money {
  * `a * numerator / denominator`, rounded with `mode` (default half up). Used for proportional
  * amounts: a fee reversed in proportion to a partial refund, or tax included in a gross price
  * (`gross * bps / (10000 + bps)`).
+ *
+ * Repeated partial refunds must be computed cumulatively, never one by one:
+ * `multiplyRatio(fee, refundedSoFar, base) - alreadyReversed`. Rounding each refund separately
+ * can reverse more than the whole fee (a fee of 1 on a base of 100, refunded 50 + 50, reverses
+ * 1 + 1 = 2); the cumulative form always ends at exactly the fee.
  */
 export function multiplyRatio(
   a: Money,

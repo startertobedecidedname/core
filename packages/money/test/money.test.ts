@@ -8,6 +8,7 @@ import {
   MoneyOverflowError,
   UnknownCurrencyError,
   add,
+  allocate,
   compare,
   equals,
   isMoney,
@@ -238,6 +239,33 @@ describe('multiplyRatio(): proportional amounts', () => {
     expect(multiplyRatio(money(99, 'JPY'), 617, 1234)).toEqual(money(50, 'JPY'));
     expect(multiplyRatio(money(99, 'JPY'), 617, 1234, 'halfEven')).toEqual(money(50, 'JPY'));
     expect(multiplyRatio(money(99, 'JPY'), 617, 1234, 'down')).toEqual(money(49, 'JPY'));
+  });
+
+  it('reverses exactly the whole fee over repeated partial refunds, when computed cumulatively', () => {
+    // Per-refund rounding over-reverses: fee 1 on base 100, refunds 50 + 50 -> 1 + 1 = 2.
+    const fee = money(1, 'USD');
+    expect(multiplyRatio(fee, 50, 100).amountMinor * 2).toBe(2);
+    // The documented cumulative form ends at exactly the fee, for any sequence of refunds.
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 1_000_000 }),
+        fc.integer({ min: 0, max: 100_000 }),
+        fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 20 }),
+        (base, feeMinor, weights) => {
+          const parts = allocate(money(base, 'JPY'), weights); // refunds that add up to the base
+          let refunded = 0;
+          let reversed = zero('JPY');
+          for (const part of parts) {
+            refunded += part.amountMinor;
+            const target = multiplyRatio(money(feeMinor, 'JPY'), refunded, base);
+            const step = subtract(target, reversed);
+            expect(step.amountMinor).toBeGreaterThanOrEqual(0);
+            reversed = add(reversed, step);
+          }
+          expect(reversed).toEqual(money(feeMinor, 'JPY'));
+        },
+      ),
+    );
   });
 
   it('extracts inclusive tax: gross * bps / (10000 + bps)', () => {

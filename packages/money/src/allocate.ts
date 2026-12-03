@@ -43,10 +43,13 @@ export function allocate(whole: Money, weights: readonly number[]): Money[] {
   return shares.map((s) => money(negative ? -s.base : s.base, currency));
 }
 
+/** The most parts `split` makes: far above any real split, and a bound on memory. */
+export const MAX_SPLIT_PARTS = 10_000;
+
 /** Splits `whole` into `parts` equal shares; earlier shares take the leftover units. */
 export function split(whole: Money, parts: number): Money[] {
-  if (!Number.isSafeInteger(parts) || parts < 1) {
-    throw new InvalidAmountError('parts must be a positive safe integer');
+  if (!Number.isSafeInteger(parts) || parts < 1 || parts > MAX_SPLIT_PARTS) {
+    throw new InvalidAmountError(`parts must be an integer from 1 to ${String(MAX_SPLIT_PARTS)}`);
   }
   return allocate(whole, new Array<number>(parts).fill(1));
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CURRENCY_CODES,
+  InvalidLocaleError,
   MoneyParseError,
   currencyExponent,
   format,
@@ -76,6 +77,13 @@ describe('format(): Intl, in the viewer locale, at the currency exponent', () =>
   });
 });
 
+describe('invalid locales (they come from viewers)', () => {
+  it.each(['xx-invalid-locale!!', '', 'en_US_'])('%j throws InvalidLocaleError', (locale) => {
+    expect(() => parse('5', 'USD', locale)).toThrow(InvalidLocaleError);
+    expect(() => format(money(5, 'USD'), locale)).toThrow(InvalidLocaleError);
+  });
+});
+
 describe('parse(): typed text to minor units', () => {
   it.each([
     ['1,234.56', 'USD', 'en-US', 123456],
@@ -98,6 +106,11 @@ describe('parse(): typed text to minor units', () => {
     [`1${NBSP}234,56`, 'EUR', 'fr-FR', 123456],
     ['12,34,567.89', 'INR', 'en-IN', 123456789],
     ['1,234,567.89', 'INR', 'en-IN', 123456789],
+    ['1.500', 'KWD', 'ar-KW', 1500],
+    ['\uff11\uff12\uff13\uff14', 'JPY', 'ja-JP', 1234], // full-width digits from a CJK input method
+    ['\u06f1\u06f2\u06f3\u06f4\u066b\u06f5\u06f6', 'IRR', 'fa-IR', 123456], // Persian digits
+    ['\u0967\u0968\u0969', 'INR', 'hi-IN', 12300], // Devanagari digits
+    ['\u0661\u0662\u0663', 'EGP', 'en-US', 12300], // Arabic-Indic digits in any locale
     ['1’234.50', 'CHF', 'de-CH', 123450],
     ["1'234.50", 'CHF', 'de-CH', 123450],
     ['١٬٢٣٤٫٥٦', 'EGP', 'ar-EG', 123456],
@@ -141,6 +154,15 @@ describe('parse(): typed text to minor units', () => {
     ['1234,', 'USD', 'en-US', 'invalid'],
     ['1.234.5', 'EUR', 'de-DE', 'invalid'],
     ['1.00,5', 'USD', 'en-US', 'invalid'],
+    // Grouping the locale never writes: Indian grouping in en-US, a dropped digit in de-DE.
+    ['12,34,567', 'USD', 'en-US', 'invalid'],
+    ['1.00.000', 'EUR', 'de-DE', 'invalid'],
+    ['12,34,567,890', 'INR', 'en-IN', 'invalid'],
+    // The ASCII comma is not an Arabic group separator: "1,500" could mean 1.5 or 1500 KWD.
+    ['1,500', 'KWD', 'ar-KW', 'invalid'],
+    // One digit set per amount.
+    ['1\u06623', 'EGP', 'ar-EG', 'invalid'],
+    ['\uff111', 'JPY', 'ja-JP', 'invalid'],
     // Past the safe-integer range.
     ['90071992547409.92', 'USD', 'en-US', 'overflow'],
     ['99999999999999999999', 'JPY', 'en-US', 'overflow'],

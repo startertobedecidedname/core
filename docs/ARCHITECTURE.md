@@ -111,8 +111,7 @@ Package rules:
 - **One currency per business** in v1 (`businesses.currency`). Every order, line, fee and invoice line repeats its currency. Arithmetic on mixed currencies throws.
 - **Totals are frozen at order time.** Prices, options, tax rates, fee bps and rounding are snapshotted on the order. Later edits never change a placed order.
 - **Display:** `Intl.NumberFormat(locale, { style: 'currency', currency })`. The locale comes from the viewer and the currency from the business.
-- **Input:** a locale-aware parser converts the typed text to minor units and refuses more decimals than the currency allows. It also refuses grouping that the locale would not write ("1,5" in `en-US` is refused, never read as 15).
-- **Census:** the float-money census (`packages/censuses`) fails on `parseFloat`, `Number()`, `toFixed`, float multipliers and division applied to money-named identifiers outside `packages/money`.
+- **Input:** a locale-aware parser converts the typed text to minor units and refuses more decimals than the currency allows. It also refuses grouping that the locale would not write ("1,5" in `en-US` is refused, never read as 15), mixed digit sets, and look-alike separators that could be misread (an ASCII comma is never taken as the Arabic group separator). An invalid viewer locale is a typed error, never a crash.
 
 ## 5. Time
 - Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`. Only `packages/time/src/temporal.ts` imports the polyfill (lint enforces this); everything else imports `Temporal` from `@platform/time`.

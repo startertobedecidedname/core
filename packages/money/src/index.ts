@@ -12,6 +12,7 @@ export {
 export {
   CurrencyMismatchError,
   InvalidAmountError,
+  InvalidLocaleError,
   MoneyError,
   MoneyOverflowError,
   MoneyParseError,
@@ -37,5 +38,5 @@ export {
   zero,
   type Money,
 } from './money.js';
-export { allocate, split } from './allocate.js';
+export { MAX_SPLIT_PARTS, allocate, split } from './allocate.js';
 export { format, parse, toDecimalString, type FormatOptions } from './format.js';

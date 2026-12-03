@@ -45,6 +45,16 @@ export class MoneyOverflowError extends MoneyError {
   }
 }
 
+/** A locale that Intl does not accept. Locales come from viewers, so this must not be a 500. */
+export class InvalidLocaleError extends MoneyError {
+  override readonly name = 'InvalidLocaleError';
+  readonly code = 'invalid_locale';
+
+  constructor() {
+    super('Invalid locale');
+  }
+}
+
 export type MoneyParseErrorCode = 'empty' | 'invalid' | 'too_many_decimals' | 'overflow';
 
 /** Typed text that is not an amount in the currency and locale. The text itself is not kept. */

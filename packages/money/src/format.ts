@@ -1,8 +1,18 @@
 import { currencyExponent, type CurrencyCode } from './currencies.js';
-import { MoneyParseError } from './errors.js';
+import { InvalidLocaleError, MoneyParseError } from './errors.js';
 import { money, type Money } from './money.js';
 
 const MAX = BigInt(Number.MAX_SAFE_INTEGER);
+
+/** Runs an Intl constructor; an invalid locale (it comes from the viewer) is an InvalidLocaleError. */
+function intl<T>(build: () => T): T {
+  try {
+    return build();
+  } catch (error) {
+    if (error instanceof RangeError) throw new InvalidLocaleError();
+    throw error;
+  }
+}
 
 /**
  * The exact decimal text of an amount in major units, with exactly the currency's number of
@@ -34,7 +44,7 @@ function formatter(locale: string, currency: CurrencyCode, options: FormatOption
   let nf = formatters.get(key);
   if (!nf) {
     const digits = currencyExponent(currency);
-    nf = new Intl.NumberFormat(locale, {
+    nf = intl(() => new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
       currencyDisplay: display,
@@ -42,7 +52,7 @@ function formatter(locale: string, currency: CurrencyCode, options: FormatOption
       // would hide minor units, or more, which would invent them.
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
-    });
+    }));
     if (formatters.size >= FORMATTER_CACHE_LIMIT) formatters.clear();
     formatters.set(key, nf);
   }
@@ -59,19 +69,42 @@ export function format(value: Money, locale: string, options: FormatOptions = {}
   return formatter(locale, value.currency, options).format(text);
 }
 
+// The decimal numbering systems whose digits parse() reads, besides the locale's own: ASCII, and
+// the scripts people type amounts in (Arabic-Indic, Persian, Devanagari, Bengali, full-width digits
+// from CJK input methods, and others). One amount must use a single system.
+const NUMBERING_SYSTEMS = [
+  'latn', 'arab', 'arabext', 'beng', 'deva', 'fullwide', 'gujr', 'guru', 'khmr', 'knda', 'laoo',
+  'mlym', 'mymr', 'orya', 'tamldec', 'telu', 'thai', 'tibt',
+]; // prettier-ignore
+
+/** Digit character -> [value, numbering system]. */
+const DIGITS: ReadonlyMap<string, readonly [number, string]> = (() => {
+  const map = new Map<string, readonly [number, string]>();
+  for (const system of NUMBERING_SYSTEMS) {
+    const nf = new Intl.NumberFormat(`en-u-nu-${system}`, { useGrouping: false });
+    for (let value = 0; value <= 9; value++) map.set(nf.format(BigInt(value)), [value, system]);
+  }
+  return map;
+})();
+
 interface LocaleSymbols {
   decimals: ReadonlySet<string>;
   groups: ReadonlySet<string>;
   minus: ReadonlySet<string>;
-  /** Locale digit -> ASCII digit. ASCII digits are always accepted too. */
-  digits: ReadonlyMap<string, string>;
+  /** Digits in the last group, and in each group before it (3 and 3; 3 and 2 in en-IN). */
+  primaryGroup: number;
+  secondaryGroup: number;
+  /** The locale's own digits, which it may use even if not in NUMBERING_SYSTEMS. */
+  ownDigits: ReadonlyMap<string, readonly [number, string]>;
 }
 
 const SPACES = [' ', ' ', ' ', ' '];
-// Characters typed (or pasted) that look like a locale's separator, accepted in its place.
+// Characters typed (or pasted) that look like a locale's separator, accepted in its place. The
+// ASCII comma is deliberately not accepted for the Arabic group separator: it looks like the
+// Arabic decimal separator, and "1,500" would then read as 1500 instead of 1.5 (a 1000x error in
+// the Arab-region three-decimal currencies).
 const LOOKALIKES: Readonly<Record<string, readonly string[]>> = {
   '٫': ['.'], // Arabic decimal separator
-  '٬': [','], // Arabic thousands separator
   '’': ["'"], // right single quotation mark, used for grouping in de-CH
   "'": ['’'],
 };
@@ -83,12 +116,12 @@ const symbolsCache = new Map<string, LocaleSymbols>();
 function symbolsFor(locale: string): LocaleSymbols {
   const cached = symbolsCache.get(locale);
   if (cached) return cached;
-  const parts = new Intl.NumberFormat(locale, { useGrouping: true }).formatToParts(
-    '-1234567.5' as `${number}`,
-  );
+  const nf = intl(() => new Intl.NumberFormat(locale, { useGrouping: true }));
+  const parts = nf.formatToParts('-1234567890.5' as `${number}`);
   const decimal = parts.find((p) => p.type === 'decimal')?.value ?? '.';
   const group = parts.find((p) => p.type === 'group')?.value;
   const minusSign = parts.find((p) => p.type === 'minusSign')?.value ?? '-';
+  const integerSizes = parts.filter((p) => p.type === 'integer').map((p) => p.value.length);
 
   const withLookalikes = (symbol: string) =>
     SPACES.includes(symbol) ? SPACES : [symbol, ...(LOOKALIKES[symbol] ?? [])];
@@ -96,46 +129,52 @@ function symbolsFor(locale: string): LocaleSymbols {
   const groups = new Set(group === undefined ? [] : withLookalikes(group));
   for (const d of decimals) groups.delete(d); // a character is never both
 
+  const ownDigits = new Map<string, readonly [number, string]>();
   const plain = new Intl.NumberFormat(locale, { useGrouping: false });
-  const digits = new Map<string, string>();
-  for (let i = 0; i <= 9; i++) {
-    digits.set(String(i), String(i));
-    digits.set(plain.format(BigInt(i)), String(i));
-  }
+  for (let value = 0; value <= 9; value++) ownDigits.set(plain.format(BigInt(value)), [value, 'own']);
 
   const symbols: LocaleSymbols = {
     decimals,
     groups,
     minus: new Set(['-', '−', minusSign.replace(IGNORED, '')]),
-    digits,
+    primaryGroup: integerSizes.at(-1) ?? 3,
+    secondaryGroup: integerSizes.length > 2 ? (integerSizes.at(-2) ?? 3) : 3,
+    ownDigits,
   };
   if (symbolsCache.size >= FORMATTER_CACHE_LIMIT) symbolsCache.clear();
   symbolsCache.set(locale, symbols);
   return symbols;
 }
 
-/** Group lengths that a locale could have written: 1,234,567 or the Indian 12,34,567. */
-function validGrouping(groups: readonly string[]): boolean {
+/**
+ * Group sizes the locale writes, never a mix: 1,234,567 in en-US; in en-IN both 12,34,567 (its
+ * own) and 1,234,567 (also common there). So Indian grouping is refused in en-US, and "1.00.000"
+ * (a dropped digit) is refused in de-DE.
+ */
+function validGrouping(groups: readonly string[], symbols: LocaleSymbols): boolean {
   if (groups.length === 1) return true;
   const first = groups[0] ?? '';
   const last = groups[groups.length - 1] ?? '';
   const middle = groups.slice(1, -1);
-  if (last.length !== 3) return false;
-  const size = middle[0]?.length ?? 3;
-  if (size !== 2 && size !== 3) return false;
+  if (last.length !== symbols.primaryGroup) return false;
+  const size = middle[0]?.length ?? symbols.primaryGroup;
+  if (size !== symbols.secondaryGroup && size !== symbols.primaryGroup) return false;
   if (!middle.every((g) => g.length === size)) return false;
   return first.length >= 1 && first.length <= size;
 }
 
 /**
  * Parses an amount typed in the viewer's locale into minor units of `currency` (ARCHITECTURE §4).
- * Accepts the locale's digits (and ASCII digits), its decimal and group separators (and common
- * look-alikes), and a leading sign. Refuses, with a MoneyParseError code:
+ * Accepts the locale's digits, ASCII digits and other common decimal digit sets (one set per
+ * amount), its decimal and group separators (and safe look-alikes), and a leading sign.
+ * Refuses, with a MoneyParseError code:
  * - `empty`: nothing typed;
- * - `invalid`: anything else, including currency symbols, exponents and grouping that does not
- *   fit the locale (so "1,5" in en-US is refused rather than read as 15);
+ * - `invalid`: anything else, including currency symbols, exponents, mixed digit sets and
+ *   grouping that the locale does not write (so "1,5" in en-US is refused rather than read as 15,
+ *   and Indian grouping is refused outside Indian locales);
  * - `too_many_decimals`: more decimals than the currency has (never rounded);
  * - `overflow`: outside the safe-integer range of minor units.
+ * An invalid locale throws InvalidLocaleError.
  */
 export function parse(text: string, currency: CurrencyCode, locale: string): Money {
   const exponent = currencyExponent(currency);
@@ -155,14 +194,15 @@ export function parse(text: string, currency: CurrencyCode, locale: string): Mon
   const integerGroups: string[] = [];
   let group = '';
   let fraction: string | undefined;
+  let system: string | undefined;
   for (const ch of rest) {
-    const digit = symbols.digits.get(ch);
+    const digit = DIGITS.get(ch) ?? symbols.ownDigits.get(ch);
     if (digit !== undefined) {
-      if (fraction === undefined) {
-        group += digit;
-      } else {
-        fraction += digit;
-      }
+      const [value, digitSystem] = digit;
+      if (system !== undefined && system !== digitSystem) throw new MoneyParseError('invalid');
+      system = digitSystem;
+      if (fraction === undefined) group += String(value);
+      else fraction += String(value);
     } else if (symbols.decimals.has(ch) && fraction === undefined) {
       fraction = '';
     } else if (symbols.groups.has(ch) && fraction === undefined) {
@@ -176,7 +216,7 @@ export function parse(text: string, currency: CurrencyCode, locale: string): Mon
 
   const integer = integerGroups.join('');
   if (integerGroups.length > 1) {
-    if (integerGroups.some((g) => g === '') || !validGrouping(integerGroups)) {
+    if (integerGroups.some((g) => g === '') || !validGrouping(integerGroups, symbols)) {
       throw new MoneyParseError('invalid');
     }
   }

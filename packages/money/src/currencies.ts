@@ -10,6 +10,9 @@
 // Provider quirks (a provider that wants a zero-decimal currency in another unit, or amounts in
 // multiples of 100) are translated only inside the payment adapter, never here.
 // When ISO publishes an amendment, update this table and test/currencies.test.ts in the same PR.
+// Never delete a code once rows may be stored in it: a withdrawn code (as BGN, HRK and SLL were)
+// must stay readable for old orders and refunds while no longer offered to new businesses. The
+// first withdrawal after launch therefore adds a separate "withdrawn, read-only" list here.
 
 import { UnknownCurrencyError } from './errors.js';
 

@@ -10,6 +10,7 @@ function checkHistory(base: string) {
     cwd: packageDir,
     encoding: 'utf8',
   });
+  expect(r.error, 'the CLI could not be started').toBeUndefined();
   return { status: r.status, output: `${r.stdout}${r.stderr}` };
 }
 
@@ -25,6 +26,7 @@ describe('check-migrations CLI', () => {
 
   it('still fails on a base that git cannot resolve', () => {
     const r = checkHistory('no-such-ref');
+    expect(r.output).toMatch(/unknown revision|bad revision|bad object|invalid object name/);
     expect(r.status).not.toBe(0);
   }, 60_000);
 });

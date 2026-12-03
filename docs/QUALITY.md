@@ -85,7 +85,7 @@ These live in `packages/censuses`. They read source files or the migrated schema
 | Logged personal data | Logger calls whose arguments include fields named `phone`, `email`, `name`, `address`, `token`, `secret` or `key`, or whole `req.body` / `order` / `customer` objects. Only allow-listed log fields pass. |
 | Provider SDK boundary | A provider SDK import outside `packages/payments/<provider>` or `packages/billing/rails/<provider>`. |
 | Payment state writes | A write to `payment_attempts.status` or `refunds.status` outside `applyProviderState()`. |
-| Bare clock | `Date.now()`, `new Date()` (no arguments) or `Temporal.Now` in domain packages outside `packages/time`. |
+| Bare clock | `Date.now()`, `new Date()` (no arguments) or `Temporal.Now` in domain packages outside `packages/time`; or an import of `@platform/time/system` anywhere but an app entrypoint (packages are already refused by lint). |
 | Time zone literals | IANA zone literals in non-test code (zones come from the business record). |
 | Literal UI strings | JSX text or user-facing template strings not going through i18n. Every key used must exist in `en`, and every key in `en` must be used. |
 | Brand literals | The configured brand name, or any string in `brand.forbiddenLiterals`, appearing outside `packages/brand` and config. |

@@ -26,42 +26,73 @@ const loaderCalls = [
   "CallExpression[callee.object.name='require']",
   "CallExpression[callee.type='CallExpression'][callee.callee.name='createRequire']",
 ];
-const dynamicAppImport = appSpecifiers
-  .flatMap((re) => [
-    `ImportExpression[source.value=${re}]`,
-    `ImportExpression > TemplateLiteral.source > TemplateElement[value.cooked=${re}]`,
-    `TSImportType[argument.literal.value=${re}]`,
-    ...loaderCalls.map((call) => `${call}[arguments.0.value=${re}]`),
-  ])
-  .join(', ');
+/** Selectors for every non-static way to load a module whose specifier matches one of `regexes`. */
+const dynamicLoads = (/** @type {string[]} */ regexes) =>
+  regexes
+    .flatMap((re) => [
+      `ImportExpression[source.value=${re}]`,
+      `ImportExpression > TemplateLiteral.source > TemplateElement[value.cooked=${re}]`,
+      `TSImportType[argument.literal.value=${re}]`,
+      ...loaderCalls.map((call) => `${call}[arguments.0.value=${re}]`),
+    ])
+    .join(', ');
+const dynamicAppImport = dynamicLoads(appSpecifiers);
 
-// Time (ARCHITECTURE §5). The core no-restricted-imports rule above carries the app boundary, so
-// these restrictions use typescript-eslint's copy of the rule, which runs independently.
+// Time (ARCHITECTURE §5). Static imports: the core no-restricted-imports rule carries the app
+// boundary, so these use typescript-eslint's copy of the rule, which runs independently. import(),
+// require() and import types: no-restricted-syntax, next to the app boundary's selectors.
 const TIME_RULE = '@typescript-eslint/no-restricted-imports';
+const POLYFILL_MESSAGE =
+  'Import Temporal from @platform/time (ARCHITECTURE §5). Only packages/time/src/temporal.ts ' +
+  'imports the polyfill.';
+const SYSTEM_CLOCK_MESSAGE =
+  'Domain code gets an injected Clock (ARCHITECTURE §5). Only an app entrypoint imports ' +
+  '@platform/time/system.';
 const polyfillRestriction = {
   group: ['@js-temporal/polyfill', '@js-temporal/polyfill/**'],
-  message:
-    'Import Temporal from @platform/time (ARCHITECTURE §5). Only packages/time/src/temporal.ts ' +
-    'imports the polyfill.',
+  message: POLYFILL_MESSAGE,
 };
-const systemClockRestriction = {
-  group: ['@platform/time/system'],
-  message:
-    'Domain code gets an injected Clock (ARCHITECTURE §5). Only an app entrypoint imports ' +
-    '@platform/time/system.',
+const systemClockRestriction = { group: ['@platform/time/system'], message: SYSTEM_CLOCK_MESSAGE };
+const polyfillSyntax = {
+  selector: dynamicLoads(['/^@js-temporal\\x2Fpolyfill(\\x2F|$)/']),
+  message: POLYFILL_MESSAGE,
+};
+const systemClockSyntax = {
+  selector: dynamicLoads(['/^@platform\\x2Ftime\\x2Fsystem$/']),
+  message: SYSTEM_CLOCK_MESSAGE,
 };
 
 /**
- * The time-import rule for one kind of workspace. packages/time's eslint.config.js switches it off
- * for src/temporal.ts, the one file that wraps the polyfill.
+ * The import rules for one kind of workspace: the app boundary (packages only) and the time
+ * restrictions. Both selector sets share no-restricted-syntax, so they are built together (a later
+ * config object would replace the rule's options, not add to them). packages/time's
+ * eslint.config.js switches the static rule off for src/temporal.ts, the one file that wraps the
+ * polyfill.
  *
  * @param {'app' | 'package'} kind
  * @returns {import('eslint').Linter.Config}
  */
-function timeImports(kind) {
-  const patterns =
-    kind === 'package' ? [polyfillRestriction, systemClockRestriction] : [polyfillRestriction];
-  return { rules: { [TIME_RULE]: ['error', { patterns }] } };
+function importRules(kind) {
+  if (kind === 'app') {
+    return {
+      rules: {
+        [TIME_RULE]: ['error', { patterns: [polyfillRestriction] }],
+        'no-restricted-syntax': ['error', polyfillSyntax],
+      },
+    };
+  }
+  return {
+    rules: {
+      ...packageBoundaries.rules,
+      [TIME_RULE]: ['error', { patterns: [polyfillRestriction, systemClockRestriction] }],
+      'no-restricted-syntax': [
+        'error',
+        { selector: dynamicAppImport, message: BOUNDARY_MESSAGE },
+        polyfillSyntax,
+        systemClockSyntax,
+      ],
+    },
+  };
 }
 
 /** @type {import('eslint').Linter.Config} */
@@ -87,7 +118,6 @@ const packageBoundaries = {
         })),
       },
     ],
-    'no-restricted-syntax': ['error', { selector: dynamicAppImport, message: BOUNDARY_MESSAGE }],
   },
 };
 
@@ -123,8 +153,7 @@ export function createConfig({ kind, tsconfigRootDir }) {
         '@typescript-eslint/consistent-type-imports': 'error',
       },
     },
-    kind === 'package' ? packageBoundaries : {},
-    timeImports(kind),
+    importRules(kind),
     {
       files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
       extends: [tseslint.configs.disableTypeChecked],

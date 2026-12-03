@@ -51,6 +51,10 @@ export function parseTimeZone(input: unknown): TimeZoneId {
   return id as TimeZoneId;
 }
 
+/**
+ * Whether `input` is a valid business zone. It narrows to `string`, not `TimeZoneId`: the input may
+ * differ in letter case from the IANA spelling, so store the value {@link parseTimeZone} returns.
+ */
 export function isTimeZone(input: unknown): input is string {
   try {
     parseTimeZone(input);

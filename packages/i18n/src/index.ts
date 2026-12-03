@@ -1,5 +1,7 @@
-// ICU message catalogues, locale negotiation and text direction. The pseudo-locale generator is a
-// separate export, `@platform/i18n/pseudo`, so runtime bundles never ship the ICU parser.
+// ICU message catalogues, locale negotiation and text direction. The pseudo-locale generator (the
+// ICU printer and the pseudo walker) is a separate export, `@platform/i18n/pseudo`, so runtime
+// bundles never ship it. They still ship an ICU parser: use-intl formats through
+// intl-messageformat, which parses each message.
 export { isRtl, textDirection } from './direction.js';
 export {
   DEFAULT_LOCALE,

@@ -1,0 +1,11 @@
+{
+  "title": "Today's menu",
+  "greeting": "Welcome back, {name}!",
+  "basket": "{count, plural, =0 {Your basket is empty} one {# item in your basket} other {# items in your basket}}",
+  "terms": "Read the <link>terms</link> before you order.",
+  "checkout": "Go to checkout",
+  "item": {
+    "name": "Fresh bread",
+    "price": "Price: {price}"
+  }
+}

@@ -265,6 +265,37 @@ describe('i18n key census: planted violations', () => {
       1,
     ],
     ['a re-export of a translator', "const t = getTranslator('en', 'common');\nexport { t };", 2],
+    // Re-check review, S3 item 1: factory names reached other than by a direct call.
+    [
+      'element access to a factory',
+      "import * as i18n from '@platform/i18n';\nconst t = i18n['getTranslator']('en', 'common');\nexport const x = t('missing');",
+      2,
+    ],
+    [
+      'a factory read as a property',
+      "import * as i18n from '@platform/i18n';\nconst g = i18n.getTranslator;\nconst t = g('en', 'common');\nexport const x = t('missing');",
+      2,
+    ],
+    [
+      'a factory renamed by destructuring',
+      "import * as i18n from '@platform/i18n';\nconst { getTranslator: g } = i18n;\nconst t = g('en', 'common');\nexport const x = t('missing');",
+      2,
+    ],
+    [
+      'a factory renamed by destructuring a dynamic import',
+      "export async function f() {\n  const { getTranslator: g } = await import('@platform/i18n');\n  const t = g('en', 'common');\n  return t('missing');\n}",
+      2,
+    ],
+    [
+      'a factory as an object property',
+      "import { getTranslator } from '@platform/i18n';\nexport const api = {\n  make: getTranslator,\n};",
+      3,
+    ],
+    [
+      'a factory in a shorthand property',
+      "import { getTranslator } from '@platform/i18n';\nexport const api = { getTranslator };",
+      2,
+    ],
   ])('reports %s', (_name, source, line) => {
     const findings = check({ 'a.ts': source }, [catalogue('en', 'common', {})]);
     expect(findings.map((f) => [f.file, f.line, f.rule])).toContainEqual([
@@ -272,6 +303,37 @@ describe('i18n key census: planted violations', () => {
       line,
       'i18n/unresolved-translator',
     ]);
+  });
+
+  // Re-check review, S3 item 1: a switch's case clauses share one scope.
+  it('follows a translator declared in a case clause without braces', () => {
+    const source = [
+      "import { getTranslator } from '@platform/i18n';",
+      'export function f(n: number) {',
+      '  switch (n) {',
+      '    case 1:',
+      "      const t = getTranslator('en', 'common');",
+      "      return t('missing');",
+      '  }',
+      '}',
+    ].join('\n');
+    const findings = check({ 'a.ts': source }, [catalogue('en', 'common', {})]);
+    expect(findings.map((f) => [f.file, f.line, f.rule])).toEqual([
+      ['a.ts', 6, 'i18n/missing-key'],
+    ]);
+  });
+
+  it('follows an unrenamed factory from a dynamic import, and ignores type-only references', () => {
+    const source = [
+      'export async function f(): Promise<string> {',
+      "  const { getTranslator } = await import('@platform/i18n');",
+      "  const t = getTranslator('en', 'common');",
+      "  return t('open');",
+      '}',
+      'export type T = ReturnType<typeof getTranslator>;',
+    ].join('\n');
+    const findings = check({ 'a.ts': source }, [catalogue('en', 'common', { open: 'Open' })]);
+    expect(findings.map(formatFinding)).toEqual([]);
   });
 
   it('allows an unresolved translator only through an allow-list entry with a reason', () => {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { negotiateLocale, parseAcceptLanguage } from '../src/index.js';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { negotiateLocale, parseAcceptLanguage, type Locale } from '../src/index.js';
 
 const SUPPORTED = ['en', 'fr', 'pt-BR', 'zh-Hant', 'zh-Hans', 'en-XA'] as const;
 
@@ -108,5 +108,26 @@ describe('negotiateLocale', () => {
   it('uses the platform locale list by default', () => {
     expect(negotiateLocale({ acceptLanguage: 'en-GB' })).toBe('en');
     expect(negotiateLocale({ acceptLanguage: 'ja' })).toBe('en');
+  });
+
+  // Re-check review, S3 item 2: truncation keeps the script.
+  it('never truncates to a tag written in another script', () => {
+    const pool = ['en', 'zh', 'zh-Hant', 'pa', 'sr'] as const;
+    expect(negotiateLocale({ acceptLanguage: 'zh-TW' }, pool)).toBe('zh-Hant');
+    expect(negotiateLocale({ acceptLanguage: 'zh-Hant-HK' }, pool)).toBe('zh-Hant');
+    expect(negotiateLocale({ acceptLanguage: 'zh-CN' }, pool)).toBe('zh');
+    expect(negotiateLocale({ acceptLanguage: 'pa-Arab' }, pool)).toBe('en');
+    expect(negotiateLocale({ acceptLanguage: 'pa-IN' }, pool)).toBe('pa');
+    expect(negotiateLocale({ acceptLanguage: 'sr-Latn' }, pool)).toBe('en');
+    expect(negotiateLocale({ userChoice: 'sr-Latn-RS', businessDefault: 'sr-Latn' }, pool)).toBe(
+      'en',
+    );
+    expect(negotiateLocale({ acceptLanguage: 'sr-RS' }, pool)).toBe('sr');
+  });
+
+  // Re-check review, S3 item 4: the result feeds loadMessages without a cast.
+  it("returns a Locale for the platform list and the list's own type for a custom one", () => {
+    expectTypeOf(negotiateLocale({})).toEqualTypeOf<Locale>();
+    expectTypeOf(negotiateLocale({}, ['en', 'fr'] as const)).toEqualTypeOf<'en' | 'fr'>();
   });
 });

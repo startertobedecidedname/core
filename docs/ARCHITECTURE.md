@@ -69,15 +69,19 @@ Package rules:
 
 ## 3. Multi-tenancy
 - **The tenant is the business** (table `businesses`). Every business-owned table has `business_id uuid not null`, with an index whose first column is `business_id`.
-- **Postgres RLS on every business-owned table** (`ENABLE` + `FORCE`). The policy is:
+- **Postgres RLS on every business-owned table** (`ENABLE` + `FORCE`). The policy (`tenantPolicy()` in `packages/db/src/schema/tenancy.ts`) is one permissive policy for all commands and all roles, with the same `USING` and `WITH CHECK`:
   ```sql
-  business_id = current_setting('app.business_id')::uuid
+  business_id = nullif(current_setting('app.business_id', true), '')::uuid
   ```
+  - Without a context the setting reads as NULL (never set) or `''` (reset at the end of a transaction), so a query without context matches **zero rows**. It neither fails nor matches everything.
+  - `businesses` is the tenant root: its policy is keyed on `id`. A new business is created inside its own new context.
+  - Every table in `public` is registered in `packages/db/src/tenancy/registry.ts`: in `TENANT_TABLES` (with its tenant column) or in `GLOBAL_TABLES` (with a reason).
+  - `app_user` never gets `TRUNCATE` on a tenant table: `TRUNCATE` ignores RLS.
 - Users and connections:
   - The API connects as `app_user`, a role with **no BYPASSRLS** that does not own the tables.
   - Migrations run as `app_owner`.
   - Platform-wide jobs, such as billing close, use a separate `app_platform` role with explicit, audited policies. Even these jobs read one business at a time where possible.
-- **`withBusiness(businessId, fn)`** opens a transaction and runs `SET LOCAL app.business_id`. All tenant reads and writes go through it. A request handler never gets a raw pool connection.
+- **`withBusiness(db, businessId, fn)`** validates the id, opens a transaction and sets `app.business_id` for that transaction only (`set_config(..., true)`, the parameterised form of `SET LOCAL`). All tenant reads and writes go through it: repository functions take the `TenantContext` it hands to `fn`, never a database or a pool. A request handler never gets a raw pool connection.
 - **Customer-facing reads** (storefront, tracking page) resolve the business from the slug or token first, then call `withBusiness`.
 - **The marketplace** reads only from `public_listings`, a projection table or view with published, public columns only, through role `app_marketplace`. It never reads tenant tables directly.
 - **Customers are not tenants.** A guest order stores the minimum contact details on the order row, under the business. Optional customer accounts (Phase 4) live in a global `customers` table and are linked to orders by id. They do not give a business access to the customer's other orders.

@@ -87,7 +87,7 @@ These live in `packages/censuses`. They read source files or the migrated schema
 | Payment state writes | A write to `payment_attempts.status` or `refunds.status` outside `applyProviderState()`. |
 | Bare clock | `Date.now()`, `new Date()` (no arguments) or `Temporal.Now` in domain packages outside `packages/time`; or an import of `@platform/time/system` anywhere but an app entrypoint (packages are already refused by lint). |
 | Time zone literals | IANA zone literals in non-test code (zones come from the business record). |
-| Literal UI strings | JSX text or user-facing template strings not going through i18n. Every key used must exist in `en`, and every key in `en` must be used. |
+| Literal UI strings | JSX text not going through i18n (lint, P0-07); user-facing template strings (P0-14). Every key used must exist in `en`, and every key in `en` must be used. |
 | Brand literals | The configured brand name, or any string in `brand.forbiddenLiterals`, appearing outside `packages/brand` and config. |
 | Dead settings | A platform setting, feature flag or business setting is defined but never read by the code, or is read but not defined. |
 | Single source of truth | Order and booking status sets (terminal, live) are redeclared anywhere other than their state-machine module. |

@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, LOCALES, PSEUDO_LOCALE } from './locales.js';
+import { DEFAULT_LOCALE, LOCALES, PSEUDO_LOCALE, type Locale } from './locales.js';
 
 // Accept-Language is untrusted input: read a bounded part of it.
 const MAX_HEADER_LENGTH = 1024;
@@ -66,7 +66,8 @@ function describe(tag: string): Candidate | undefined {
 
 /**
  * Finds the supported locale for one requested tag: an exact match, then a match on a truncated
- * tag (RFC 4647 lookup: `zh-Hant-TW` → `zh-Hant` → `zh`), then a supported locale with the same
+ * tag in the same script (RFC 4647 lookup: `zh-Hant-TW` → `zh-Hant`, but never `zh-TW` → `zh`,
+ * which is Simplified), then a supported locale with the same
  * language and script (`pt-PT` → `pt-BR`, `zh-TW` → `zh-Hant`, never `zh-Hans`; `no` → `nb`).
  * The pseudo-locale is never matched here.
  */
@@ -77,7 +78,8 @@ function match(requested: string, pool: Candidate[]): string | undefined {
   const subtags = req.canonical.split('-');
   for (let n = subtags.length; n > 0; n--) {
     const prefix = subtags.slice(0, n).join('-').toLowerCase();
-    const hit = real.find((c) => c.canonical.toLowerCase() === prefix);
+    // A shorter tag can mean another script (`zh` is `zh-Hans`, `sr` is `sr-Cyrl`): skip it.
+    const hit = real.find((c) => c.canonical.toLowerCase() === prefix && c.script === req.script);
     if (hit) return hit.tag;
   }
   const same = real
@@ -103,6 +105,11 @@ export interface NegotiationInput {
  * pseudo-locale is served only when the user's explicit choice is exactly it. Returns a tag
  * spelled as in `supported`.
  */
+export function negotiateLocale(input: NegotiationInput): Locale;
+export function negotiateLocale<const L extends string>(
+  input: NegotiationInput,
+  supported: readonly L[],
+): L;
 export function negotiateLocale(
   input: NegotiationInput,
   supported: readonly string[] = LOCALES,

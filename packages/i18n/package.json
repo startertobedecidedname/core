@@ -19,7 +19,7 @@
     "use-intl": "4.15.1"
   },
   "peerDependencies": {
-    "react": "catalog:"
+    "react": "^19.0.0"
   },
   "devDependencies": {
     "@platform/config": "workspace:*",

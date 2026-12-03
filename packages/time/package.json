@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Clock, zoned date-times, opening hours and slot math.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./system": "./src/system.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

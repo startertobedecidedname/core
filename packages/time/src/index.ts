@@ -1,12 +1,7 @@
 // Clock, zoned date-times, opening hours and slot math (ARCHITECTURE §5).
 export { Temporal } from './temporal.js';
-export {
-  createManualClock,
-  fixedClock,
-  systemClock,
-  type Clock,
-  type ManualClock,
-} from './clock.js';
+// The clock implementations are subpath exports: @platform/time/system and @platform/time/testing.
+export type { Clock } from './clock.js';
 export { InvalidTimeZoneError, isTimeZone, parseTimeZone, type TimeZoneId } from './zone.js';
 export {
   addLocalDays,

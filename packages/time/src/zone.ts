@@ -10,11 +10,12 @@ declare const timeZoneBrand: unique symbol;
  */
 export type TimeZoneId = string & { readonly [timeZoneBrand]: true };
 
+/** The input is not a geographic IANA zone name. The input is not echoed (it may be anything). */
 export class InvalidTimeZoneError extends RangeError {
-  constructor(readonly input: unknown) {
-    super(
-      `Not an IANA time zone name: ${typeof input === 'string' ? JSON.stringify(input) : typeof input}`,
-    );
+  readonly code = 'invalid_time_zone';
+
+  constructor() {
+    super('Not a geographic IANA time zone name');
     this.name = 'InvalidTimeZoneError';
   }
 }
@@ -23,6 +24,10 @@ export class InvalidTimeZoneError extends RangeError {
 // refuses what Temporal would otherwise accept but a business must not use: offsets ("+05:45",
 // "Z"), which have no DST rules and would be wrong for half the year; fixed-offset and legacy names
 // ("UTC", "GMT", "Etc/GMT+5", "EST", "EST5EDT"); and backward-compatibility names ("US/Eastern").
+// A plain identifier: Temporal would also take the zone out of a date-time string
+// ("2026-01-01T00:00[Europe/London]"), which is not a zone name. IANA names are short (under 40).
+const IDENTIFIER = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/;
+const MAX_LENGTH = 64;
 const GEOGRAPHIC =
   /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)\//;
 
@@ -32,17 +37,17 @@ const GEOGRAPHIC =
  * @throws {InvalidTimeZoneError}
  */
 export function parseTimeZone(input: unknown): TimeZoneId {
-  if (typeof input !== 'string' || input === '' || input.trim() !== input) {
-    throw new InvalidTimeZoneError(input);
+  if (typeof input !== 'string' || input.length > MAX_LENGTH || !IDENTIFIER.test(input)) {
+    throw new InvalidTimeZoneError();
   }
   let id: string;
   try {
     // A fixed instant: the only purpose is to let Temporal resolve the name.
     id = Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(input).timeZoneId;
   } catch {
-    throw new InvalidTimeZoneError(input);
+    throw new InvalidTimeZoneError();
   }
-  if (!GEOGRAPHIC.test(id)) throw new InvalidTimeZoneError(input);
+  if (!GEOGRAPHIC.test(id)) throw new InvalidTimeZoneError();
   return id as TimeZoneId;
 }
 

@@ -36,7 +36,22 @@ ALTER TABLE "businesses" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "memberships" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 -- app_user gets what the repositories need, nothing more: no DELETE on businesses (closing a
 -- business is a status), no UPDATE of an id or a tenant column, and never TRUNCATE (it ignores RLS).
+-- A business may not change its own status (holds, suspensions and activation belong to signup and
+-- risk review), currency or country: those flows get their own reviewed paths.
 GRANT SELECT, INSERT ON "businesses" TO app_user;--> statement-breakpoint
-GRANT UPDATE ("name", "country", "currency", "timezone", "locale", "status") ON "businesses" TO app_user;--> statement-breakpoint
+GRANT UPDATE ("name", "timezone", "locale") ON "businesses" TO app_user;--> statement-breakpoint
+-- Every business starts inactive, whoever inserts it. (A column-level INSERT grant cannot do this:
+-- the ORM names every column in an insert, defaults included.)
+CREATE FUNCTION businesses_start_inactive() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+BEGIN
+  IF NEW.status IS DISTINCT FROM 'inactive' THEN
+    RAISE EXCEPTION 'new businesses start inactive' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END
+$$;--> statement-breakpoint
+CREATE TRIGGER businesses_start_inactive BEFORE INSERT ON "businesses"
+  FOR EACH ROW EXECUTE FUNCTION businesses_start_inactive();--> statement-breakpoint
 GRANT SELECT, INSERT, DELETE ON "memberships" TO app_user;--> statement-breakpoint
 GRANT UPDATE ("role") ON "memberships" TO app_user;

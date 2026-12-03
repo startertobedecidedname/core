@@ -3,6 +3,8 @@
 // tenant table match that business's rows and nothing else. A query outside it matches nothing.
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { PgTransaction } from 'drizzle-orm/pg-core';
+import pg from 'pg';
 import { TENANT_SETTING } from '../schema/tenancy.js';
 
 /** A Drizzle database over the app_user pool. */
@@ -15,7 +17,8 @@ declare const tenantContextBrand: unique symbol;
 
 /**
  * Handed to `fn` by withBusiness(). Repository functions take this, never a database or a pool, so
- * they can only run inside a tenant transaction. Do not keep it after `fn` returns.
+ * they can only run inside a tenant transaction. Once `fn` has settled, reading `tx` throws: a kept
+ * context cannot run queries on a connection that has gone back to the pool.
  */
 export interface TenantContext {
   readonly businessId: string;
@@ -40,6 +43,11 @@ export function assertUuid(id: unknown, what = 'id'): string {
  * Runs `fn` in a transaction whose RLS context is `businessId`. The setting is transaction-local
  * (`set_config(..., true)`): it ends with the transaction, on commit and on rollback, so a pooled
  * connection never carries one request's business into the next.
+ *
+ * Refused, because each would let the setting reach queries it was not meant for:
+ * - `db` that is already a transaction: the inner setting would outlive the inner call;
+ * - `db` over a single client rather than a pool: concurrent calls would share one connection;
+ * - `fn` changing the setting: the transaction is rolled back and the call fails.
  */
 export async function withBusiness<T>(
   db: Database,
@@ -47,9 +55,35 @@ export async function withBusiness<T>(
   fn: (ctx: TenantContext) => Promise<T>,
 ): Promise<T> {
   const id = assertUuid(businessId, 'businessId');
+  if ((db as unknown) instanceof PgTransaction) {
+    throw new Error('withBusiness() cannot run inside another transaction');
+  }
+  if (!((db as unknown as { $client?: unknown }).$client instanceof pg.Pool)) {
+    throw new Error(
+      'withBusiness() needs a pool: a single client would be shared by concurrent calls',
+    );
+  }
   return db.transaction(async (tx) => {
     await tx.execute(sql`select set_config(${TENANT_SETTING}, ${id}, true)`);
-    const ctx = Object.freeze({ businessId: id, tx }) as unknown as TenantContext;
-    return fn(ctx);
+    let open = true;
+    const ctx = Object.freeze({
+      businessId: id,
+      get tx(): TenantTransaction {
+        if (!open) throw new Error('this tenant context is no longer valid: its transaction ended');
+        return tx;
+      },
+    }) as unknown as TenantContext;
+    try {
+      const result = await fn(ctx);
+      const after = await tx.execute<{ id: string | null }>(
+        sql`select current_setting(${TENANT_SETTING}, true) as id`,
+      );
+      if (after.rows[0]?.id !== id) {
+        throw new Error('the tenant setting changed inside withBusiness(); rolled back');
+      }
+      return result;
+    } finally {
+      open = false;
+    }
   });
 }

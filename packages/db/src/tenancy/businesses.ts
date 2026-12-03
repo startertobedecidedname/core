@@ -24,9 +24,13 @@ export interface NewBusiness {
   locale: string;
 }
 
-export type BusinessPatch = Partial<NewBusiness & { status: BusinessStatus }>;
+/**
+ * What a business may change about itself. Its status (holds, suspensions, activation), currency
+ * and country belong to the flows that own them, and app_user holds no UPDATE grant on them.
+ */
+export type BusinessPatch = Partial<Pick<NewBusiness, 'name' | 'timezone' | 'locale'>>;
 
-const STATUSES: readonly BusinessStatus[] = businesses.status.enumValues;
+const PATCHABLE: ReadonlySet<string> = new Set(['name', 'timezone', 'locale']);
 
 /**
  * Creates a business under a new id, inside its own tenant context (the policy accepts a row only
@@ -63,16 +67,14 @@ export async function updateBusiness(
   id: string,
   patch: BusinessPatch,
 ): Promise<Business | undefined> {
-  const set: Partial<Omit<Business, 'id' | 'createdAt'>> = {};
+  // Refuse, rather than ignore, a field the type does not allow (a caller may bypass the type).
+  for (const key of Object.keys(patch)) {
+    if (!PATCHABLE.has(key)) throw new InvalidInputError(key);
+  }
+  const set: Partial<Pick<Business, 'name' | 'timezone' | 'locale'>> = {};
   if (patch.name !== undefined) set.name = checkName(patch.name);
-  if (patch.country !== undefined) set.country = checkCountry(patch.country);
-  if (patch.currency !== undefined) set.currency = checkCurrency(patch.currency);
   if (patch.timezone !== undefined) set.timezone = checkTimezone(patch.timezone);
   if (patch.locale !== undefined) set.locale = checkLocale(patch.locale);
-  if (patch.status !== undefined) {
-    if (!STATUSES.includes(patch.status)) throw new InvalidInputError('status');
-    set.status = patch.status;
-  }
   const where = and(eq(businesses.id, assertUuid(id)), eq(businesses.id, ctx.businessId));
   if (Object.keys(set).length === 0) {
     const [row] = await ctx.tx.select().from(businesses).where(where);

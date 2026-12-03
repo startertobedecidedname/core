@@ -3,7 +3,7 @@
 // Fixtures are made with plain SQL under each business's own context, independent of the
 // repository layer (tenancy-isolation.db.test.ts covers that).
 import { randomUUID } from 'node:crypto';
-import type pg from 'pg';
+import pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { useTestDatabase } from '../src/testing/index.js';
 
@@ -126,6 +126,43 @@ describe('businesses: direct SQL as app_user', () => {
   });
 });
 
+describe('businesses: what a business may change about itself', () => {
+  it('A may change its own name, time zone and locale (positive control)', async () => {
+    const r = await asBusiness(
+      testDb.pool(),
+      a.id,
+      "update businesses set name = 'Fixture A2', timezone = 'Atlantic/Azores', locale = 'pt' where id = $1",
+      [a.id],
+    );
+    expect(r.rowCount).toBe(1);
+  });
+
+  // Status changes (holds, suspensions, activation) and the currency and country belong to the
+  // flows that own them (signup, risk review, billing), never to a business editing itself.
+  it.each([
+    ['status', "status = 'active'"],
+    ['currency', "currency = 'JPY'"],
+    ['country', "country = 'JP'"],
+  ])('A cannot change its own %s', async (_column, assignment) => {
+    await expect(
+      asBusiness(testDb.pool(), a.id, `update businesses set ${assignment} where id = $1`, [a.id]),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('a new business cannot be created already active', async () => {
+    const id = randomUUID();
+    await expect(
+      asBusiness(
+        testDb.pool(),
+        id,
+        `insert into businesses (id, name, country, currency, timezone, locale, status)
+         values ($1, 'Eager', 'PT', 'EUR', 'Europe/Lisbon', 'pt-PT', 'active')`,
+        [id],
+      ),
+    ).rejects.toThrow(/new businesses start inactive/);
+  });
+});
+
 describe('memberships: direct SQL as app_user', () => {
   it('A sees its own membership (positive control)', async () => {
     const r = await asBusiness(testDb.pool(), a.id, 'select id from memberships where id = $1', [
@@ -230,13 +267,21 @@ describe('memberships: direct SQL as app_user', () => {
 });
 
 describe('no tenant context', () => {
-  /** A fresh connection that has never set the tenant setting. */
+  /**
+   * A brand-new connection (not from a pool) that has never set the tenant setting: it reads as
+   * NULL, which is checked first, so the "never set" case is really the one tested.
+   */
   async function withoutContext<R extends pg.QueryResultRow>(pool: pg.Pool, text: string) {
-    const client = await pool.connect();
+    const client = new pg.Client({ connectionString: pool.options.connectionString });
+    await client.connect();
     try {
+      const setting = await client.query<{ s: string | null }>(
+        "select current_setting('app.business_id', true) as s",
+      );
+      expect(setting.rows[0]?.s).toBeNull();
       return await client.query<R>(text);
     } finally {
-      client.release();
+      await client.end();
     }
   }
 

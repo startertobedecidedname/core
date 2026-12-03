@@ -28,17 +28,23 @@ export function checkCurrency(currency: string): string {
   return currency;
 }
 
-/** An IANA zone name the runtime knows. Fixed offsets such as "+05:45" are refused. */
+/**
+ * An IANA zone name the runtime knows, with its case fixed (`europe/lisbon` becomes `Europe/Lisbon`).
+ * Fixed offsets such as "+05:45" are refused.
+ */
 export function checkTimezone(timezone: string): string {
   if (!/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/.test(timezone) || timezone.length > 64) {
     throw new InvalidInputError('timezone');
   }
+  let resolved: string;
   try {
-    new Intl.DateTimeFormat('en', { timeZone: timezone });
+    resolved = new Intl.DateTimeFormat('en', { timeZone: timezone }).resolvedOptions().timeZone;
   } catch {
     throw new InvalidInputError('timezone');
   }
-  return timezone;
+  // Fix the case only. The runtime's own name can be an older alias (it resolves Asia/Kathmandu to
+  // Asia/Katmandu and Europe/Kyiv to Europe/Kiev), so a different name is kept as given.
+  return resolved.toLowerCase() === timezone.toLowerCase() ? resolved : timezone;
 }
 
 /** A BCP 47 language tag, stored in canonical form. */

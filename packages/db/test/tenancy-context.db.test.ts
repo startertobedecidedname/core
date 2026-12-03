@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { businesses } from '../src/schema/tenancy.js';
+import { updateBusiness } from '../src/tenancy/businesses.js';
 import { withBusiness, type Database } from '../src/tenancy/context.js';
 import { createTestBusiness, useTestDatabase } from '../src/testing/index.js';
 
@@ -105,5 +106,67 @@ describe('withBusiness()', () => {
     ]);
     expect(seenA).toEqual([aId]);
     expect(seenB).toEqual([bId]);
+  });
+});
+
+describe('withBusiness() refuses unsafe uses', () => {
+  it('refuses to run inside another transaction (the setting would outlive the inner call)', async () => {
+    await expect(
+      withBusiness(testDb.db, aId, (ctx) =>
+        withBusiness(ctx.tx as unknown as Database, bId, () => Promise.resolve('crossed')),
+      ),
+    ).rejects.toThrow(/inside another transaction/);
+  });
+
+  it('refuses a database over a single client (concurrent calls would share one connection)', async () => {
+    const client = new pg.Client({ connectionString: testDb.pool().options.connectionString });
+    await client.connect();
+    try {
+      await expect(
+        withBusiness(drizzle({ client }) as unknown as Database, aId, () => Promise.resolve()),
+      ).rejects.toThrow(/needs a pool/);
+    } finally {
+      await client.end();
+    }
+  });
+
+  it('makes the context unusable once fn has settled', async () => {
+    const kept = await withBusiness(testDb.db, aId, (ctx) => Promise.resolve(ctx));
+    expect(kept.businessId).toBe(aId);
+    expect(() => kept.tx).toThrow(/no longer valid/);
+  });
+
+  it('rolls back and fails when fn changes the tenant setting', async () => {
+    const renamed = `Tampered ${aId}`;
+    await expect(
+      withBusiness(testDb.db, aId, async (ctx) => {
+        await ctx.tx.execute(sql`update businesses set name = ${renamed} where id = ${aId}`);
+        await ctx.tx.execute(sql`select set_config('app.business_id', ${bId}, true)`);
+      }),
+    ).rejects.toThrow(/tenant setting changed/);
+    const names = await withBusiness(testDb.db, aId, (ctx) =>
+      ctx.tx.select({ name: businesses.name }).from(businesses),
+    );
+    expect(names).toHaveLength(1);
+    expect(names[0]?.name).not.toBe(renamed);
+  });
+});
+
+describe('updateBusiness()', () => {
+  it.each([
+    ['status', 'active'],
+    ['currency', 'JPY'],
+    ['country', 'JP'],
+  ])('refuses a patch that changes %s (owned by other flows)', async (field, value) => {
+    await expect(
+      withBusiness(testDb.db, aId, (ctx) => updateBusiness(ctx, aId, { [field]: value })),
+    ).rejects.toThrow(`invalid ${field}`);
+  });
+
+  it('stores the canonical time zone name', async () => {
+    const updated = await withBusiness(testDb.db, aId, (ctx) =>
+      updateBusiness(ctx, aId, { timezone: 'europe/lisbon' }),
+    );
+    expect(updated?.timezone).toBe('Europe/Lisbon');
   });
 });

@@ -8,6 +8,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { afterAll, beforeAll, inject } from 'vitest';
 import { createDatabase, dropDatabase, randomId, withAdmin } from '../admin.js';
+import { closePool } from '../pool.js';
 import { roleUrl, type DbRole } from '../roles.js';
 
 export { createTestBusiness } from './fixtures.js';
@@ -48,7 +49,7 @@ export function useTestDatabase(): TestDatabase {
     const all = [...pools.values()];
     pools.clear();
     db = undefined;
-    await Promise.all(all.map((p) => p.end()));
+    await Promise.all(all.map((p) => closePool(p)));
     if (name !== undefined) {
       const fileDb = name;
       name = undefined;

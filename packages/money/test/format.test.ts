@@ -78,10 +78,13 @@ describe('format(): Intl, in the viewer locale, at the currency exponent', () =>
 });
 
 describe('invalid locales (they come from viewers)', () => {
-  it.each(['xx-invalid-locale!!', '', 'en_US_'])('%j throws InvalidLocaleError', (locale) => {
-    expect(() => parse('5', 'USD', locale)).toThrow(InvalidLocaleError);
-    expect(() => format(money(5, 'USD'), locale)).toThrow(InvalidLocaleError);
-  });
+  it.each(['xx-invalid-locale!!', '', 'en_US_', null, ['en'], {}] as unknown as string[])(
+    '%j throws InvalidLocaleError',
+    (locale) => {
+      expect(() => parse('5', 'USD', locale)).toThrow(InvalidLocaleError);
+      expect(() => format(money(5, 'USD'), locale)).toThrow(InvalidLocaleError);
+    },
+  );
 });
 
 describe('parse(): typed text to minor units', () => {
@@ -116,6 +119,17 @@ describe('parse(): typed text to minor units', () => {
     ['١٬٢٣٤٫٥٦', 'EGP', 'ar-EG', 123456],
     ['‏١٢٣٫٤‏', 'EGP', 'ar-EG', 12340],
     ['1234.56', 'EGP', 'ar-EG', 123456],
+    // en-DE writes plain numbers as 1.234,5 but currency amounts as KWD 1,234.500: text that only
+    // one convention reads is accepted.
+    ['12.50', 'KWD', 'en-DE', 12500],
+    ['123.45', 'USD', 'en-DE', 12345],
+    ['123,45', 'USD', 'en-DE', 12345],
+    ['1,234.567', 'KWD', 'en-DE', 1234567],
+    ['0.001', 'BHD', 'en-SI', 1],
+    ['1.000', 'JPY', 'de-AT', 1000], // de-AT groups currency amounts with '.'
+    ['1,50-', 'EUR', 'fy', -150], // fy writes the sign last
+    // Digits outside the BMP (Chakma): group sizes count characters, not code units.
+    [new Intl.NumberFormat('ccp').format(1234), 'JPY', 'ccp', 1234],
     ['90071992547409.91', 'USD', 'en-US', Number.MAX_SAFE_INTEGER],
   ] as const)('%j as %s in %s is %i', (text, currency, locale, amount) => {
     expect(parse(text, currency, locale)).toEqual(money(amount, currency));
@@ -140,6 +154,7 @@ describe('parse(): typed text to minor units', () => {
     ['1e3', 'USD', 'en-US', 'invalid'],
     ['--1', 'USD', 'en-US', 'invalid'],
     ['1-', 'USD', 'en-US', 'invalid'],
+    ['-1,50-', 'EUR', 'fy', 'invalid'],
     ['-', 'USD', 'en-US', 'invalid'],
     ['.', 'USD', 'en-US', 'invalid'],
     ['1.', 'USD', 'en-US', 'invalid'],
@@ -160,6 +175,21 @@ describe('parse(): typed text to minor units', () => {
     ['12,34,567,890', 'INR', 'en-IN', 'invalid'],
     // The ASCII comma is not an Arabic group separator: "1,500" could mean 1.5 or 1500 KWD.
     ['1,500', 'KWD', 'ar-KW', 'invalid'],
+    // Read differently by the locale's two conventions: 12.5 KWD or 12 500 KWD. Refused.
+    ['12.500', 'KWD', 'en-DE', 'invalid'],
+    ['1,500', 'KWD', 'en-DE', 'invalid'],
+    // A leading zero group is never written, so it is never read as grouping.
+    ['0,001', 'USD', 'en-US', 'invalid'],
+    ['0.500', 'EUR', 'de-DE', 'invalid'],
+    // Group sizes in characters: a 6-digit group is never written.
+    [
+      new Intl.NumberFormat('ccp', { useGrouping: false }).format(1) +
+        ',' +
+        new Intl.NumberFormat('ccp', { useGrouping: false }).format(234567),
+      'JPY',
+      'ccp',
+      'invalid',
+    ],
     // One digit set per amount.
     ['1\u06623', 'EGP', 'ar-EG', 'invalid'],
     ['\uff111', 'JPY', 'ja-JP', 'invalid'],
@@ -175,6 +205,76 @@ describe('parse(): typed text to minor units', () => {
     }
     expect(error).toBeInstanceOf(MoneyParseError);
     expect((error as MoneyParseError).code).toBe(code satisfies MoneyParseErrorCode);
+  });
+
+  // Locales whose currency amounts differ from their plain numbers, or that use unusual digits,
+  // grouping or separators, plus a spread of others.
+  const FORMAT_LOCALES = [
+    'en-US', 'en-GB', 'en-IN', 'en-DE', 'en-NL', 'en-IT', 'en-ES', 'en-BE', 'en-SI', 'en-FI',
+    'en-CH', 'en-SE', 'en-DK', 'en-PL', 'en-CZ', 'en-HU', 'en-NO', 'en-RO', 'de-DE', 'de-AT',
+    'de-CH', 'fr-FR', 'fr-CH', 'fr-CA', 'it-IT', 'es-ES', 'es-MX', 'pt-BR', 'pt-PT', 'pt-CV',
+    'kea-CV', 'fy', 'nl-NL', 'sv-SE', 'pl-PL', 'ru-RU', 'uk-UA', 'tr-TR', 'ar', 'ar-EG',
+    'ar-KW', 'ar-SA', 'ar-MA', 'fa-IR', 'ur-IN', 'ur-PK', 'he-IL', 'hi-IN', 'bn-BD', 'mr-IN',
+    'ne-NP', 'th-TH', 'ja-JP', 'ko-KR', 'zh-CN', 'zh-TW', 'vi-VN', 'id-ID', 'sw-KE', 'am-ET',
+    'my-MM', 'ccp', 'ff-Adlm-GN', 'dz-BT',
+  ]; // prettier-ignore
+
+  /** True when the locale writes plain numbers and currency amounts with different separators. */
+  const mixedConventions = (locale: string, currency: CurrencyCode) => {
+    const separators = (nf: Intl.NumberFormat) =>
+      nf
+        .formatToParts(-1234567.5)
+        .filter((p) => p.type === 'decimal' || p.type === 'group')
+        .map((p) => p.value)
+        .join('');
+    return (
+      separators(new Intl.NumberFormat(locale)) !==
+      separators(new Intl.NumberFormat(locale, { style: 'currency', currency }))
+    );
+  };
+
+  it("never misreads format()'s own output, and reads it back wherever it is unambiguous (property)", () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.integer({ min: -Number.MAX_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER }),
+          fc.integer({ min: -2_000_000, max: 2_000_000 }),
+        ),
+        fc.constantFrom<CurrencyCode>('USD', 'JPY', 'KWD', 'BHD', 'EUR', 'INR', 'CHF', 'IRR'),
+        fc.constantFrom(...FORMAT_LOCALES),
+        (amount, currency, locale) => {
+          const m = money(amount, currency);
+          const digits = currencyExponent(currency);
+          const parts = new Intl.NumberFormat(locale, {
+            style: 'currency',
+            currency,
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+          }).formatToParts(toDecimalString(m) as `${number}`);
+          expect(parts.map((p) => p.value).join('')).toBe(format(m, locale));
+          // The sign is typed first even where the locale writes it last (fy: "US$ 0,01-").
+          const typed =
+            (amount < 0 ? '-' : '') +
+            parts
+              .filter((p) => ['integer', 'group', 'decimal', 'fraction'].includes(p.type))
+              .map((p) => p.value)
+              .join('');
+          if (!mixedConventions(locale, currency)) {
+            expect(parse(typed, currency, locale)).toEqual(m);
+            return;
+          }
+          // Where the two conventions differ, text they read differently is refused; any amount
+          // that is read must be the right one.
+          try {
+            expect(parse(typed, currency, locale)).toEqual(m);
+          } catch (error) {
+            expect(error).toBeInstanceOf(MoneyParseError);
+            expect((error as MoneyParseError).code).toBe('invalid');
+          }
+        },
+      ),
+      { numRuns: 3000 },
+    );
   });
 
   const LOCALES = ['en-US', 'de-DE', 'fr-FR', 'en-IN', 'de-CH', 'ar-EG', 'ja-JP', 'hi-IN', 'es-ES'];

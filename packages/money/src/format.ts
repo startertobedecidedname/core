@@ -5,7 +5,8 @@ import { money, type Money } from './money.js';
 const MAX = BigInt(Number.MAX_SAFE_INTEGER);
 
 /** Runs an Intl constructor; an invalid locale (it comes from the viewer) is an InvalidLocaleError. */
-function intl<T>(build: () => T): T {
+function intl<T>(locale: unknown, build: () => T): T {
+  if (typeof locale !== 'string') throw new InvalidLocaleError();
   try {
     return build();
   } catch (error) {
@@ -45,6 +46,7 @@ function formatter(locale: string, currency: CurrencyCode, options: FormatOption
   if (!nf) {
     const digits = currencyExponent(currency);
     nf = intl(
+      locale,
       () =>
         new Intl.NumberFormat(locale, {
           style: 'currency',
@@ -99,6 +101,10 @@ interface LocaleSymbols {
   secondaryGroup: number;
   /** The locale's own digits, which it may use even if not in NUMBERING_SYSTEMS. */
   ownDigits: ReadonlyMap<string, readonly [number, string]>;
+  /** The locale writes the minus sign after the number (fy: "1,50-"). */
+  minusLast: boolean;
+  /** Separators and group sizes, to tell two conventions apart. */
+  signature: string;
 }
 
 const SPACES = [' ', ' ', ' ', ' '];
@@ -116,15 +122,35 @@ const IGNORED = /[؜‎‏]/g;
 
 const symbolsCache = new Map<string, LocaleSymbols>();
 
-function symbolsFor(locale: string): LocaleSymbols {
-  const cached = symbolsCache.get(locale);
+/**
+ * The separators of one of the locale's two number conventions: its plain numbers, or its
+ * currency amounts. Some locales differ between the two (en-DE writes 1.234,5 but KWD 1,234.500),
+ * so parse() reads with both and refuses text they would read differently.
+ */
+function symbolsFor(locale: string, currency?: CurrencyCode): LocaleSymbols {
+  const key = `${locale}\u0000${currency ?? ''}`;
+  const cached = symbolsCache.get(key);
   if (cached) return cached;
-  const nf = intl(() => new Intl.NumberFormat(locale, { useGrouping: true }));
+  const nf = intl(locale, () =>
+    currency === undefined
+      ? new Intl.NumberFormat(locale, { useGrouping: true })
+      : new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency,
+          currencyDisplay: 'code',
+          // A decimal is always shown, so its separator is known even for JPY.
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }),
+  );
   const parts = nf.formatToParts('-1234567890.5' as `${number}`);
   const decimal = parts.find((p) => p.type === 'decimal')?.value ?? '.';
   const group = parts.find((p) => p.type === 'group')?.value;
   const minusSign = parts.find((p) => p.type === 'minusSign')?.value ?? '-';
-  const integerSizes = parts.filter((p) => p.type === 'integer').map((p) => p.value.length);
+  // Sizes in characters, not UTF-16 code units: some digit sets lie outside the BMP (Chakma, Adlam).
+  const integerSizes = parts
+    .filter((p) => p.type === 'integer')
+    .map((p) => Array.from(p.value).length);
 
   const withLookalikes = (symbol: string) =>
     SPACES.includes(symbol) ? SPACES : [symbol, ...(LOOKALIKES[symbol] ?? [])];
@@ -134,19 +160,25 @@ function symbolsFor(locale: string): LocaleSymbols {
 
   const ownDigits = new Map<string, readonly [number, string]>();
   const plain = new Intl.NumberFormat(locale, { useGrouping: false });
-  for (let value = 0; value <= 9; value++)
+  for (let value = 0; value <= 9; value++) {
     ownDigits.set(plain.format(BigInt(value)), [value, 'own']);
+  }
 
+  const primaryGroup = integerSizes.at(-1) ?? 3;
+  const secondaryGroup = integerSizes.length > 2 ? (integerSizes.at(-2) ?? 3) : 3;
   const symbols: LocaleSymbols = {
     decimals,
     groups,
-    minus: new Set(['-', '−', minusSign.replace(IGNORED, '')]),
-    primaryGroup: integerSizes.at(-1) ?? 3,
-    secondaryGroup: integerSizes.length > 2 ? (integerSizes.at(-2) ?? 3) : 3,
+    minus: new Set(['-', '\u2212', minusSign.replace(IGNORED, '')]),
+    primaryGroup,
+    secondaryGroup,
     ownDigits,
+    minusLast:
+      parts.findIndex((p) => p.type === 'minusSign') > parts.findIndex((p) => p.type === 'integer'),
+    signature: [...decimals, '|', ...groups, '|', primaryGroup, secondaryGroup].join(''),
   };
   if (symbolsCache.size >= FORMATTER_CACHE_LIMIT) symbolsCache.clear();
-  symbolsCache.set(locale, symbols);
+  symbolsCache.set(key, symbols);
   return symbols;
 }
 
@@ -164,7 +196,8 @@ function validGrouping(groups: readonly string[], symbols: LocaleSymbols): boole
   const size = middle[0]?.length ?? symbols.primaryGroup;
   if (size !== symbols.secondaryGroup && size !== symbols.primaryGroup) return false;
   if (!middle.every((g) => g.length === size)) return false;
-  return first.length >= 1 && first.length <= size;
+  // No locale writes a leading zero group ("0,001" or "0.500"): refused, as it is never a number.
+  return first.length >= 1 && first.length <= size && !first.startsWith('0');
 }
 
 /**
@@ -178,11 +211,46 @@ function validGrouping(groups: readonly string[], symbols: LocaleSymbols): boole
  *   and Indian grouping is refused outside Indian locales);
  * - `too_many_decimals`: more decimals than the currency has (never rounded);
  * - `overflow`: outside the safe-integer range of minor units.
+ * Where the locale writes plain numbers and currency amounts differently, text that the two
+ * conventions would read as different amounts is refused as `invalid`.
  * An invalid locale throws InvalidLocaleError.
  */
 export function parse(text: string, currency: CurrencyCode, locale: string): Money {
   const exponent = currencyExponent(currency);
-  const symbols = symbolsFor(locale);
+  const asCurrency = symbolsFor(locale, currency);
+  const asNumber = symbolsFor(locale);
+  if (asCurrency.signature === asNumber.signature) {
+    return parseWith(text, currency, exponent, asCurrency);
+  }
+  // The two conventions differ. Accept text that only one of them reads, or that both read to the
+  // same amount; refuse text they read differently ("12.500" KWD in en-DE: 12.5 or 12 500).
+  let first: Money | undefined;
+  let firstError: unknown;
+  try {
+    first = parseWith(text, currency, exponent, asCurrency);
+  } catch (error) {
+    firstError = error;
+  }
+  let second: Money | undefined;
+  try {
+    second = parseWith(text, currency, exponent, asNumber);
+  } catch {
+    // Only the currency convention's error is reported, below.
+  }
+  if (first && second && first.amountMinor !== second.amountMinor) {
+    throw new MoneyParseError('invalid');
+  }
+  const result = first ?? second;
+  if (result) return result;
+  throw firstError;
+}
+
+function parseWith(
+  text: string,
+  currency: CurrencyCode,
+  exponent: number,
+  symbols: LocaleSymbols,
+): Money {
   let rest = text.replace(IGNORED, '').trim();
   if (rest === '') throw new MoneyParseError('empty');
 
@@ -193,6 +261,9 @@ export function parse(text: string, currency: CurrencyCode, locale: string): Mon
     rest = rest.slice(1);
   } else if (first === '+') {
     rest = rest.slice(1);
+  } else if (symbols.minusLast && symbols.minus.has(rest.slice(-1))) {
+    negative = true; // some locales write the sign last (fy: "1,50-")
+    rest = rest.slice(0, -1);
   }
 
   const integerGroups: string[] = [];

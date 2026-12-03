@@ -143,12 +143,15 @@ All contact details in seed data are fictional: `example.com` addresses and rese
   - Two reviewers.
 
 **P0-14 Notifications core and email channel.**
-- `send()`, templates as i18n messages, `consent_records` (append-only), `notification_log` with hashed recipients, an email provider adapter over HTTPS, and fallback ordering.
+- `send()`, templates as i18n messages (with the census or lint check that templates hold no literal user-facing text, which P0-07 covers for JSX only), `consent_records` (append-only), `notification_log` with hashed recipients, an email provider adapter over HTTPS, and fallback ordering.
 - *Accept:* a send with no consent for marketing is refused. A failed send retries, then falls back to the next channel. Logs hold no plaintext email addresses.
 
 **P0-15 Web app skeleton, brand config, performance gates.**
 - Next.js App Router, `packages/brand` (`BRAND_NAME` and the rest), next-intl, the image loader, and `size-limit` plus Lighthouse CI wired into CI.
 - The next-intl request config is wired here (deferred from P0-07, which had no Next.js app): `negotiateLocale` for the locale, `loadMessages` for the messages, and `STRICT_ERROR_HANDLING` for `onError` and `getMessageFallback`, because next-intl's defaults log and render a fallback instead of throwing.
+  - The same two handlers also go to a client `NextIntlClientProvider` wrapper: functions cannot be passed from the server to client components, so the client side does not get them from the request config.
+  - The strict `onError` throws on `ENVIRONMENT_FALLBACK`, so the time zone (and `now` where needed) must be configured in both.
+  - `negotiateLocale` returns a `Locale`, so `loadMessages(negotiateLocale(…))` type-checks without a cast.
 - *Accept:* changing `BRAND_NAME` changes every rendered title. A missing brand config fails the production build. A sample page meets the storefront budget in CI.
 
 **P0-16 Design system v1.**

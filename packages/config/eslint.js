@@ -157,7 +157,8 @@ export function createConfig({ kind, tsconfigRootDir }) {
     importRules(kind),
     {
       // ARCHITECTURE §6: user-facing text in JSX goes through i18n, in apps and packages alike.
-      files: ['**/*.tsx', '**/*.jsx'],
+      // JSX lives only in .tsx: a .jsx file fails the typescript-only census (ARCHITECTURE §1).
+      files: ['**/*.tsx'],
       plugins: { platform: platformPlugin },
       rules: { 'platform/no-literal-ui-strings': 'error' },
     },

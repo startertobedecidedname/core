@@ -1,5 +1,6 @@
 // Migration-journal gate (QUALITY §2 gate 5). Usage: pnpm --filter @platform/db db:check-history <base>
 // Checks the journal against the files, and that no migration merged on <base> was changed.
+// An all-zero <base> (a first push) is compared with the empty tree: every migration is then new.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { gitIn, resolveBase } from '@platform/ci/base';

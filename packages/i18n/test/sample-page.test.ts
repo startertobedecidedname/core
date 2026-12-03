@@ -40,7 +40,12 @@ async function renderSamplePage(locale: Locale) {
     `<button>${escapeHtml(t('checkout'))}</button>`,
     '</body></html>',
   ].join('');
-  return { html, languageNames: switcher.options.map((o) => o.name).concat(switcher.currentName) };
+  const languageNames = switcher.options
+    .map((o) => o.name)
+    .concat(switcher.currentName)
+    // Longest first, so "English (Pseudo-Accents)" is removed before "English".
+    .sort((a, b) => b.length - a.length);
+  return { html, languageNames };
 }
 
 function textNodes(html: string) {

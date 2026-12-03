@@ -17,6 +17,9 @@ catalog:
   fast-check: 4.11.0
   globals: 17.15.0
   prettier: 3.10.2
+  # Peer of use-intl, whose core entry imports it at run time (rich text). One version for the
+  # i18n package now and the web and app packages later (P0-15, P3-01).
+  react: 19.3.1
   tsx: 4.23.15
   typescript: 6.0.3
   typescript-eslint: 8.74.0

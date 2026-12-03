@@ -57,7 +57,9 @@ describe('catalogues', () => {
     expect(Object.keys(onDisk).sort()).toEqual([...LOCALES].sort());
     for (const locale of LOCALES) {
       // en-XA and en are complete; other locales are merged onto en, so compare the overlap.
-      expect(await loadMessages(locale)).toEqual(mergeMessages(onDisk.en ?? {}, onDisk[locale] ?? {}));
+      expect(await loadMessages(locale)).toEqual(
+        mergeMessages(onDisk.en ?? {}, onDisk[locale] ?? {}),
+      );
     }
   });
 

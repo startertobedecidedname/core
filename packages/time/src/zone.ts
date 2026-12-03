@@ -2,7 +2,12 @@ import { Temporal } from './temporal.js';
 
 declare const timeZoneBrand: unique symbol;
 
-/** An IANA time zone name, validated and in its IANA spelling (e.g. `Europe/London`). */
+/**
+ * A geographic IANA time zone name (e.g. `Europe/London`), validated and in its IANA letter case.
+ * A geographic alias (`Asia/Calcutta`) is kept as given: no runtime source gives the IANA canonical
+ * name (ICU reports the older CLDR spellings), and Temporal computes both spellings identically.
+ * Compare zones with Temporal, not as strings.
+ */
 export type TimeZoneId = string & { readonly [timeZoneBrand]: true };
 
 export class InvalidTimeZoneError extends RangeError {
@@ -14,17 +19,20 @@ export class InvalidTimeZoneError extends RangeError {
   }
 }
 
-// An offset such as "+05:45", "-0300" or "Z". Temporal accepts these as zones, but a business zone
-// must be a name: an offset has no DST rules and would silently be wrong for half the year.
-const OFFSET = /^[+\-\u2212]|^z$/i;
+// A business zone is a geographic IANA name: Area/Location under one of the IANA areas. This
+// refuses what Temporal would otherwise accept but a business must not use: offsets ("+05:45",
+// "Z"), which have no DST rules and would be wrong for half the year; fixed-offset and legacy names
+// ("UTC", "GMT", "Etc/GMT+5", "EST", "EST5EDT"); and backward-compatibility names ("US/Eastern").
+const GEOGRAPHIC =
+  /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)\//;
 
 /**
- * Validates an IANA time zone name and returns it in its IANA spelling. Fixed offsets are refused.
+ * Validates a geographic IANA time zone name and returns it in its IANA letter case.
  *
  * @throws {InvalidTimeZoneError}
  */
 export function parseTimeZone(input: unknown): TimeZoneId {
-  if (typeof input !== 'string' || input === '' || input.trim() !== input || OFFSET.test(input)) {
+  if (typeof input !== 'string' || input === '' || input.trim() !== input) {
     throw new InvalidTimeZoneError(input);
   }
   let id: string;
@@ -34,7 +42,7 @@ export function parseTimeZone(input: unknown): TimeZoneId {
   } catch {
     throw new InvalidTimeZoneError(input);
   }
-  if (OFFSET.test(id)) throw new InvalidTimeZoneError(input);
+  if (!GEOGRAPHIC.test(id)) throw new InvalidTimeZoneError(input);
   return id as TimeZoneId;
 }
 

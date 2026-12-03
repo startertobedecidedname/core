@@ -1,0 +1,91 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { ESLint, RuleTester } from 'eslint';
+import tseslint from 'typescript-eslint';
+import { afterAll, describe, expect, it } from 'vitest';
+import { createConfig } from '../eslint.js';
+import { noLiteralUiStrings } from '../rules/no-literal-ui-strings.js';
+
+// ARCHITECTURE §6: literal user-facing strings in JSX fail lint.
+RuleTester.describe = describe;
+RuleTester.it = it;
+
+const tester = new RuleTester({
+  languageOptions: {
+    parser: tseslint.parser,
+    parserOptions: { ecmaFeatures: { jsx: true } },
+  },
+});
+
+tester.run('no-literal-ui-strings', noLiteralUiStrings, {
+  valid: [
+    'const a = <p>{t("title")}</p>;',
+    'const a = <img alt={t("logo")} src="/logo.svg" />;',
+    'const a = <input placeholder={t("search")} type="search" name="q" />;',
+    'const a = <div className="grid gap-2" data-testid="basket" />;',
+    'const a = <p>{count} · {total}</p>;',
+    'const a = <p> — </p>;',
+    'const a = <p>{"·"}</p>;',
+    'const a = <p>{`${count}`}</p>;',
+    'const a = <Trans id="checkout" />;',
+    'const label = "not in JSX";',
+  ],
+  invalid: [
+    { code: 'const a = <p>Hello</p>;', errors: [{ messageId: 'literal', line: 1 }] },
+    { code: 'const a = <>\n  Go to checkout\n</>;', errors: [{ messageId: 'literal', line: 1 }] },
+    { code: 'const a = <p>{"Hello"}</p>;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <p>{`Hello ${name}`}</p>;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <p>{open ? "Open" : t("closed")}</p>;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <p>{note || "None"}</p>;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <img alt="Logo" />;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <img alt={"Logo"} />;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <input placeholder="Search" />;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <a title="Home" />;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <button aria-label="Close" />;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <p aria-description="Hint" />;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <Field label="Name" />;', errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <p>مرحبا</p>;', errors: [{ messageId: 'literal' }] },
+  ],
+});
+
+describe('the shared preset', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pt-lint-'));
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('fails lint on a planted literal in a .tsx file, with file and line', async () => {
+    writeFileSync(
+      path.join(dir, 'tsconfig.json'),
+      JSON.stringify({ compilerOptions: { jsx: 'preserve', strict: true }, include: ['*.tsx'] }),
+    );
+    const file = path.join(dir, 'planted.tsx');
+    writeFileSync(file, 'export function Page() {\n  return <h1>Welcome</h1>;\n}\n');
+
+    const eslint = new ESLint({
+      cwd: dir,
+      overrideConfigFile: true,
+      overrideConfig: createConfig({ kind: 'app', tsconfigRootDir: dir }),
+    });
+    const [result] = await eslint.lintFiles([file]);
+    if (!result) throw new Error('ESLint returned no result');
+    expect(result.messages.filter((m) => m.fatal === true)).toEqual([]);
+    const literal = result.messages.filter((m) => m.ruleId === 'platform/no-literal-ui-strings');
+    expect(literal).toHaveLength(1);
+    expect(result.filePath).toBe(file);
+    expect(literal[0]?.line).toBe(2);
+    expect(result.errorCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('enables the rule for packages too', async () => {
+    const config = await new ESLint({
+      cwd: dir,
+      overrideConfigFile: true,
+      overrideConfig: createConfig({ kind: 'package', tsconfigRootDir: dir }),
+    }).calculateConfigForFile(path.join(dir, 'planted.tsx'));
+    expect(
+      (config as { rules: Record<string, unknown> }).rules['platform/no-literal-ui-strings'],
+    ).toEqual([2]);
+  });
+});

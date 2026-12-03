@@ -84,6 +84,9 @@ Package rules:
   - Migrations run as `app_owner`.
   - Platform-wide jobs, such as billing close, use a separate `app_platform` role with explicit, audited policies. Even these jobs read one business at a time where possible.
 - **`withBusiness(db, businessId, fn)`** validates the id, opens a transaction and sets `app.business_id` for that transaction only (`set_config(..., true)`, the parameterised form of `SET LOCAL`). All tenant reads and writes go through it: repository functions take the `TenantContext` it hands to `fn`, never a database or a pool. A request handler never gets a raw pool connection.
+  - It takes its own pool connection and runs the transaction over a guard that refuses every query once the transaction has ended, so a kept context, a `tx` taken out of it, or a query run late can never reach the connection's next user.
+  - It refuses to nest, to run over a single client, or to start on a connection that already carries a setting. If `fn` leaves the setting changed, it rolls back and fails.
+  - Only the tenancy module may name the setting or call `set_config`; a source scan enforces this, because the after-check sees only the end state.
 - **Customer-facing reads** (storefront, tracking page) resolve the business from the slug or token first, then call `withBusiness`.
 - **The marketplace** reads only from `public_listings`, a projection table or view with published, public columns only, through role `app_marketplace`. It never reads tenant tables directly.
 - **Customers are not tenants.** A guest order stores the minimum contact details on the order row, under the business. Optional customer accounts (Phase 4) live in a global `customers` table and are linked to orders by id. They do not give a business access to the customer's other orders.

@@ -170,7 +170,8 @@ const noStoredTenantSetting: Check = async (q) =>
     await rows<{ setting: string }>(
       q,
       `select s as setting from pg_db_role_setting, unnest(setconfig) as s
-       where s like 'app.business_id=%'`,
+       where s like 'app.business_id=%'
+         and setdatabase in (0, (select oid from pg_database where datname = current_database()))`,
     )
   ).map((x) => `a stored default sets ${x.setting.split('=')[0] ?? ''}`);
 

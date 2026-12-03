@@ -2,7 +2,7 @@
 // transaction and sets the current business for that transaction only, so the RLS policies on every
 // tenant table match that business's rows and nothing else. A query outside it matches nothing.
 import { sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { PgTransaction } from 'drizzle-orm/pg-core';
 import pg from 'pg';
 import { TENANT_SETTING } from '../schema/tenancy.js';
@@ -17,8 +17,8 @@ declare const tenantContextBrand: unique symbol;
 
 /**
  * Handed to `fn` by withBusiness(). Repository functions take this, never a database or a pool, so
- * they can only run inside a tenant transaction. Once `fn` has settled, reading `tx` throws: a kept
- * context cannot run queries on a connection that has gone back to the pool.
+ * they can only run inside a tenant transaction. Once `fn` has settled, reading `tx` throws, and once
+ * the transaction has ended, a `tx` taken out of it refuses every query.
  */
 export interface TenantContext {
   readonly businessId: string;
@@ -39,15 +39,46 @@ export function assertUuid(id: unknown, what = 'id'): string {
   return id.toLowerCase();
 }
 
+const CLOSED = 'this tenant context is no longer valid: its transaction ended';
+
+interface PoolLike {
+  connect(): Promise<pg.PoolClient>;
+  readonly totalCount: number;
+}
+
+/**
+ * The pool behind `db`, or undefined. Judged by shape as well as class, so a pool built from another
+ * copy of `pg` is accepted; a single `pg.Client` has no `totalCount`.
+ */
+function poolOf(db: Database): PoolLike | undefined {
+  const client = (db as unknown as { $client?: unknown }).$client;
+  if (client instanceof pg.Pool) return client;
+  const c = client as Partial<PoolLike> | null | undefined;
+  return c && typeof c.connect === 'function' && typeof c.totalCount === 'number'
+    ? (c as PoolLike)
+    : undefined;
+}
+
+const currentSetting = sql`select current_setting(${TENANT_SETTING}, true) as id`;
+
 /**
  * Runs `fn` in a transaction whose RLS context is `businessId`. The setting is transaction-local
  * (`set_config(..., true)`): it ends with the transaction, on commit and on rollback, so a pooled
  * connection never carries one request's business into the next.
  *
- * Refused, because each would let the setting reach queries it was not meant for:
+ * withBusiness() takes its own connection from the pool and runs the transaction over a guard on
+ * that connection. Once the transaction has ended, the guard refuses every query, so neither the
+ * context, nor a `tx` taken out of it, nor a query built inside `fn` and run later, can reach the
+ * connection after it goes back to the pool. (The transaction is schema-less: repositories use the
+ * query builder, not relational queries.)
+ *
+ * Refused, because each would let a setting reach queries it was not meant for:
  * - `db` that is already a transaction: the inner setting would outlive the inner call;
  * - `db` over a single client rather than a pool: concurrent calls would share one connection;
- * - `fn` changing the setting: the transaction is rolled back and the call fails.
+ * - a connection that already carries a setting (a session-level `SET` or a connection option);
+ * - `fn` leaving the setting changed: the transaction is rolled back and the call fails. This check
+ *   sees only the end state. A switch that is restored inside `fn` is kept out by the rule that no
+ *   source file outside the tenancy module names the setting (tenant-setting-scan.test.ts).
  */
 export async function withBusiness<T>(
   db: Database,
@@ -58,32 +89,73 @@ export async function withBusiness<T>(
   if ((db as unknown) instanceof PgTransaction) {
     throw new Error('withBusiness() cannot run inside another transaction');
   }
-  if (!((db as unknown as { $client?: unknown }).$client instanceof pg.Pool)) {
+  const pool = poolOf(db);
+  if (!pool) {
     throw new Error(
       'withBusiness() needs a pool: a single client would be shared by concurrent calls',
     );
   }
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config(${TENANT_SETTING}, ${id}, true)`);
-    let open = true;
-    const ctx = Object.freeze({
-      businessId: id,
-      get tx(): TenantTransaction {
-        if (!open) throw new Error('this tenant context is no longer valid: its transaction ended');
-        return tx;
-      },
-    }) as unknown as TenantContext;
-    try {
-      const result = await fn(ctx);
-      const after = await tx.execute<{ id: string | null }>(
-        sql`select current_setting(${TENANT_SETTING}, true) as id`,
-      );
+
+  const client = await pool.connect();
+  let open = true;
+  const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
+  const guarded = {
+    query: (...args: unknown[]) => (open ? query(...args) : Promise.reject(new Error(CLOSED))),
+  };
+  const guardedDb = drizzle({ client: guarded as unknown as pg.PoolClient }) as unknown as Database;
+
+  let fnError: { error: unknown } | undefined;
+  let healthy = false;
+  try {
+    const result = await guardedDb.transaction(async (tx) => {
+      const before = await tx.execute<{ id: string | null }>(currentSetting);
+      if (before.rows[0]?.id) {
+        throw new Error('withBusiness() refused: the connection already carries a tenant setting');
+      }
+      await tx.execute(sql`select set_config(${TENANT_SETTING}, ${id}, true)`);
+
+      let fnOpen = true;
+      const ctx = Object.freeze({
+        businessId: id,
+        get tx(): TenantTransaction {
+          if (!fnOpen) throw new Error(CLOSED);
+          return tx;
+        },
+      }) as unknown as TenantContext;
+      let value: T;
+      try {
+        value = await fn(ctx);
+      } catch (error) {
+        fnError = { error };
+        throw error;
+      } finally {
+        fnOpen = false;
+      }
+
+      let after;
+      try {
+        after = await tx.execute<{ id: string | null }>(currentSetting);
+      } catch (cause) {
+        throw new Error(
+          'the transaction was aborted inside withBusiness(): a query failed and its error was ' +
+            'caught; rolled back',
+          { cause },
+        );
+      }
       if (after.rows[0]?.id !== id) {
         throw new Error('the tenant setting changed inside withBusiness(); rolled back');
       }
-      return result;
-    } finally {
-      open = false;
-    }
-  });
+      return value;
+    });
+    healthy = true;
+    return result;
+  } catch (error) {
+    // An error thrown by fn leaves a healthy connection: the rollback ran. Anything else (begin, the
+    // checks, commit or rollback failing) may not, so that connection is closed rather than reused.
+    healthy = fnError !== undefined && fnError.error === error;
+    throw error;
+  } finally {
+    open = false;
+    client.release(healthy ? undefined : true);
+  }
 }

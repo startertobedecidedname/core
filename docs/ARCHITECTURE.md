@@ -104,14 +104,17 @@ Package rules:
 - **Input:** a locale-aware parser converts the typed text to minor units and refuses more decimals than the currency allows.
 
 ## 5. Time
-- Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`.
+- Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`. Only `packages/time/src/temporal.ts` imports the polyfill (lint enforces this); everything else imports `Temporal` from `@platform/time`.
+- **Server-side only, for now.** The polyfill costs about 48 KB gzipped, more than half the storefront's 80 KB budget (QUALITY §6). So the storefront computes open/closed status and slots on the server and sends labels, and `@platform/time` does not enter a client bundle until browsers ship native Temporal.
 - Every business has `timezone`: a geographic IANA name (e.g. `Europe/London`). Offsets, `UTC`, `Etc/*` and legacy names (`EST`, `US/Eastern`) are refused. Opening hours, staff schedules and recurring rules are stored as **local wall-clock rules plus the time zone**, never as UTC offsets. The rules do not carry a zone of their own: the business record is the only source, bound when the rules are parsed.
-- Wall-clock conversion, by use:
-  - **A point in time** (`toInstant`, `addLocalDays`): `disambiguation: 'compatible'`. A time in a spring-forward gap moves forward by the length of the gap; a time in a fall-back overlap takes the earlier instant.
-  - **An opening or closing boundary**: a time in a gap moves to the first instant after the gap (the gap's end), so "open from 02:30" on a night that jumps from 02:00 to 03:00 opens at 03:00, not 03:30. A time in an overlap takes the earlier instant.
-  - **A slot**: a slot whose wall time is in a gap is not offered (it is dropped, never moved onto another time). A slot whose wall time is in an overlap is offered once, at the earlier instant, so duplicates never appear.
+- Wall-clock times are converted to instants with `disambiguation: 'compatible'`: a time in a spring-forward gap moves forward by the length of the gap, and a time in a fall-back overlap takes the earlier instant. This rule applies to single points in time (`toInstant`, `addLocalDays`). There are two named exceptions:
+  - **Exception 1: opening and closing boundaries.** A boundary in a gap moves to the gap's end, the first instant that exists. So "open from 02:30" on a night that jumps from 02:00 to 03:00 opens at 03:00, because at 03:00 the clock is already past 02:30; `compatible` (and RFC 5545) would give 03:30. A boundary in an overlap takes the earlier instant, as `compatible` does.
+  - **Exception 2: slots.** A slot whose wall time is in a gap is not offered: it is dropped, never moved onto another time. A slot whose wall time is in an overlap is offered once, at the earlier instant, so duplicates never appear.
+- **Slot grid:** slots start at each opening time and repeat every step on the wall clock. So opening at 09:10 with a 15-minute step gives 09:10, 09:25, and so on. A slot is offered only if it ends, in exact time, by closing.
 - **Opening hours** (`packages/time`): weekly rules (ISO weekday, `opens`/`closes` as `HH:MM`; a closing time at or before the opening time runs past midnight; `24:00` closes at the end of the day) plus date exceptions (closed, or replacement intervals). An exception replaces the intervals that *start* on its date; an overnight interval from the day before follows the day it started on. No two intervals may overlap, across midnight and between weekly rules and exceptions. Opening is inclusive, closing exclusive.
-- **Clock injection:** code asks a `Clock` for "now"; there is no bare `Date.now()` in domain code (a census enforces this). Tests use a fixed clock.
+- **Clock injection:** code asks an injected `Clock` for "now"; there is no bare `Date.now()` in domain code (the P0-17 bare-clock census enforces this). The package root exports only the `Clock` type. The implementations are subpath exports:
+  - `@platform/time/system`: the real clock. Only an app entrypoint imports it and injects it. Lint refuses the import in packages; the census extends this to app code outside the entrypoints.
+  - `@platform/time/testing`: fixed and manual clocks for tests.
 - Within one transaction, comparisons use either the database's time or the app's time, never both together.
 - **Required DST tests:**
   - `America/New_York` and `Europe/London` (both transitions);

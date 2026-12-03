@@ -35,6 +35,35 @@ const dynamicAppImport = appSpecifiers
   ])
   .join(', ');
 
+// Time (ARCHITECTURE §5). The core no-restricted-imports rule above carries the app boundary, so
+// these restrictions use typescript-eslint's copy of the rule, which runs independently.
+const TIME_RULE = '@typescript-eslint/no-restricted-imports';
+const polyfillRestriction = {
+  group: ['@js-temporal/polyfill', '@js-temporal/polyfill/**'],
+  message:
+    'Import Temporal from @platform/time (ARCHITECTURE §5). Only packages/time/src/temporal.ts ' +
+    'imports the polyfill.',
+};
+const systemClockRestriction = {
+  group: ['@platform/time/system'],
+  message:
+    'Domain code gets an injected Clock (ARCHITECTURE §5). Only an app entrypoint imports ' +
+    '@platform/time/system.',
+};
+
+/**
+ * The time-import rule for one kind of workspace. packages/time's eslint.config.js switches it off
+ * for src/temporal.ts, the one file that wraps the polyfill.
+ *
+ * @param {'app' | 'package'} kind
+ * @returns {import('eslint').Linter.Config}
+ */
+function timeImports(kind) {
+  const patterns =
+    kind === 'package' ? [polyfillRestriction, systemClockRestriction] : [polyfillRestriction];
+  return { rules: { [TIME_RULE]: ['error', { patterns }] } };
+}
+
 /** @type {import('eslint').Linter.Config} */
 const packageBoundaries = {
   rules: {
@@ -95,6 +124,7 @@ export function createConfig({ kind, tsconfigRootDir }) {
       },
     },
     kind === 'package' ? packageBoundaries : {},
+    timeImports(kind),
     {
       files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
       extends: [tseslint.configs.disableTypeChecked],

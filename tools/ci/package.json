@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "CI gate scripts: licence check and mutation-residue scan (QUALITY §2).",
+  "exports": {
+    "./base": "./src/base.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",

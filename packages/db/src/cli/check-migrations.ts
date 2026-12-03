@@ -2,6 +2,7 @@
 // Checks the journal against the files, and that no migration merged on <base> was changed.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { gitIn, resolveBase } from '@platform/ci/base';
 import {
   checkJournal,
   checkMigrationHistory,
@@ -12,12 +13,14 @@ import {
 } from '../journal.js';
 import { MIGRATIONS_FOLDER } from '../migrate.js';
 
-const base = process.argv[2];
-if (!base) {
+const baseArg = process.argv[2];
+if (!baseArg) {
   console.error('usage: check-migrations <base-ref>');
   process.exit(2);
 }
 const repoRoot = path.resolve(import.meta.dirname, '../../../..');
+// The all-zero id of a first push becomes the empty tree: every migration is then new.
+const base = resolveBase(baseArg, gitIn(repoRoot));
 const git = (args: string[]) =>
   execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
     cwd: repoRoot,

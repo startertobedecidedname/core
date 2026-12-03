@@ -24,6 +24,7 @@
     "pg": "catalog:"
   },
   "devDependencies": {
+    "@platform/ci": "workspace:*",
     "@platform/config": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",

@@ -5,7 +5,7 @@ import pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { businesses } from '../src/schema/tenancy.js';
 import { updateBusiness } from '../src/tenancy/businesses.js';
-import { withBusiness, type Database } from '../src/tenancy/context.js';
+import { withBusiness, type Database, type TenantTransaction } from '../src/tenancy/context.js';
 import { createTestBusiness, useTestDatabase } from '../src/testing/index.js';
 
 const testDb = useTestDatabase();
@@ -24,6 +24,10 @@ function singleConnection(): { db: Database; end: () => Promise<void> } {
   const pool = new pg.Pool({ connectionString, max: 1 });
   return { db: drizzle({ client: pool }), end: () => pool.end() };
 }
+
+/** An error's message and its causes' messages (Drizzle wraps a failed query's error as its cause). */
+const causes = (e: unknown): string =>
+  e instanceof Error ? [e.message, causes(e.cause)].filter(Boolean).join(' <- ') : '';
 
 const visibleIds = async (db: Database | Parameters<Parameters<Database['transaction']>[0]>[0]) =>
   (await db.select({ id: businesses.id }).from(businesses)).map((r) => r.id);
@@ -134,6 +138,80 @@ describe('withBusiness() refuses unsafe uses', () => {
     const kept = await withBusiness(testDb.db, aId, (ctx) => Promise.resolve(ctx));
     expect(kept.businessId).toBe(aId);
     expect(() => kept.tx).toThrow(/no longer valid/);
+  });
+
+  it('makes a transaction taken out of the context unusable once fn has settled', async () => {
+    const { db, end } = singleConnection();
+    try {
+      let kept: TenantTransaction | undefined;
+      await withBusiness(db, aId, ({ tx }) => {
+        kept = tx;
+        return Promise.resolve();
+      });
+      // The same pooled connection now runs B's transaction: the kept one must not reach it.
+      const seen = await withBusiness(db, bId, async () => {
+        if (!kept) throw new Error('nothing kept');
+        return kept.select({ id: businesses.id }).from(businesses);
+      }).catch((e: unknown) => e);
+      expect(seen).toBeInstanceOf(Error);
+      expect(causes(seen)).toMatch(/no longer valid/);
+      // The connection itself is unharmed.
+      expect(await withBusiness(db, bId, (ctx) => visibleIds(ctx.tx))).toEqual([bId]);
+    } finally {
+      await end();
+    }
+  });
+
+  it('makes a query built inside fn but run after it unusable', async () => {
+    const { db, end } = singleConnection();
+    try {
+      let late: Promise<unknown> | undefined;
+      await withBusiness(db, aId, (ctx) => {
+        const query = ctx.tx.select({ id: businesses.id }).from(businesses);
+        late = new Promise((resolve) => setTimeout(resolve, 20)).then(() => query);
+        return Promise.resolve();
+      });
+      expect(causes(await late?.catch((e: unknown) => e))).toMatch(/no longer valid/);
+    } finally {
+      await end();
+    }
+  });
+
+  it('refuses a connection that already carries a tenant setting (set at session level)', async () => {
+    const { connectionString } = testDb.pool().options;
+    const pool = new pg.Pool({ connectionString, max: 1, options: `-c app.business_id=${bId}` });
+    try {
+      await expect(
+        withBusiness(drizzle({ client: pool }), aId, () => Promise.resolve()),
+      ).rejects.toThrow(/already carries a tenant setting/);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it('accepts a pool from another copy of pg (judged by shape, not class)', async () => {
+    const { connectionString } = testDb.pool().options;
+    const real = new pg.Pool({ connectionString, max: 1 });
+    class Pool {
+      totalCount = 0;
+      connect() {
+        return real.connect();
+      }
+    }
+    try {
+      const db = drizzle({ client: new Pool() as unknown as pg.Pool });
+      expect(await withBusiness(db, aId, (ctx) => visibleIds(ctx.tx))).toEqual([aId]);
+    } finally {
+      await real.end();
+    }
+  });
+
+  it('names a swallowed query error instead of hiding it behind the setting check', async () => {
+    await expect(
+      withBusiness(testDb.db, aId, async (ctx) => {
+        await ctx.tx.execute(sql`select 1/0`).catch(() => undefined);
+      }),
+    ).rejects.toThrow(/aborted inside withBusiness/);
   });
 
   it('rolls back and fails when fn changes the tenant setting', async () => {

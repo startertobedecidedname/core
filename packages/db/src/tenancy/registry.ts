@@ -12,6 +12,7 @@ export const TENANT_TABLES: Readonly<Record<string, string>> = {
   // The tenant root: a business sees only its own row.
   businesses: 'id',
   memberships: 'business_id',
+  audit_logs: 'business_id',
 };
 
 export const GLOBAL_TABLES: Readonly<Record<string, string>> = {};

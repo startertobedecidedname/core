@@ -10,6 +10,19 @@ import { afterAll, beforeAll, inject } from 'vitest';
 import { createDatabase, dropDatabase, randomId, withAdmin } from '../admin.js';
 import { roleUrl, type DbRole } from '../roles.js';
 
+export { createTestBusiness } from './fixtures.js';
+export {
+  assertMatrixCovers,
+  checkCrossReach,
+  checkOwnReach,
+  describeIsolation,
+  isolationCase,
+  trackCalls,
+  type IsolationCase,
+  type Reach,
+  type TenantPair,
+} from './isolation.js';
+
 export interface TestDatabase {
   /** This file's database name. */
   readonly name: string;

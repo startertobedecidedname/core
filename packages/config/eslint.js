@@ -3,6 +3,7 @@ import prettier from 'eslint-config-prettier';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { platformPlugin } from './rules/no-literal-ui-strings.js';
 
 /** Workspace names of the apps. A package never imports one of these (ARCHITECTURE §2). */
 export const APP_PACKAGES = [
@@ -154,6 +155,12 @@ export function createConfig({ kind, tsconfigRootDir }) {
       },
     },
     importRules(kind),
+    {
+      // ARCHITECTURE §6: user-facing text in JSX goes through i18n, in apps and packages alike.
+      files: ['**/*.tsx', '**/*.jsx'],
+      plugins: { platform: platformPlugin },
+      rules: { 'platform/no-literal-ui-strings': 'error' },
+    },
     {
       files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
       extends: [tseslint.configs.disableTypeChecked],

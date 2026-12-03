@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme-scope="dash">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Get started · Dalo</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/dash.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <style>
+      .thumbs {
+        display: flex;
+        gap: 8px;
+      }
+      .thumb {
+        width: 64px;
+        height: 84px;
+        border-radius: var(--r-sm);
+        background: var(--paper);
+        border: 1px solid var(--hairline);
+        position: relative;
+        overflow: hidden;
+      }
+      .thumb i {
+        position: absolute;
+        inset-inline: 14%;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--paper-line);
+      }
+      .reading {
+        display: grid;
+        gap: 0;
+      }
+      .reading .ritem {
+        grid-template-columns: 1fr 60px;
+      }
+      .qr {
+        width: 132px;
+        height: 132px;
+        border-radius: var(--r-sm);
+        background:
+          conic-gradient(var(--text) 25%, transparent 0 50%, var(--text) 0 75%, transparent 0) 0 0 /
+            22px 22px,
+          var(--surface);
+        border: 10px solid var(--surface);
+        outline: 1px solid var(--hairline);
+      }
+      .cat-h {
+        padding: 14px 16px 6px;
+        font-weight: var(--w-bold);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      @media (min-width: 1024px) {
+        .onb__wrap {
+          padding-top: 32px;
+        }
+      }
+    </style>
+  </head>
+  <body class="onb" data-currency="MXN" data-locale="es-MX">
+    <div data-flow data-at="1">
+      <header class="onb__top">
+        <a href="index.html" class="wordmark" role="img" aria-label="Dalo"
+          ><span aria-hidden="true">dal</span><i class="wordmark__o" aria-hidden="true"></i
+        ></a>
+        <span class="grow" style="flex: 1"></span>
+        <div class="progress" aria-label="Setup progress">
+          <span data-step-dot="1"></span><span data-step-dot="2"></span
+          ><span data-step-dot="3"></span><span data-step-dot="4"></span
+          ><span data-step-dot="5"></span>
+        </div>
+      </header>
+
+      <!-- 1. Account -->
+      <main class="onb__wrap" data-step-panel="1">
+        <h1>Take orders and bookings from your own link</h1>
+        <p class="onb__lead">
+          Set up in about 10 minutes. Free for the first month, no card needed.
+        </p>
+        <div class="stack" style="--gap: 10px; margin-top: 28px">
+          <button class="authbtn" data-goto="2">
+            <span class="provider-mark" aria-hidden="true">G</span>Continue with Google
+          </button>
+          <button class="authbtn" data-goto="2">
+            <span class="provider-mark" aria-hidden="true">A</span>Continue with Apple
+          </button>
+          <p class="or" style="margin-block: 10px">or</p>
+          <div class="field">
+            <label class="field__label" for="em">Work email</label
+            ><input
+              class="input"
+              id="em"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              placeholder="you@yourbusiness.example"
+            />
+          </div>
+          <button class="btn btn--primary btn--lg btn--block" data-goto="2">
+            Email me a sign-in link
+          </button>
+          <p class="t-sm muted" style="text-align: center; margin-top: 8px">
+            No password. You can add a passkey after you sign in.
+          </p>
+        </div>
+      </main>
+
+      <!-- 2. Business -->
+      <main class="onb__wrap" data-step-panel="2" hidden>
+        <p class="caps">Step 2 of 5</p>
+        <h1 style="margin-top: 4px">About your business</h1>
+        <div class="stack" style="--gap: 18px; margin-top: 24px">
+          <fieldset style="border: 0; padding: 0; margin: 0" class="stack">
+            <legend class="field__label" style="margin-bottom: 8px">
+              What do you want to do? Pick any.
+            </legend>
+            <div class="typecards">
+              <div class="typecard">
+                <input type="checkbox" id="ty1" checked /><label for="ty1"
+                  ><span class="ic"
+                    ><svg class="icon"><use href="#i-utensils" /></svg></span
+                  ><span
+                    ><span class="strong">Take orders</span><br /><span class="t-sm muted"
+                      >Menu, pickup, delivery, table QR</span
+                    ></span
+                  ></label
+                >
+              </div>
+              <div class="typecard">
+                <input type="checkbox" id="ty2" /><label for="ty2"
+                  ><span class="ic"
+                    ><svg class="icon"><use href="#i-calendar" /></svg></span
+                  ><span
+                    ><span class="strong">Take bookings</span><br /><span class="t-sm muted"
+                      >Services, staff, time slots, deposits</span
+                    ></span
+                  ></label
+                >
+              </div>
+              <div class="typecard">
+                <input type="checkbox" id="ty3" /><label for="ty3"
+                  ><span class="ic"
+                    ><svg class="icon"><use href="#i-box" /></svg></span
+                  ><span
+                    ><span class="strong">Sell products online</span><br /><span class="t-sm muted"
+                      >Stock, shipping, local delivery</span
+                    ></span
+                  ></label
+                >
+              </div>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label class="field__label" for="bn">Business name</label
+            ><input class="input" id="bn" value="Taquería Tres Comales" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="co">Country</label
+            ><select class="select" id="co">
+              <option>Mexico</option>
+              <option>Nigeria</option>
+              <option>United Kingdom</option>
+              <option>Canada</option>
+            </select>
+          </div>
+          <div>
+            <div class="between" style="margin-bottom: 8px">
+              <span class="field__label">Set from your country</span
+              ><button class="link t-sm" style="background: none; border: 0">Change</button>
+            </div>
+            <dl class="prefill">
+              <div>
+                <dt>Currency</dt>
+                <dd>Mexican peso (MXN)</dd>
+              </div>
+              <div>
+                <dt>Time zone</dt>
+                <dd>Mexico City</dd>
+              </div>
+              <div>
+                <dt>Language</dt>
+                <dd>Español (México)</dd>
+              </div>
+              <div>
+                <dt>Tax</dt>
+                <dd>IVA 16%, in prices</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </main>
+
+      <!-- 3. Import -->
+      <main class="onb__wrap" data-step-panel="3" hidden>
+        <p class="caps">Step 3 of 5</p>
+        <h1 style="margin-top: 4px">Add your menu</h1>
+        <p class="onb__lead">
+          Take a photo of your printed menu. We'll draft it for you to check. Nothing goes live
+          until you publish.
+        </p>
+        <div class="drop" style="margin-top: 24px">
+          <span class="drop__ic"
+            ><svg class="icon icon--lg"><use href="#i-camera" /></svg
+          ></span>
+          <p class="strong">Photograph or upload your menu</p>
+          <p class="t-sm muted">Up to 10 photos or a PDF. Flat, well lit, one page per photo.</p>
+          <div class="cluster" style="justify-content: center; margin-top: 4px">
+            <button class="btn btn--primary only-sm">
+              <svg class="icon icon--sm"><use href="#i-camera" /></svg>Take photo</button
+            ><button class="btn btn--outline only-sm">
+              <svg class="icon icon--sm"><use href="#i-upload" /></svg>Upload</button
+            ><button class="btn btn--primary only-lg">
+              <svg class="icon icon--sm"><use href="#i-upload" /></svg>Upload photos or PDF</button
+            ><button class="btn btn--outline only-lg">
+              <svg class="icon icon--sm"><use href="#i-camera" /></svg>Use phone camera
+            </button>
+          </div>
+        </div>
+        <section class="panel" style="margin-top: 20px" aria-labelledby="h-read" aria-busy="true">
+          <div class="panel__head">
+            <div class="thumbs">
+              <div class="thumb">
+                <i style="top: 14px"></i><i style="top: 26px; inset-inline-end: 30%"></i
+                ><i style="top: 38px"></i><i style="top: 50px; inset-inline-end: 40%"></i
+                ><i style="top: 62px"></i>
+              </div>
+              <div class="thumb">
+                <i style="top: 14px"></i><i style="top: 26px"></i
+                ><i style="top: 38px; inset-inline-end: 35%"></i><i style="top: 50px"></i>
+              </div>
+            </div>
+            <div class="grow" style="flex: 1">
+              <h2 id="h-read">Reading your menu…</h2>
+              <p class="t-sm muted" aria-live="polite">Found 11 items so far</p>
+            </div>
+          </div>
+          <div class="reading" aria-hidden="true">
+            <div class="ritem">
+              <span class="sk" style="height: 16px; width: 70%"></span
+              ><span class="sk" style="height: 16px"></span
+              ><span class="sk" style="height: 12px; width: 45%; grid-column: 1/-1"></span>
+            </div>
+            <div class="ritem">
+              <span class="sk" style="height: 16px; width: 55%"></span
+              ><span class="sk" style="height: 16px"></span
+              ><span class="sk" style="height: 12px; width: 60%; grid-column: 1/-1"></span>
+            </div>
+            <div class="ritem">
+              <span class="sk" style="height: 16px; width: 62%"></span
+              ><span class="sk" style="height: 16px"></span
+              ><span class="sk" style="height: 12px; width: 38%; grid-column: 1/-1"></span>
+            </div>
+          </div>
+        </section>
+        <p class="t-sm muted" style="margin-top: 16px">
+          Prefer to type? <a href="#" class="link link--quiet">Add items by hand</a> or
+          <a href="#" class="link link--quiet">import a CSV file</a>.
+        </p>
+      </main>
+
+      <!-- 4. Review -->
+      <main class="onb__wrap onb__wrap--wide" data-step-panel="4" hidden>
+        <p class="caps">Step 4 of 5</p>
+        <h1 style="margin-top: 4px">Check your menu</h1>
+        <p class="onb__lead">
+          We found 3 categories, 14 items and 2 option groups.
+          <strong style="color: var(--text)"
+            >2 prices need a look and 1 label needs confirming.</strong
+          >
+        </p>
+        <div class="review" style="margin-top: 24px">
+          <div
+            class="review__src only-lg"
+            aria-label="Your photo, with the line being checked highlighted"
+          >
+            <div class="scan">
+              <i
+                class="scan__line"
+                style="top: 8%; inset-inline-end: 45%; height: 10px; background: var(--paper-ink)"
+              ></i>
+              <i class="scan__line" style="top: 15%"></i
+              ><i class="scan__line" style="top: 20%; inset-inline-end: 30%"></i
+              ><i class="scan__line" style="top: 25%"></i>
+              <span class="scan__hl" style="top: 28.5%"></span>
+              <i class="scan__line" style="top: 30%; inset-inline-end: 25%"></i
+              ><i class="scan__line" style="top: 35%"></i>
+              <i
+                class="scan__line"
+                style="top: 46%; inset-inline-end: 55%; height: 10px; background: var(--paper-ink)"
+              ></i>
+              <i class="scan__line" style="top: 53%"></i
+              ><i class="scan__line" style="top: 58%; inset-inline-end: 35%"></i
+              ><i class="scan__line" style="top: 63%"></i
+              ><i class="scan__line" style="top: 68%; inset-inline-end: 20%"></i>
+              <i
+                class="scan__line"
+                style="top: 79%; inset-inline-end: 50%; height: 10px; background: var(--paper-ink)"
+              ></i>
+              <i class="scan__line" style="top: 86%"></i
+              ><i class="scan__line" style="top: 91%; inset-inline-end: 40%"></i>
+            </div>
+            <p class="t-sm muted" style="margin-top: 8px">
+              Photo 1 of 2 · tap a line to see where it came from
+            </p>
+          </div>
+          <section class="panel" aria-label="Draft menu">
+            <div class="cat-h">
+              Tacos <span class="t-sm muted" style="font-weight: 400">5 items</span>
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Tacos al pastor · orden de 3</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="75.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"
+                ><span class="badge">Tortilla: Maíz, Harina +MX$6</span
+                ><span class="badge">Salsas: up to 2</span></span
+              >
+            </div>
+            <div class="ritem ritem--check">
+              <span class="ritem__n" lang="es">Tacos de suadero · orden de 3</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="78.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal"
+                  aria-invalid="true"
+                  style="border-color: var(--warning)" /></span
+              ><span class="ritem__d" style="color: var(--warning); font-weight: 600"
+                ><svg class="icon icon--sm"><use href="#i-alert" /></svg>Check this price: the photo
+                is blurry here (we read 78 or 76).</span
+              >
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Tacos de hongos · orden de 3</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="72.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"
+                ><span class="suggest"
+                  ><svg class="icon icon--sm"><use href="#i-leaf" /></svg>Vegan?<button>
+                    Confirm
+                  </button></span
+                ><span>Only you can confirm diet labels.</span></span
+              >
+            </div>
+            <div class="ritem ritem--check">
+              <span class="ritem__n" lang="es">Campechanos · orden de 3</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value=""
+                  placeholder="0.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal"
+                  aria-invalid="true"
+                  style="border-color: var(--warning)" /></span
+              ><span class="ritem__d" style="color: var(--warning); font-weight: 600"
+                ><svg class="icon icon--sm"><use href="#i-alert" /></svg>No price found. Add one or
+                remove the item.</span
+              >
+            </div>
+            <div class="cat-h" style="border-top: 8px solid var(--canvas)">
+              Bebidas <span class="t-sm muted" style="font-weight: 400">3 items</span>
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Agua de jamaica · 500 ml</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="35.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"></span>
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Horchata · 500 ml</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="38.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"></span>
+            </div>
+            <div class="row" style="border-top: 1px solid var(--hairline)">
+              <svg class="icon"><use href="#i-plus" /></svg
+              ><span class="row__main"><span class="row__title">Show 8 more items</span></span>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- 5. Payments and publish -->
+      <main class="onb__wrap" data-step-panel="5" hidden>
+        <p class="caps">Step 5 of 5</p>
+        <h1 style="margin-top: 4px">How customers pay you</h1>
+        <p class="onb__lead">Money goes straight to you. Pick at least one.</p>
+        <div class="panel" style="margin-top: 24px">
+          <div class="row">
+            <svg class="icon"><use href="#i-card" /></svg
+            ><span class="row__main"
+              ><span class="row__title">Cards</span
+              ><span class="row__meta"
+                >Connect your own payment account. Takes about 5 minutes.</span
+              ></span
+            ><button class="btn btn--outline btn--sm">Connect</button>
+          </div>
+          <label class="row" style="border-top: 1px solid var(--hairline)"
+            ><svg class="icon"><use href="#i-cash" /></svg
+            ><span class="row__main"
+              ><span class="row__title">Cash</span
+              ><span class="row__meta">At pickup or on delivery. You mark it paid.</span></span
+            ><span class="switch"
+              ><input type="checkbox" checked aria-label="Accept cash" /><span></span></span
+          ></label>
+          <label class="row" style="border-top: 1px solid var(--hairline)"
+            ><svg class="icon"><use href="#i-bank" /></svg
+            ><span class="row__main"
+              ><span class="row__title">Bank transfer</span
+              ><span class="row__meta">We show your bank details and a reference.</span></span
+            ><span class="switch"
+              ><input type="checkbox" aria-label="Accept bank transfer" /><span></span></span
+          ></label>
+        </div>
+        <div
+          class="panel"
+          style="margin-top: 20px; display: flex; gap: 20px; padding: 20px; align-items: center"
+        >
+          <div class="qr" role="img" aria-label="QR code for your storefront"></div>
+          <div class="stack" style="--gap: 8px">
+            <p class="strong">Your link</p>
+            <p class="num t-md">tres-comales.brand.example</p>
+            <div class="cluster">
+              <button class="btn btn--outline btn--sm">
+                <svg class="icon icon--sm"><use href="#i-copy" /></svg>Copy</button
+              ><button class="btn btn--outline btn--sm">
+                <svg class="icon icon--sm"><use href="#i-download" /></svg>QR codes
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="onb__foot js-foot">
+        <div>
+          <button class="btn btn--ghost js-back">Back</button>
+          <span class="grow" style="flex: 1"></span>
+          <span class="t-sm muted js-hint only-lg"></span>
+          <button class="btn btn--primary btn--lg js-next">Continue</button>
+        </div>
+      </footer>
+    </div>
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var flow = document.querySelector('[data-flow]'),
+          next = document.querySelector('.js-next'),
+          back = document.querySelector('.js-back'),
+          foot = document.querySelector('.js-foot'),
+          hint = document.querySelector('.js-hint');
+        var L = {
+          2: 'Continue',
+          3: 'Review the draft',
+          4: 'Looks right · continue',
+          5: 'Preview and publish',
+        };
+        var H = {
+          3: 'Reading your menu · about 20 s',
+          4: '2 items stay hidden until you fix them',
+          5: 'Your free month starts when you publish',
+        };
+        function upd(n) {
+          foot.hidden = n === 1;
+          foot.classList.toggle('onb__foot--wide', n === 4);
+          next.textContent = L[n] || 'Continue';
+          next.dataset.goto = Math.min(5, n + 1);
+          back.dataset.goto = Math.max(1, n - 1);
+          hint.textContent = H[n] || '';
+          var reading = n === 3 && !flow.dataset.read;
+          if (reading) {
+            next.setAttribute('aria-disabled', 'true');
+            setTimeout(function () {
+              if (document.body.classList.contains('shot')) return;
+              flow.dataset.read = 1;
+              next.removeAttribute('aria-disabled');
+              hint.textContent = 'Draft ready';
+            }, 2500);
+          } else next.removeAttribute('aria-disabled');
+        }
+        flow.addEventListener('proto:step', function (e) {
+          upd(+e.detail);
+        });
+        upd(+flow.dataset.at);
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

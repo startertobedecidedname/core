@@ -1,0 +1,348 @@
+<!doctype html>
+<html
+  lang="en"
+  dir="ltr"
+  data-theme-scope="customer"
+  data-business="tres-comales"
+  data-accent="#A8321E"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Checkout · Taquería Tres Comales</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <style>
+      .feemode-included .only-sep {
+        display: none !important;
+      }
+      .feemode-separate .only-inc {
+        display: none !important;
+      }
+      .secure {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        font-size: var(--t-sm);
+        color: var(--text-2);
+        padding: 12px 14px;
+        background: var(--surface-2);
+        border-radius: var(--r-sm);
+        margin-top: 12px;
+      }
+      .twocol {
+        display: grid;
+        gap: 12px;
+      }
+      @media (min-width: 1024px) {
+        .twocol {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body class="store no-bar feemode-separate" data-currency="MXN" data-locale="en">
+    <header class="appbar">
+      <div class="appbar__side">
+        <a class="iconbtn" href="cart.html" aria-label="Back to your order"
+          ><svg class="icon flip-rtl"><use href="#i-arrow-left" /></svg
+        ></a>
+      </div>
+      <div class="appbar__title">
+        Checkout
+        <div class="t-xs muted" style="font-weight: 400" lang="es">Taquería Tres Comales</div>
+      </div>
+      <div class="appbar__side appbar__side--end">
+        <a class="iconbtn" href="#" aria-label="Call the business"
+          ><svg class="icon"><use href="#i-phone" /></svg
+        ></a>
+      </div>
+    </header>
+
+    <form class="page page--split" novalidate onsubmit="return false;">
+      <main>
+        <section class="block" aria-labelledby="h-when">
+          <h2 class="block__title" id="h-when">Pickup</h2>
+          <div class="segmented" role="radiogroup" aria-label="When">
+            <input type="radio" name="when" id="w-asap" checked /><label for="w-asap"
+              >ASAP · 14:18–14:23</label
+            >
+            <input type="radio" name="when" id="w-sch" /><label for="w-sch">Schedule</label>
+          </div>
+          <p class="t-sm muted" style="margin-top: 10px">
+            Calle Ejemplo 214, Roma Norte. Times are Mexico City time.
+          </p>
+        </section>
+
+        <section class="block" aria-labelledby="h-you">
+          <h2 class="block__title" id="h-you">Your details</h2>
+          <div class="stack" style="--gap: 14px">
+            <div class="field">
+              <label class="field__label" for="name">Name</label
+              ><input class="input" id="name" autocomplete="given-name" value="Alex" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="phone">Mobile number</label>
+              <div class="input-group">
+                <span class="input-group__addon">MX +52</span
+                ><input
+                  class="input"
+                  id="phone"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel-national"
+                  placeholder="55 1234 5678"
+                />
+              </div>
+              <span class="field__hint"
+                >For order updates only.
+                <a href="#" class="link link--quiet">Use email instead</a></span
+              >
+            </div>
+            <label class="choice flush" style="padding-block: 4px"
+              ><input type="checkbox" /><span class="choice__ctl choice__ctl--check"></span
+              ><span class="choice__main t-md">Send order updates on WhatsApp</span></label
+            >
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="h-tip">
+          <h2 class="block__title" id="h-tip">
+            <span class="grow">Tip</span
+            ><span class="t-sm muted" style="font-weight: 400">100% goes to the business</span>
+          </h2>
+          <div class="tiles" role="radiogroup" aria-label="Tip">
+            <div class="tile">
+              <input type="radio" name="tip" id="t0" value="0" checked /><label for="t0"
+                >None</label
+              >
+            </div>
+            <div class="tile">
+              <input type="radio" name="tip" id="t10" value="1000" /><label for="t10"
+                >10%<small class="num">MX$18.50</small></label
+              >
+            </div>
+            <div class="tile">
+              <input type="radio" name="tip" id="t15" value="1500" /><label for="t15"
+                >15%<small class="num">MX$27.75</small></label
+              >
+            </div>
+            <div class="tile">
+              <input type="radio" name="tip" id="tx" value="x" /><label for="tx">Other</label>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="h-pay">
+          <h2 class="block__title" id="h-pay">Payment</h2>
+          <label class="paym"
+            ><input type="radio" name="pay" value="card" checked /><span class="choice__ctl"></span
+            ><span class="paym__icon"
+              ><svg class="icon"><use href="#i-card" /></svg></span
+            ><span class="paym__main"
+              ><span class="strong">Card</span
+              ><small>Paid to the business's own account</small></span
+            ></label
+          >
+          <label class="paym"
+            ><input type="radio" name="pay" value="cash" /><span class="choice__ctl"></span
+            ><span class="paym__icon"
+              ><svg class="icon"><use href="#i-cash" /></svg></span
+            ><span class="paym__main"
+              ><span class="strong">Cash at pickup</span><small>Pay when you collect</small></span
+            ></label
+          >
+          <label class="paym"
+            ><input type="radio" name="pay" value="bank" /><span class="choice__ctl"></span
+            ><span class="paym__icon"
+              ><svg class="icon"><use href="#i-bank" /></svg></span
+            ><span class="paym__main"
+              ><span class="strong">Bank transfer</span
+              ><small>Details and a reference after you order</small></span
+            ></label
+          >
+          <p class="secure js-card">
+            <svg class="icon icon--sm" style="margin-top: 2px"><use href="#i-lock" /></svg
+            ><span
+              >Next you enter your card on the business's payment provider's secure form. Your order
+              is confirmed only when the provider confirms the payment.</span
+            >
+          </p>
+        </section>
+      </main>
+
+      <aside aria-labelledby="h-sum">
+        <section class="block">
+          <h2 class="block__title" id="h-sum">
+            <span class="grow">Order summary</span><a href="cart.html" class="link t-sm">Edit</a>
+          </h2>
+          <div class="cline">
+            <span class="cline__qty">2</span>
+            <div class="cline__main">
+              <span class="strong" lang="es">Tacos al pastor · orden de&nbsp;3</span
+              ><span class="cline__opts" lang="es">Maíz · Con todo · Verde</span>
+            </div>
+            <span class="cline__amt js-l0">MX$150.00</span>
+          </div>
+          <div class="cline">
+            <span class="cline__qty">1</span>
+            <div class="cline__main">
+              <span class="strong" lang="es">Agua de jamaica · 500&nbsp;ml</span>
+            </div>
+            <span class="cline__amt js-l1">MX$35.00</span>
+          </div>
+          <div class="perf flush" style="margin-block: 8px 12px" aria-hidden="true"></div>
+          <div class="ledger">
+            <div class="ledger__row js-itemsrow">
+              <span class="ledger__label"
+                >Items<span class="only-inc"> (prices include fee and tax)</span></span
+              ><span class="ledger__lead"></span><span class="ledger__amt js-sub">MX$185.00</span>
+            </div>
+            <div class="ledger__row only-sep">
+              <span class="ledger__label">Service fee (8%)</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-fee">MX$12.76</span>
+            </div>
+            <div class="ledger__row ledger__row--sub only-inc">
+              <span class="ledger__label">Service fee (8%), included in prices</span
+              ><span class="ledger__lead"></span><span class="ledger__amt js-fee">MX$12.76</span>
+            </div>
+            <div class="ledger__row ledger__row--sub only-inc">
+              <span class="ledger__label">IVA (16%), included in prices</span
+              ><span class="ledger__lead"></span><span class="ledger__amt">MX$25.52</span>
+            </div>
+            <div class="ledger__row js-tiprow" hidden>
+              <span class="ledger__label">Tip</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-tip">MX$0.00</span>
+            </div>
+            <div class="ledger__row ledger__row--total">
+              <span class="ledger__label">Total</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-tot">MX$197.76</span>
+            </div>
+            <p class="ledger__note only-sep">
+              Includes IVA (16%) <span class="num">MX$25.52</span>. The service fee is 8% of items
+              before tax and pays for this ordering page.
+            </p>
+            <p class="ledger__note only-inc">
+              The service fee is 8% of items before tax and pays for this ordering page. The total
+              is the same in both display modes.
+            </p>
+          </div>
+        </section>
+        <div class="stickyfoot">
+          <button class="btn btn--accent btn--lg btn--block js-place">
+            <svg class="icon"><use href="#i-lock" /></svg><span class="js-cta">Pay</span
+            ><span class="spacer"></span><span class="num js-tot">MX$197.76</span>
+          </button>
+          <p class="legal">
+            By placing this order you accept the business's
+            <a href="#" class="link link--quiet">policies</a> and the
+            <a href="#" class="link link--quiet">terms</a>.
+          </p>
+        </div>
+      </aside>
+    </form>
+
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var b = document.body;
+        var mode = new URLSearchParams(location.search).get('fee') || 'separate';
+        var gross = [15000, 3500],
+          TAX = 1600,
+          BPS = 800;
+        function $(s) {
+          return document.querySelectorAll(s);
+        }
+        function set(s, v) {
+          $(s).forEach(function (e) {
+            e.textContent = v;
+          });
+        }
+        function render() {
+          b.classList.toggle('feemode-included', mode === 'included');
+          b.classList.toggle('feemode-separate', mode !== 'included');
+          var net = gross.map(function (g) {
+            return Math.round((g * 10000) / (10000 + TAX));
+          });
+          var netSum = net[0] + net[1],
+            grossSum = gross[0] + gross[1];
+          var fee = Proto.fee(netSum, BPS);
+          // allocate(): split the fee over lines by net weight, remainders by largest fraction
+          var raw = net.map(function (n) {
+              return (fee * n) / netSum;
+            }),
+            alloc = raw.map(Math.floor);
+          var left = fee - alloc[0] - alloc[1];
+          raw
+            .map(function (r, i) {
+              return [r - Math.floor(r), i];
+            })
+            .sort(function (a, c) {
+              return c[0] - a[0];
+            })
+            .slice(0, left)
+            .forEach(function (x) {
+              alloc[x[1]]++;
+            });
+          var tipBp = document.querySelector('input[name=tip]:checked').value,
+            tip = tipBp === 'x' ? 0 : Math.floor((grossSum * +tipBp + 5000) / 10000);
+          var inc = mode === 'included';
+          set('.js-l0', Proto.fmt(gross[0] + (inc ? alloc[0] : 0)));
+          set('.js-l1', Proto.fmt(gross[1] + (inc ? alloc[1] : 0)));
+          set('.js-sub', Proto.fmt(grossSum + (inc ? fee : 0)));
+          set('.js-fee', Proto.fmt(fee));
+          set('.js-tip', Proto.fmt(tip));
+          $('.js-tiprow').forEach(function (r) {
+            r.hidden = !tip;
+          });
+          $('.js-itemsrow').forEach(function (r) {
+            r.hidden = inc && !tip;
+          });
+          set('.js-tot', Proto.fmt(grossSum + fee + tip));
+          $('.proto [data-fee]').forEach(function (x) {
+            x.setAttribute('aria-pressed', x.dataset.fee === mode);
+          });
+        }
+        document.addEventListener('change', function (e) {
+          if (e.target.name === 'tip') render();
+          if (e.target.name === 'pay') {
+            var card = e.target.value === 'card';
+            $('.js-card').forEach(function (x) {
+              x.hidden = !card;
+            });
+            set('.js-cta', card ? 'Pay' : 'Place order');
+            $('.js-place .icon').forEach(function (x) {
+              x.style.display = card ? '' : 'none';
+            });
+          }
+        });
+        $('.proto [data-fee]').forEach(function (x) {
+          x.addEventListener('click', function () {
+            mode = x.dataset.fee;
+            history.replaceState(null, '', '?fee=' + mode);
+            render();
+          });
+        });
+        document.querySelector('.js-place').addEventListener('click', function () {
+          var btn = this;
+          btn.classList.add('is-loading');
+          Proto.say('Placing your order');
+          setTimeout(function () {
+            location.href = 'track.html#state=confirming';
+          }, 700);
+        });
+        render();
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span style="padding-inline: 6px; opacity: 0.7">Fee display (country rule)</span
+      ><button data-fee="separate">Separate line</button
+      ><button data-fee="included">In prices</button><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

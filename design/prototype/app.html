@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en-CA" dir="ltr" data-theme-scope="app" data-accent="#9C3D1C">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>App · customer and business modes · Dalo prototype</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <link rel="stylesheet" href="assets/admin.css" />
+    <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+  </head>
+  <body class="napp store" data-currency="CAD" data-locale="en-CA">
+    <section class="scr" data-screen="home" aria-label="home" hidden>
+      <div class="sbar" aria-hidden="true">
+        <span>11:58</span
+        ><span class="sbar__r"
+          ><svg viewBox="0 0 18 12" width="18">
+            <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+            <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+            <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+          ><svg viewBox="0 0 16 12" width="16">
+            <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+          ><svg viewBox="0 0 27 12" width="27">
+            <rect
+              x=".5"
+              y=".5"
+              width="23"
+              height="11"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              opacity=".4"
+            />
+            <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+            <rect
+              x="24.5"
+              y="4"
+              width="1.5"
+              height="4"
+              rx=".75"
+              fill="currentColor"
+              opacity=".4"
+            /></svg
+        ></span>
+      </div>
+      <div class="nbar" style="padding-inline: 16px">
+        <span class="grow" style="flex: 1"></span
+        ><button class="circ" data-scr="mode" aria-label="Account and mode">
+          <svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>
+        </button>
+      </div>
+      <div class="body">
+        <h1 class="ltitle">
+          <button class="mk-place" aria-label="Change area. Now: Leslieville, Toronto">
+            Leslieville<svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+          </button>
+        </h1>
+        <p class="mk-sub" style="padding: 0 16px 10px">28 places open now · 11:58</p>
+        <div style="padding: 0 16px 6px">
+          <label class="search"
+            ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg
+            ><input
+              class="input"
+              type="search"
+              placeholder="Food, haircuts, bikes, cakes…"
+              aria-label="Search"
+          /></label>
+        </div>
+        <nav class="mk-tabs" style="padding-inline: 16px" aria-label="Categories">
+          <a href="#" aria-current="page">Everything</a><a href="#">Food</a><a href="#">Coffee</a
+          ><a href="#">Hair</a><a href="#">Shops</a><a href="#">Repairs</a>
+        </nav>
+        <div class="hsec">
+          <h2>Order again</h2>
+          <a href="#">See all</a>
+        </div>
+        <div class="hrail">
+          <div class="again">
+            <span class="ph ph--pastor"></span
+            ><span><b>Little Jollof</b>Jollof + suya · CA$29.50</span
+            ><button class="add" aria-label="Order again from Little Jollof">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh" /></svg>
+            </button>
+          </div>
+          <div class="again">
+            <span class="ph ph--latte"></span
+            ><span><b>Larch &amp; Lane Coffee</b>Flat white · CA$5.50</span
+            ><button class="add" aria-label="Order again from Larch and Lane">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="hsec">
+          <h2>Soonest</h2>
+          <a href="#">All 28</a>
+        </div>
+        <ol class="soon">
+          <li>
+            <span class="soon__logo" style="--c: #3e5a3a">LL</span
+            ><a href="#" class="soon__name"
+              >Larch &amp; Lane Coffee<small>Café · 0.2 km · pickup</small></a
+            ><span class="soon__when">Ready 12:05</span>
+          </li>
+          <li>
+            <span class="soon__logo" style="--c: #9c3d1c">LJ</span
+            ><a href="#" class="soon__name"
+              >Little Jollof<small>West African · 0.4 km · pickup</small></a
+            ><span class="soon__when">Ready 12:15</span>
+          </li>
+          <li>
+            <span class="soon__logo" style="--c: #24364a">NB</span
+            ><a href="#" class="soon__name"
+              >Northway Bike Repair<small>Tune-up · 0.9 km · 45 min</small></a
+            ><span class="soon__when">Free 14:30</span>
+          </li>
+        </ol>
+        <div class="hsec">
+          <h2>Open near you</h2>
+          <a href="#">Map</a>
+        </div>
+        <article class="bcard" data-accent="#9C3D1C">
+          <div class="bcard__img ph ph--suadero">
+            <button class="circ fav" aria-label="Save Little Jollof">
+              <svg class="icon" aria-hidden="true"><use href="#i-heart" /></svg>
+            </button>
+          </div>
+          <div class="bcard__row">
+            <b>Little Jollof</b><span class="t-sm muted num">0.4 km</span>
+          </div>
+          <p class="bcard__m">West African · Pickup 15–20 min · Delivery CA$3.99</p>
+        </article>
+        <article class="bcard">
+          <div
+            class="bcard__img"
+            style="background: linear-gradient(150deg, #4f6b8a, #24364a)"
+          ></div>
+          <div class="bcard__row">
+            <b>Northway Bike Repair</b><span class="t-sm muted num">0.9 km</span>
+          </div>
+          <div class="bcard__m">
+            Book a tune-up ·
+            <span class="slots2"><span>14:30</span><span>15:15</span><span>16:00</span></span>
+          </div>
+        </article>
+      </div>
+      <nav class="tbar" aria-label="Customer tabs">
+        <a href="#" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Discover</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>Search</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg>Orders</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>Account</a
+        >
+      </nav>
+      <div class="homebar" aria-hidden="true"></div>
+    </section>
+    <section class="scr" data-screen="store" aria-label="store" hidden>
+      <div class="body" style="padding-bottom: 120px">
+        <header class="cover cover--taqueria" style="aspect-ratio: auto; height: 230px">
+          <div class="cover__img" role="img" aria-label="Little Jollof cover photo"></div>
+          <div
+            class="sbar"
+            style="color: #fff; position: absolute; inset: 0 0 auto 0"
+            aria-hidden="true"
+          >
+            <span>11:58</span
+            ><span class="sbar__r"
+              ><svg viewBox="0 0 18 12" width="18">
+                <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+                <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+                <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+                <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+              ><svg viewBox="0 0 16 12" width="16">
+                <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+              ><svg viewBox="0 0 27 12" width="27">
+                <rect
+                  x=".5"
+                  y=".5"
+                  width="23"
+                  height="11"
+                  rx="3"
+                  fill="none"
+                  stroke="currentColor"
+                  opacity=".4"
+                />
+                <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+                <rect
+                  x="24.5"
+                  y="4"
+                  width="1.5"
+                  height="4"
+                  rx=".75"
+                  fill="currentColor"
+                  opacity=".4"
+                /></svg
+            ></span>
+          </div>
+          <div class="topbar" style="top: 47px">
+            <button class="iconbtn iconbtn--onmedia" aria-label="Back">
+              <svg class="icon flip-rtl" aria-hidden="true">
+                <use href="#i-arrow-left" />
+              </svg></button
+            ><span class="grow"></span
+            ><button class="iconbtn iconbtn--onmedia" aria-label="Save">
+              <svg class="icon" aria-hidden="true"><use href="#i-heart" /></svg></button
+            ><button class="iconbtn iconbtn--onmedia" aria-label="Share">
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg>
+            </button>
+          </div>
+        </header>
+        <div class="identity">
+          <div class="logo" aria-hidden="true">LJ</div>
+          <h1>Little Jollof</h1>
+          <p class="identity__meta">
+            <span>West African</span><span class="sep"></span><span>Leslieville</span>
+          </p>
+        </div>
+        <dl class="info" aria-label="Store status">
+          <div>
+            <dt class="info__k">Open</dt>
+            <dd class="info__v"><span class="ok">●</span> until 21:00</dd>
+          </div>
+          <div>
+            <dt class="info__k">Pickup</dt>
+            <dd class="info__v">15–20 min</dd>
+          </div>
+          <div>
+            <dt class="info__k">Service fee</dt>
+            <dd class="info__v">8% at checkout</dd>
+          </div>
+        </dl>
+        <div class="modebar" style="padding-top: 10px">
+          <div class="segmented" role="radiogroup" aria-label="How">
+            <input type="radio" name="m" id="m1" checked /><label for="m1">Pickup</label
+            ><input type="radio" name="m" id="m2" /><label for="m2">Delivery</label>
+          </div>
+        </div>
+        <nav class="catnav" style="top: 0">
+          <div class="catnav__tabs">
+            <a class="is-on" href="#">Popular</a><a href="#">Rice</a><a href="#">Grill</a
+            ><a href="#">Sides</a><a href="#">Drinks</a>
+          </div>
+        </nav>
+        <div class="items">
+          <article class="item">
+            <div class="item__body">
+              <h3 class="item__name">Jollof rice with chicken</h3>
+              <p class="item__desc clamp-2">Smoky party-style jollof, grilled thigh, plantain.</p>
+              <div class="item__foot">
+                <span class="item__price">CA$16.50</span
+                ><span class="qty-pill" style="position: static">1</span>
+              </div>
+            </div>
+            <div class="item__media ph ph--pastor">
+              <button class="item__add is-added" aria-label="One in your order. Add another">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </div>
+          </article>
+          <article class="item">
+            <div class="item__body">
+              <h3 class="item__name">Suya beef skewers</h3>
+              <p class="item__desc clamp-2">Peanut and chili spice, onions, tomato.</p>
+              <div class="item__foot">
+                <span class="item__price">CA$13.00</span
+                ><span class="qty-pill" style="position: static">1</span>
+              </div>
+            </div>
+            <div class="item__media ph ph--suadero">
+              <button class="item__add is-added" aria-label="One in your order. Add another">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </div>
+          </article>
+          <article class="item">
+            <div class="item__body">
+              <h3 class="item__name">Puff-puff · 6</h3>
+              <p class="item__desc clamp-2">Warm, lightly sweet, dusted with sugar.</p>
+              <div class="item__foot"><span class="item__price">CA$6.50</span></div>
+            </div>
+            <div class="item__media ph ph--flan">
+              <button class="item__add" aria-label="Add puff-puff">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="cartbar" style="bottom: 0; padding-bottom: 30px">
+        <a href="#" class="cartbar__btn" data-scr="track"
+          ><span class="cartbar__count">2</span><span class="cartbar__label">View order</span
+          ><span class="cartbar__total"><small>Subtotal</small> CA$29.50</span></a
+        >
+      </div>
+      <div class="homebar" aria-hidden="true"></div>
+    </section>
+    <section class="scr" data-screen="track" aria-label="track" hidden>
+      <div class="sbar" aria-hidden="true">
+        <span>11:58</span
+        ><span class="sbar__r"
+          ><svg viewBox="0 0 18 12" width="18">
+            <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+            <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+            <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+          ><svg viewBox="0 0 16 12" width="16">
+            <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+          ><svg viewBox="0 0 27 12" width="27">
+            <rect
+              x=".5"
+              y=".5"
+              width="23"
+              height="11"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              opacity=".4"
+            />
+            <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+            <rect
+              x="24.5"
+              y="4"
+              width="1.5"
+              height="4"
+              rx=".75"
+              fill="currentColor"
+              opacity=".4"
+            /></svg
+        ></span>
+      </div>
+      <div class="nbar">
+        <button class="iconbtn" aria-label="Back">
+          <svg class="icon flip-rtl" aria-hidden="true"><use href="#i-arrow-left" /></svg></button
+        ><span class="nbar__t">Order 2214</span
+        ><button class="iconbtn" aria-label="Call Little Jollof">
+          <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+        </button>
+      </div>
+      <div class="body">
+        <section class="eta" style="padding: 8px 16px 0">
+          <p class="eta__k">Pickup · ready between</p>
+          <p class="eta__v">12:10–12:15</p>
+          <p class="muted t-md">Little Jollof is cooking it now.</p>
+          <div
+            class="bar"
+            role="progressbar"
+            aria-label="Order progress"
+            aria-valuenow="45"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <i style="width: 45%"></i>
+          </div>
+        </section>
+        <div class="liveact" aria-label="Lock screen preview">
+          <span class="appicon" style="--s: 36px; --brand: #c8431a"></span
+          ><span><b>Ready 12:10–12:15</b>Little Jollof · on your lock screen</span>
+        </div>
+        <div class="actions" style="padding-inline: 16px">
+          <button class="btn btn--outline btn--lg">
+            <svg class="icon" aria-hidden="true"><use href="#i-hand" /></svg>I'm here</button
+          ><button class="btn btn--outline btn--lg">
+            <svg class="icon" aria-hidden="true"><use href="#i-message" /></svg>Message
+          </button>
+        </div>
+        <ol class="tl" style="padding: 8px 16px">
+          <li class="is-done">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg></span
+            ><span class="tl__t">Paid and sent</span><span class="tl__time">11:52</span>
+          </li>
+          <li class="is-now">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-utensils" /></svg></span
+            ><span class="tl__t">Being prepared</span><span class="tl__time">11:54</span>
+          </li>
+          <li>
+            <span class="tl__dot"></span><span class="tl__t">Ready for pickup</span
+            ><span class="tl__time"></span><span class="tl__sub">We'll tell you</span>
+          </li>
+        </ol>
+      </div>
+      <nav class="tbar" aria-label="Customer tabs">
+        <a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Discover</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>Search</a
+        ><a href="#" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg>Orders<b>1</b></a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>Account</a
+        >
+      </nav>
+      <div class="homebar" aria-hidden="true"></div>
+    </section>
+    <section class="scr" data-screen="track-push" aria-label="track-push" hidden>
+      <div class="sbar" aria-hidden="true">
+        <span>11:58</span
+        ><span class="sbar__r"
+          ><svg viewBox="0 0 18 12" width="18">
+            <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+            <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+            <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+          ><svg viewBox="0 0 16 12" width="16">
+            <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+          ><svg viewBox="0 0 27 12" width="27">
+            <rect
+              x=".5"
+              y=".5"
+              width="23"
+              height="11"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              opacity=".4"
+            />
+            <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+            <rect
+              x="24.5"
+              y="4"
+              width="1.5"
+              height="4"
+              rx=".75"
+              fill="currentColor"
+              opacity=".4"
+            /></svg
+        ></span>
+      </div>
+      <div class="nbar">
+        <button class="iconbtn" aria-label="Back">
+          <svg class="icon flip-rtl" aria-hidden="true"><use href="#i-arrow-left" /></svg></button
+        ><span class="nbar__t">Order 2214</span
+        ><button class="iconbtn" aria-label="Call Little Jollof">
+          <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+        </button>
+      </div>
+      <div class="body">
+        <section class="eta" style="padding: 8px 16px 0">
+          <p class="eta__k">Pickup · ready between</p>
+          <p class="eta__v">12:10–12:15</p>
+          <p class="muted t-md">Little Jollof is cooking it now.</p>
+          <div
+            class="bar"
+            role="progressbar"
+            aria-label="Order progress"
+            aria-valuenow="45"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <i style="width: 45%"></i>
+          </div>
+        </section>
+        <div class="liveact" aria-label="Lock screen preview">
+          <span class="appicon" style="--s: 36px; --brand: #c8431a"></span
+          ><span><b>Ready 12:10–12:15</b>Little Jollof · on your lock screen</span>
+        </div>
+        <div class="actions" style="padding-inline: 16px">
+          <button class="btn btn--outline btn--lg">
+            <svg class="icon" aria-hidden="true"><use href="#i-hand" /></svg>I'm here</button
+          ><button class="btn btn--outline btn--lg">
+            <svg class="icon" aria-hidden="true"><use href="#i-message" /></svg>Message
+          </button>
+        </div>
+        <ol class="tl" style="padding: 8px 16px">
+          <li class="is-done">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg></span
+            ><span class="tl__t">Paid and sent</span><span class="tl__time">11:52</span>
+          </li>
+          <li class="is-now">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-utensils" /></svg></span
+            ><span class="tl__t">Being prepared</span><span class="tl__time">11:54</span>
+          </li>
+          <li>
+            <span class="tl__dot"></span><span class="tl__t">Ready for pickup</span
+            ><span class="tl__time"></span><span class="tl__sub">We'll tell you</span>
+          </li>
+        </ol>
+      </div>
+      <div class="ascrim"></div>
+      <div class="asheet" role="dialog" aria-modal="true" aria-labelledby="pp-t">
+        <div class="asheet__grab"></div>
+        <div
+          style="
+            display: grid;
+            gap: 8px;
+            justify-items: center;
+            text-align: center;
+            padding: 4px 8px 16px;
+          "
+        >
+          <span
+            class="todo__i"
+            style="
+              width: 52px;
+              height: 52px;
+              border-radius: 16px;
+              background: var(--surface-2);
+              display: grid;
+              place-items: center;
+            "
+            ><svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg
+          ></span>
+          <h2 id="pp-t" style="font-size: 20px; font-weight: 700">Know the moment it's ready?</h2>
+          <p class="muted">
+            We'll send one notification when Little Jollof marks order 2214 ready, and one if
+            anything changes. Nothing else unless you ask.
+          </p>
+        </div>
+        <button class="btn btn--primary btn--lg btn--block">Turn on notifications</button
+        ><button class="btn btn--ghost btn--lg btn--block" style="margin-top: 6px">Not now</button>
+        <p class="t-sm muted" style="text-align: center; margin-top: 8px">
+          You'll still see live progress here and get an email.
+        </p>
+      </div>
+      <div class="homebar" aria-hidden="true"></div>
+    </section>
+    <section class="scr" data-screen="mode" aria-label="mode" hidden>
+      <div class="sbar" aria-hidden="true">
+        <span>11:58</span
+        ><span class="sbar__r"
+          ><svg viewBox="0 0 18 12" width="18">
+            <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+            <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+            <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+          ><svg viewBox="0 0 16 12" width="16">
+            <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+          ><svg viewBox="0 0 27 12" width="27">
+            <rect
+              x=".5"
+              y=".5"
+              width="23"
+              height="11"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              opacity=".4"
+            />
+            <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+            <rect
+              x="24.5"
+              y="4"
+              width="1.5"
+              height="4"
+              rx=".75"
+              fill="currentColor"
+              opacity=".4"
+            /></svg
+        ></span>
+      </div>
+      <div class="body">
+        <h1 class="ltitle">Account</h1>
+        <div class="mrow" style="margin-top: 4px">
+          <span class="avatar2">J</span
+          ><span
+            ><b style="font-size: 17px">Jordan</b
+            ><small>Signed in with Apple · passkey on</small></span
+          ><svg class="icon flip-rtl muted" aria-hidden="true"><use href="#i-chevron-right" /></svg>
+        </div>
+        <div class="grp">You</div>
+        <div class="list2">
+          <div class="mrow">
+            <svg class="icon" aria-hidden="true"><use href="#i-heart" /></svg><span>Favourites</span
+            ><small class="num">4</small>
+          </div>
+          <div class="mrow">
+            <svg class="icon" aria-hidden="true"><use href="#i-pin" /></svg><span>Addresses</span>
+          </div>
+          <div class="mrow">
+            <svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg
+            ><span>Notifications</span>
+          </div>
+        </div>
+      </div>
+      <div class="ascrim"></div>
+      <div class="asheet" role="dialog" aria-modal="true" aria-labelledby="ms-t">
+        <div class="asheet__grab"></div>
+        <h2 id="ms-t" style="font-size: 20px; font-weight: 700; padding: 0 4px 12px">
+          Switch mode
+        </h2>
+        <div role="radiogroup" aria-labelledby="ms-t">
+          <div class="mode" role="radio" aria-checked="true" tabindex="0">
+            <span class="avatar2">J</span><span><b>Customer</b>Order, book and shop nearby</span
+            ><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>
+          </div>
+          <div
+            class="mode"
+            role="radio"
+            aria-checked="false"
+            tabindex="-1"
+            data-scr="biz-orders"
+            style="--accent: #2e5b3f"
+          >
+            <span
+              class="avatar2"
+              style="background: #2e5b3f; color: #fff; border-radius: 12px; font-size: 13px"
+              >L&amp;L</span
+            ><span><b>Larch &amp; Lane Coffee</b>Owner · 2 new orders</span
+            ><span class="badge badge--warning" style="height: 22px">2 new</span>
+          </div>
+        </div>
+        <button class="btn btn--ghost btn--block" style="margin-top: 4px">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add a business
+        </button>
+        <p class="t-sm muted" style="padding: 8px 4px 0">
+          One account, two modes. New orders still alert you in customer mode if you're on shift.
+        </p>
+      </div>
+      <div class="homebar" aria-hidden="true"></div>
+    </section>
+    <section class="scr" data-screen="biz-orders" aria-label="biz-orders" hidden>
+      <div class="sbar" aria-hidden="true">
+        <span>11:40</span
+        ><span class="sbar__r"
+          ><svg viewBox="0 0 18 12" width="18">
+            <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+            <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+            <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+          ><svg viewBox="0 0 16 12" width="16">
+            <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+          ><svg viewBox="0 0 27 12" width="27">
+            <rect
+              x=".5"
+              y=".5"
+              width="23"
+              height="11"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              opacity=".4"
+            />
+            <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+            <rect
+              x="24.5"
+              y="4"
+              width="1.5"
+              height="4"
+              rx=".75"
+              fill="currentColor"
+              opacity=".4"
+            /></svg
+        ></span>
+      </div>
+      <div class="nbar" style="padding-inline: 16px">
+        <button
+          class="modepill"
+          data-scr="mode"
+          aria-label="Business mode: Larch and Lane Coffee. Switch mode"
+        >
+          <span class="mlogo">L&amp;L</span>Larch &amp; Lane<svg
+            class="icon icon--sm"
+            aria-hidden="true"
+          >
+            <use href="#i-chevron-down" />
+          </svg></button
+        ><span style="flex: 1"></span
+        ><button
+          class="status"
+          style="
+            height: 32px;
+            border-radius: 16px;
+            background: var(--surface);
+            border: 1px solid var(--hairline);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding-inline: 10px;
+            font-weight: 600;
+            font-size: 13px;
+          "
+        >
+          <span class="dot dot--live" style="color: var(--success)"></span>Taking orders · 8 min
+        </button>
+      </div>
+      <div class="body">
+        <h1 class="ltitle">Live</h1>
+
+        <div class="seg2" role="group" aria-label="Filter">
+          <button aria-pressed="true">New 2</button><button aria-pressed="false">Preparing 3</button
+          ><button aria-pressed="false">Ready 2</button>
+        </div>
+        <article class="lo lo--new">
+          <div class="lo__h">
+            <b>#1043</b
+            ><span
+              class="st st--new"
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                height: 22px;
+                padding-inline: 8px;
+                border-radius: 6px;
+                background: var(--warning-bg);
+                color: var(--warning);
+                font-size: 13px;
+                font-weight: 600;
+              "
+              ><span class="dot dot--live"></span>New</span
+            ><span class="grow"></span><span class="t-sm muted num">2 min ago</span>
+          </div>
+          <p class="lo__m">
+            Priya S. · Pickup ASAP · Card · paid ·
+            <b class="num" style="color: var(--text)">CA$36.00</b>
+          </p>
+          <div class="lo__items">
+            <span><b>1</b>Oat latte · large</span
+            ><span><b>1</b>Breakfast sandwich · <b style="color: var(--warning)">no egg</b></span
+            ><span class="muted"><b>3</b>more items</span>
+          </div>
+          <div class="lo__acts">
+            <button class="btn btn--outline">Reject</button
+            ><button class="btn btn--primary" style="flex: 2">Accept · ready 11:48</button>
+          </div>
+        </article>
+        <div class="swipehint">
+          <svg class="icon icon--sm flip-rtl" aria-hidden="true"><use href="#i-arrow-left" /></svg
+          >Swipe a card for more times
+        </div>
+        <article class="lo">
+          <div class="lo__h">
+            <b>#1042</b
+            ><span
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                height: 22px;
+                padding-inline: 8px;
+                border-radius: 6px;
+                background: var(--warning-bg);
+                color: var(--warning);
+                font-size: 13px;
+                font-weight: 600;
+              "
+              ><span class="dot"></span>New</span
+            ><span class="grow"></span><span class="t-sm muted num">4 min ago</span>
+          </div>
+          <p class="lo__m">
+            Marco D. · Pickup · <b style="color: var(--warning)">Cash due</b> ·
+            <b class="num" style="color: var(--text)">CA$12.40</b>
+          </p>
+          <div class="lo__acts">
+            <button class="btn btn--outline">Reject</button
+            ><button class="btn btn--primary" style="flex: 2">Accept · ready 11:46</button>
+          </div>
+        </article>
+      </div>
+      <nav class="tbar tbar--biz" aria-label="Business tabs">
+        <a href="#" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Live<b>2</b></a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg>Kitchen</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
+        >
+      </nav>
+      <div class="homebar" aria-hidden="true"></div>
+    </section>
+    <section class="scr" data-screen="biz-orders-offline" aria-label="biz-orders-offline" hidden>
+      <div class="sbar" aria-hidden="true">
+        <span>11:40</span
+        ><span class="sbar__r"
+          ><svg viewBox="0 0 18 12" width="18">
+            <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+            <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+            <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+          ><svg viewBox="0 0 16 12" width="16">
+            <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+          ><svg viewBox="0 0 27 12" width="27">
+            <rect
+              x=".5"
+              y=".5"
+              width="23"
+              height="11"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              opacity=".4"
+            />
+            <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+            <rect
+              x="24.5"
+              y="4"
+              width="1.5"
+              height="4"
+              rx=".75"
+              fill="currentColor"
+              opacity=".4"
+            /></svg
+        ></span>
+      </div>
+      <div class="nbar" style="padding-inline: 16px">
+        <button
+          class="modepill"
+          data-scr="mode"
+          aria-label="Business mode: Larch and Lane Coffee. Switch mode"
+        >
+          <span class="mlogo">L&amp;L</span>Larch &amp; Lane<svg
+            class="icon icon--sm"
+            aria-hidden="true"
+          >
+            <use href="#i-chevron-down" />
+          </svg></button
+        ><span style="flex: 1"></span
+        ><button
+          class="status"
+          style="
+            height: 32px;
+            border-radius: 16px;
+            background: var(--surface);
+            border: 1px solid var(--hairline);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding-inline: 10px;
+            font-weight: 600;
+            font-size: 13px;
+          "
+        >
+          <span class="dot dot--live" style="color: var(--success)"></span>Taking orders · 8 min
+        </button>
+      </div>
+      <div class="body">
+        <h1 class="ltitle">Live</h1>
+        <div class="offline" role="status">
+          <svg class="icon" aria-hidden="true"><use href="#i-wifi-off" /></svg
+          ><span
+            ><b>Offline since 11:38.</b> Orders keep ringing on your counter tablet and reach you
+            here when you reconnect. Accept is paused on this phone.</span
+          >
+        </div>
+        <div class="seg2" role="group" aria-label="Filter">
+          <button aria-pressed="true">New 2</button><button aria-pressed="false">Preparing 3</button
+          ><button aria-pressed="false">Ready 2</button>
+        </div>
+        <article class="lo lo--new">
+          <div class="lo__h">
+            <b>#1043</b
+            ><span
+              class="st st--new"
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                height: 22px;
+                padding-inline: 8px;
+                border-radius: 6px;
+                background: var(--warning-bg);
+                color: var(--warning);
+                font-size: 13px;
+                font-weight: 600;
+              "
+              ><span class="dot dot--live"></span>New</span
+            ><span class="grow"></span><span class="t-sm muted num">2 min ago</span>
+          </div>
+          <p class="lo__m">
+            Priya S. · Pickup ASAP · Card · paid ·
+            <b class="num" style="color: var(--text)">CA$36.00</b>
+          </p>
+          <div class="lo__items">
+            <span><b>1</b>Oat latte · large</span
+            ><span><b>1</b>Breakfast sandwich · <b style="color: var(--warning)">no egg</b></span
+            ><span class="muted"><b>3</b>more items</span>
+          </div>
+          <div class="lo__acts">
+            <button class="btn btn--outline">Reject</button
+            ><button class="btn btn--primary" style="flex: 2" disabled>Accept · ready 11:48</button>
+          </div>
+        </article>
+        <div class="swipehint">
+          <svg class="icon icon--sm flip-rtl" aria-hidden="true"><use href="#i-arrow-left" /></svg
+          >Swipe a card for more times
+        </div>
+        <article class="lo">
+          <div class="lo__h">
+            <b>#1042</b
+            ><span
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                height: 22px;
+                padding-inline: 8px;
+                border-radius: 6px;
+                background: var(--warning-bg);
+                color: var(--warning);
+                font-size: 13px;
+                font-weight: 600;
+              "
+              ><span class="dot"></span>New</span
+            ><span class="grow"></span><span class="t-sm muted num">4 min ago</span>
+          </div>
+          <p class="lo__m">
+            Marco D. · Pickup · <b style="color: var(--warning)">Cash due</b> ·
+            <b class="num" style="color: var(--text)">CA$12.40</b>
+          </p>
+          <div class="lo__acts">
+            <button class="btn btn--outline">Reject</button
+            ><button class="btn btn--primary" style="flex: 2" disabled>Accept · ready 11:46</button>
+          </div>
+        </article>
+      </div>
+      <nav class="tbar tbar--biz" aria-label="Business tabs">
+        <a href="#" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Live<b>2</b></a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg>Kitchen</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
+        >
+      </nav>
+      <div class="homebar" aria-hidden="true"></div>
+    </section>
+    <section class="scr" data-screen="biz-menu" aria-label="biz-menu" hidden>
+      <div class="sbar" aria-hidden="true">
+        <span>11:40</span
+        ><span class="sbar__r"
+          ><svg viewBox="0 0 18 12" width="18">
+            <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+            <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+            <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+            <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+          ><svg viewBox="0 0 16 12" width="16">
+            <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+          ><svg viewBox="0 0 27 12" width="27">
+            <rect
+              x=".5"
+              y=".5"
+              width="23"
+              height="11"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              opacity=".4"
+            />
+            <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+            <rect
+              x="24.5"
+              y="4"
+              width="1.5"
+              height="4"
+              rx=".75"
+              fill="currentColor"
+              opacity=".4"
+            /></svg
+        ></span>
+      </div>
+      <div class="nbar" style="padding-inline: 16px">
+        <button
+          class="modepill"
+          data-scr="mode"
+          aria-label="Business mode: Larch and Lane Coffee. Switch mode"
+        >
+          <span class="mlogo">L&amp;L</span>Larch &amp; Lane<svg
+            class="icon icon--sm"
+            aria-hidden="true"
+          >
+            <use href="#i-chevron-down" />
+          </svg></button
+        ><span style="flex: 1"></span
+        ><button class="circ" aria-label="Add item">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+        </button>
+      </div>
+      <div class="body">
+        <h1 class="ltitle">Menu</h1>
+        <div style="padding: 0 16px 8px">
+          <label class="search"
+            ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg
+            ><input
+              class="input"
+              type="search"
+              placeholder="Search 26 items"
+              aria-label="Search items"
+          /></label>
+        </div>
+        <button
+          class="importcard"
+          data-scr="biz-camera"
+          style="width: calc(100% - 32px); text-align: start"
+        >
+          <span class="ic"
+            ><svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg></span
+          ><span
+            ><b>Add from a photo</b>Snap your printed menu or a new specials board. You check the
+            draft before anything goes live.</span
+          ><svg class="icon flip-rtl muted" aria-hidden="true"><use href="#i-chevron-right" /></svg>
+        </button>
+        <div class="grp">Coffee · 8</div>
+        <div class="list2">
+          <div class="mrow">
+            <span class="ph ph--latte"></span
+            ><span><b>Flat white</b><small>CA$5.50 · 2 options</small></span
+            ><span class="sw"
+              ><input type="checkbox" checked aria-label="Flat white available" /><span></span
+            ></span>
+          </div>
+          <div class="mrow">
+            <span class="ph ph--latte"></span
+            ><span><b>Oat flat white</b><small class="down">Sold out since 10:12</small></span
+            ><span class="sw"
+              ><input type="checkbox" aria-label="Oat flat white available" /><span></span
+            ></span>
+          </div>
+          <div class="mrow">
+            <span class="ph ph--latte"></span
+            ><span><b>Iced maple latte</b><small>CA$6.50 · 3 options</small></span
+            ><span class="sw"
+              ><input type="checkbox" checked aria-label="Iced maple latte available" /><span></span
+            ></span>
+          </div>
+          <div class="mrow">
+            <span class="noimg"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-image" /></svg></span
+            ><span><b>Drip coffee</b><small>CA$3.00 · no photo</small></span
+            ><span class="sw"
+              ><input type="checkbox" checked aria-label="Drip coffee available" /><span></span
+            ></span>
+          </div>
+        </div>
+        <div class="grp">Bakery · 7</div>
+        <div class="list2">
+          <div class="mrow">
+            <span class="ph ph--tart"></span
+            ><span><b>Almond croissant</b><small>CA$4.50</small></span
+            ><span class="sw"
+              ><input type="checkbox" checked aria-label="Almond croissant available" /><span></span
+            ></span>
+          </div>
+        </div>
+      </div>
+      <nav class="tbar tbar--biz" aria-label="Business tabs">
+        <a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Live<b>2</b></a
+        ><a href="#" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg>Kitchen</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
+        >
+      </nav>
+      <div class="homebar" aria-hidden="true"></div>
+    </section>
+    <section class="scr scr--dark" data-screen="biz-camera" aria-label="biz-camera" hidden>
+      <div class="cam">
+        <div class="sbar" style="color: #fff" aria-hidden="true">
+          <span>11:40</span
+          ><span class="sbar__r"
+            ><svg viewBox="0 0 18 12" width="18">
+              <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" />
+              <rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor" />
+              <rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor" />
+              <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg
+            ><svg viewBox="0 0 16 12" width="16">
+              <path d="M8 11.5 1 4.6a10 10 0 0 1 14 0Z" fill="currentColor" /></svg
+            ><svg viewBox="0 0 27 12" width="27">
+              <rect
+                x=".5"
+                y=".5"
+                width="23"
+                height="11"
+                rx="3"
+                fill="none"
+                stroke="currentColor"
+                opacity=".4"
+              />
+              <rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor" />
+              <rect
+                x="24.5"
+                y="4"
+                width="1.5"
+                height="4"
+                rx=".75"
+                fill="currentColor"
+                opacity=".4"
+              /></svg
+          ></span>
+        </div>
+        <div class="camtop">
+          <button class="circ" aria-label="Close camera">
+            <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button
+          ><span style="font-weight: 700">Page 2</span
+          ><button class="circ" aria-label="Flash off">
+            <svg class="icon" aria-hidden="true"><use href="#i-zap" /></svg>
+          </button>
+        </div>
+        <div class="camhint" role="status">Hold still · page found</div>
+        <div class="paper" aria-hidden="true">
+          <i class="h"></i><i class="found" style="width: 80%"></i
+          ><i class="found" style="width: 64%"></i><i style="width: 72%"></i
+          ><i class="found" style="width: 58%"></i><i class="h"></i><i style="width: 76%"></i
+          ><i class="found" style="width: 61%"></i><i style="width: 70%"></i
+          ><i style="width: 50%"></i><i class="found" style="width: 67%"></i>
+        </div>
+        <div class="edges" aria-hidden="true"></div>
+        <p class="camtip">Highlighted lines are read: 9 items, 9 prices</p>
+        <div class="cambar">
+          <span class="pages"><i></i><b>1 page</b></span
+          ><button class="shutter" aria-label="Take photo of page 2"></button
+          ><button class="camdone">Review</button>
+        </div>
+      </div>
+      <div class="homebar" style="background: #fff" aria-hidden="true"></div>
+    </section>
+
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var biz = ['biz-orders', 'biz-orders-offline', 'biz-menu', 'biz-camera'];
+        function show(k) {
+          document.querySelectorAll('.scr').forEach(function (s) {
+            s.hidden = s.dataset.screen !== k;
+          });
+          // Business mode uses the platform palette; the business colour only on its logo.
+          document.documentElement.dataset.accent = biz.indexOf(k) > -1 ? '#2E5B3F' : '#9C3D1C';
+          Proto.paint();
+          document.querySelectorAll('.proto [data-go]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b.dataset.go === k);
+          });
+        }
+        var m = location.hash.match(/screen=([\w-]+)/);
+        show(m ? m[1] : 'home');
+        document.addEventListener('click', function (e) {
+          var t = e.target.closest('[data-scr],[data-go]');
+          if (t) {
+            e.preventDefault();
+            var k = t.dataset.scr || t.dataset.go;
+            history.replaceState(null, '', '#screen=' + k);
+            show(k);
+          }
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><button data-go="home">Home</button><button data-go="store">Store</button
+      ><button data-go="track">Track</button><button data-go="track-push">Push ask</button
+      ><button data-go="mode">Mode</button><button data-go="biz-orders">Live</button
+      ><button data-go="biz-orders-offline">Offline</button><button data-go="biz-menu">Menu</button
+      ><button data-go="biz-camera">Camera</button><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

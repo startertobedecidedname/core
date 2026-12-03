@@ -1,0 +1,247 @@
+<!doctype html>
+<html
+  lang="en"
+  dir="ltr"
+  data-theme-scope="customer"
+  data-business="tres-comales"
+  data-accent="#A8321E"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Your order · Taquería Tres Comales</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+  </head>
+  <body class="store no-bar" data-currency="MXN" data-locale="en">
+    <header class="appbar">
+      <div class="appbar__side">
+        <a class="iconbtn" href="store-taqueria.html" aria-label="Back to the menu"
+          ><svg class="icon flip-rtl"><use href="#i-arrow-left" /></svg
+        ></a>
+      </div>
+      <div class="appbar__title">
+        Your order
+        <div class="t-xs muted" style="font-weight: 400" lang="es">Taquería Tres Comales</div>
+      </div>
+      <div class="appbar__side appbar__side--end">
+        <a class="iconbtn" href="#" aria-label="Call the business"
+          ><svg class="icon"><use href="#i-phone" /></svg
+        ></a>
+      </div>
+    </header>
+
+    <div class="page page--split">
+      <main>
+        <section class="block" aria-labelledby="h-lines">
+          <h1 class="block__title" id="h-lines">
+            <span class="grow">3 items</span
+            ><span class="badge"
+              ><svg class="icon"><use href="#i-bag" /></svg>Pickup · ASAP</span
+            >
+          </h1>
+          <div class="cline">
+            <div
+              class="item__media ph ph--pastor"
+              style="width: 56px; height: 56px; border-radius: 10px"
+            ></div>
+            <div class="cline__main">
+              <span class="strong" lang="es">Tacos al pastor · orden de&nbsp;3</span>
+              <span class="cline__opts" lang="es">Maíz · Con todo · Verde</span>
+              <button class="cline__edit">Edit</button>
+            </div>
+            <div style="display: grid; justify-items: end; gap: 8px">
+              <span class="cline__amt js-line" data-i="0">MX$150.00</span>
+              <div class="stepper stepper--sm" data-stepper data-min="0" data-max="20">
+                <button type="button" data-step="-1" aria-label="One less tacos al pastor">
+                  <svg class="icon icon--sm"><use href="#i-minus" /></svg>
+                </button>
+                <output aria-label="Quantity">2</output>
+                <button type="button" data-step="1" aria-label="One more tacos al pastor">
+                  <svg class="icon icon--sm"><use href="#i-plus" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="cline">
+            <div
+              class="item__media ph ph--jamaica"
+              style="width: 56px; height: 56px; border-radius: 10px"
+            ></div>
+            <div class="cline__main">
+              <span class="strong" lang="es">Agua de jamaica · 500&nbsp;ml</span>
+              <button class="cline__edit">Edit</button>
+            </div>
+            <div style="display: grid; justify-items: end; gap: 8px">
+              <span class="cline__amt js-line" data-i="1">MX$35.00</span>
+              <div class="stepper stepper--sm" data-stepper data-min="0" data-max="20">
+                <button type="button" data-step="-1" aria-label="One less agua de jamaica">
+                  <svg class="icon icon--sm"><use href="#i-minus" /></svg>
+                </button>
+                <output aria-label="Quantity">1</output>
+                <button type="button" data-step="1" aria-label="One more agua de jamaica">
+                  <svg class="icon icon--sm"><use href="#i-plus" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="cline" style="opacity: 1">
+            <div
+              class="item__media ph ph--suadero"
+              style="
+                width: 56px;
+                height: 56px;
+                border-radius: 10px;
+                filter: grayscale(1);
+                opacity: 0.5;
+              "
+            ></div>
+            <div class="cline__main">
+              <span class="strong" lang="es">Campechanos · orden de&nbsp;3</span>
+              <span
+                class="cline__opts"
+                style="color: var(--danger); display: flex; gap: 6px; align-items: center"
+                ><svg class="icon icon--sm"><use href="#i-alert" /></svg>Sold out since you added
+                it. Not charged.</span
+              >
+              <div class="cluster" style="--gap: 16px">
+                <button class="cline__edit">Remove</button
+                ><button class="cline__edit">See similar</button>
+              </div>
+            </div>
+            <span class="cline__amt muted"><s>MX$82.00</s></span>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="h-up">
+          <h2 class="block__title" id="h-up">
+            <span class="grow">Goes well with</span
+            ><button class="iconbtn" aria-label="Hide suggestions">
+              <svg class="icon"><use href="#i-x" /></svg>
+            </button>
+          </h2>
+          <div class="rail flush" style="grid-auto-columns: 38%">
+            <button class="feat">
+              <div class="feat__img ph ph--horchata" style="aspect-ratio: 1"></div>
+              <span class="feat__name t-md" lang="es">Horchata</span
+              ><span class="feat__price">MX$38</span>
+            </button>
+            <button class="feat">
+              <div class="feat__img ph ph--flan" style="aspect-ratio: 1"></div>
+              <span class="feat__name t-md" lang="es">Flan napolitano</span
+              ><span class="feat__price">MX$45</span>
+            </button>
+            <button class="feat">
+              <div class="feat__img ph ph--gringa" style="aspect-ratio: 1"></div>
+              <span class="feat__name t-md" lang="es">Gringa de pastor</span
+              ><span class="feat__price">MX$95</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <aside aria-labelledby="h-sum">
+        <section class="block">
+          <h2 class="block__title" id="h-sum">Summary</h2>
+          <div class="ledger">
+            <div class="ledger__row">
+              <span class="ledger__label">Items</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-sub">MX$185.00</span>
+            </div>
+            <div class="ledger__row">
+              <span class="ledger__label"
+                >Service fee (8%)
+                <button
+                  class="iconbtn"
+                  style="width: 28px; height: 28px; margin: -6px 0"
+                  aria-label="About the service fee"
+                  data-open="fee"
+                >
+                  <svg class="icon icon--sm"><use href="#i-info" /></svg></button></span
+              ><span class="ledger__lead"></span><span class="ledger__amt js-fee">MX$12.76</span>
+            </div>
+            <div class="ledger__row ledger__row--total">
+              <span class="ledger__label">Total</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-tot">MX$197.76</span>
+            </div>
+            <p class="ledger__note">
+              Includes IVA (16%) <span class="js-tax num">MX$25.52</span>. Tip optional at checkout.
+            </p>
+          </div>
+        </section>
+        <div class="stickyfoot">
+          <a href="checkout.html" class="btn btn--accent btn--lg btn--block"
+            ><span>Go to checkout</span><span class="spacer"></span
+            ><span class="num js-tot">MX$197.76</span></a
+          >
+        </div>
+      </aside>
+    </div>
+
+    <dialog class="sheet" id="fee" aria-labelledby="fee-t">
+      <div class="sheet__grab"></div>
+      <button class="iconbtn sheet__close" data-close aria-label="Close">
+        <svg class="icon"><use href="#i-x" /></svg>
+      </button>
+      <div class="sheet__body">
+        <div class="sheet__head"><h2 id="fee-t" class="t-xl">About the service fee</h2></div>
+        <div class="pad stack" style="--gap: 12px; padding-bottom: 24px">
+          <p>
+            The service fee is 8% of your items before tax. It pays for this ordering page. The
+            business keeps 100% of its menu prices.
+          </p>
+          <p class="muted">
+            It is shown before you pay, and refunded in proportion if your order is refunded. Tips
+            are never part of it.
+          </p>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="toast" role="status">
+      <span class="toast__msg grow"></span><button class="btn" hidden>Undo</button>
+    </div>
+
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var unit = [7500, 3500],
+          q = [2, 1];
+        document.querySelectorAll('[data-stepper]').forEach(function (s, i) {
+          s.addEventListener('proto:change', function (e) {
+            q[i] = e.detail;
+            var gross = 0,
+              net = 0;
+            document.querySelectorAll('.js-line')[i].textContent = Proto.fmt(unit[i] * q[i]);
+            for (var k = 0; k < 2; k++) {
+              var g = unit[k] * q[k];
+              gross += g;
+              net += Math.round((g * 10000) / 11600);
+            }
+            var fee = Proto.fee(net, 800);
+            document.querySelectorAll('.js-sub').forEach(function (x) {
+              x.textContent = Proto.fmt(gross);
+            });
+            document.querySelectorAll('.js-fee').forEach(function (x) {
+              x.textContent = Proto.fmt(fee);
+            });
+            document.querySelectorAll('.js-tax').forEach(function (x) {
+              x.textContent = Proto.fmt(gross - net);
+            });
+            document.querySelectorAll('.js-tot').forEach(function (x) {
+              x.textContent = Proto.fmt(gross + fee);
+            });
+            if (e.detail === 0) Proto.toast('Removed from your order', 'Undo');
+          });
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

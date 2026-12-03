@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en-GB" dir="ltr" data-theme-scope="customer">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Order and book near Hackney, London · Dalo</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <style>
+      .mkbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: var(--surface);
+        border-bottom: 1px solid var(--hairline);
+      }
+      .mkbar__in {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 60px;
+        padding-inline: var(--gutter);
+        max-width: var(--content-max);
+        margin: 0 auto;
+      }
+      .mkbar .search {
+        flex: 1;
+        max-width: 560px;
+      }
+      .rating {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        color: var(--text);
+        font-weight: var(--w-semibold);
+      }
+      .rating .icon {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+        stroke: none;
+      }
+      .slotchips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 2px;
+        position: relative;
+        z-index: 2;
+      }
+      .slotchips .chip {
+        min-height: 32px;
+        font-variant-numeric: tabular-nums;
+      }
+      .why {
+        margin: 8px var(--gutter) 32px;
+        padding: 16px;
+        border-radius: var(--r-md);
+        background: var(--surface-2);
+        display: flex;
+        gap: 12px;
+        font-size: var(--t-sm);
+        color: var(--text-2);
+      }
+      .bizcta {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin: 8px var(--gutter) 40px;
+        padding: 20px;
+        border-radius: var(--r-lg);
+        background: var(--ink);
+        color: var(--ink-contrast);
+      }
+      .bizcta p {
+        color: color-mix(in srgb, var(--ink-contrast) 75%, transparent);
+        font-size: var(--t-sm);
+      }
+      @media (min-width: 1024px) {
+        .mk .why,
+        .mk .bizcta {
+          margin-inline: 0;
+        }
+        .mkbar__in {
+          padding-inline: var(--gutter-lg);
+        }
+      }
+    </style>
+  </head>
+  <body class="store no-bar" data-currency="GBP" data-locale="en-GB">
+    <header class="mkbar">
+      <div class="mkbar__in">
+        <a href="index.html" class="wordmark" aria-label="Dalo home"
+          ><span aria-hidden="true">dal</span><i class="wordmark__o" aria-hidden="true"></i
+        ></a>
+        <div class="search only-lg">
+          <svg class="icon"><use href="#i-search" /></svg
+          ><input
+            class="input"
+            type="search"
+            placeholder="Search food, services and shops"
+            aria-label="Search"
+          />
+        </div>
+        <span class="grow only-sm"></span>
+        <a href="signup.html" class="btn btn--ghost btn--sm only-lg">For businesses</a>
+        <button class="btn btn--outline btn--sm">Sign in</button>
+      </div>
+    </header>
+
+    <div class="mk">
+      <section class="mk-head">
+        <h1 class="mk-title">
+          <button class="mk-place" aria-label="Change area. Now: Hackney, London">
+            Hackney<svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+          </button>
+        </h1>
+        <p class="mk-sub">41 places open now within 2 miles · 14:12 Thursday</p>
+        <div class="search only-sm">
+          <svg class="icon"><use href="#i-search" /></svg
+          ><input
+            class="input"
+            type="search"
+            placeholder="Search food, services and shops"
+            aria-label="Search"
+          />
+        </div>
+      </section>
+
+      <nav class="mk-tabs" aria-label="Categories">
+        <a href="#" aria-current="page">Everything</a><a href="#">Food</a><a href="#">Coffee</a
+        ><a href="#">Bakery</a><a href="#">Hair</a><a href="#">Health</a><a href="#">Auto</a
+        ><a href="#">Tutors</a><a href="#">Shops</a>
+      </nav>
+
+      <div
+        class="chips"
+        style="padding-block: 16px 4px"
+        role="group"
+        aria-label="Filters"
+        data-pressed-group
+      >
+        <button class="chip" aria-pressed="true">Open now</button>
+        <button class="chip" aria-pressed="false">
+          <svg class="icon icon--sm"><use href="#i-truck" /></svg>Delivers to me
+        </button>
+        <button class="chip" aria-pressed="false">
+          <svg class="icon icon--sm"><use href="#i-bag" /></svg>Pickup
+        </button>
+        <button class="chip" aria-pressed="false">
+          <svg class="icon icon--sm"><use href="#i-calendar" /></svg>Book today
+        </button>
+        <button class="chip" aria-pressed="false">
+          <svg class="icon icon--sm"><use href="#i-leaf" /></svg>Vegan
+        </button>
+        <button class="chip" aria-pressed="false">
+          <svg class="icon icon--sm"><use href="#i-filter" /></svg>More
+        </button>
+      </div>
+
+      <div class="sechead">
+        <h2>Soonest</h2>
+        <span class="t-sm muted">Ready or free first, nearest first</span>
+      </div>
+      <ol class="soon" aria-label="Soonest near you">
+        <li>
+          <span class="soon__logo" style="--c: #2e5b3f">KK</span
+          ><a href="#" class="soon__name">Kettle &amp; Kiln<small>Café · 0.6 mi · pickup</small></a
+          ><span class="soon__when">Ready 14:20</span>
+        </li>
+        <li>
+          <span class="soon__logo" style="--c: #3b2f25">HO</span
+          ><a href="shop-product.html" class="soon__name"
+            >Hollow Oak Bakery<small>Bakery · 0.4 mi · pickup</small></a
+          ><span class="soon__when">Ready 14:25</span>
+        </li>
+        <li>
+          <span class="soon__logo" style="--c: #6e2b62">FT</span
+          ><a href="booking.html" class="soon__name"
+            >Fade Theory Barbers<small>Barber · 1.1 mi · skin fade 40 min</small></a
+          ><span class="soon__when">Free 15:30</span>
+        </li>
+        <li>
+          <span class="soon__logo" style="--c: #a8321e">MN</span
+          ><a href="#" class="soon__name"
+            >Mare Nostro Pizza<small>Pizza · 0.9 mi · delivery £2.99</small></a
+          ><span class="soon__when">At you 14:50</span>
+        </li>
+        <li>
+          <span class="soon__logo" style="--c: #1f4e6b">NT</span
+          ><a href="#" class="soon__name"
+            >Northway Tyres<small>Tyres · 1.8 mi · fitting 30 min</small></a
+          ><span class="soon__when">Free 16:00</span>
+        </li>
+      </ol>
+
+      <div class="sechead">
+        <h2>Open near you</h2>
+        <a href="#" class="link t-sm">See all</a>
+      </div>
+      <div class="mk-grid">
+        <article class="biz" data-accent="#3B2F25">
+          <div class="biz__img cover--bakery">
+            <div class="cover__img"></div>
+            <span class="biz__logo">HO</span>
+          </div>
+          <button class="iconbtn iconbtn--onmedia biz__fav" aria-label="Save Hollow Oak Bakery">
+            <svg class="icon"><use href="#i-heart" /></svg>
+          </button>
+          <div>
+            <a href="shop-product.html" class="biz__link biz__name">Hollow Oak Bakery</a>
+            <p class="biz__meta"><span>Bakery</span><span class="sep"></span><span>0.4 mi</span></p>
+            <p class="biz__meta">
+              <span>Pickup 10 min</span><span class="sep"></span><span>Delivery £3.50</span>
+            </p>
+          </div>
+        </article>
+        <article class="biz" data-accent="#2E5B3F">
+          <div class="biz__img cover--cafe">
+            <div class="cover__img"></div>
+            <span class="biz__logo">KK</span>
+          </div>
+          <button class="iconbtn iconbtn--onmedia biz__fav" aria-label="Save Kettle and Kiln">
+            <svg class="icon"><use href="#i-heart" /></svg>
+          </button>
+          <div>
+            <a href="#" class="biz__link biz__name">Kettle &amp; Kiln</a>
+            <p class="biz__meta"><span>Café</span><span class="sep"></span><span>0.6 mi</span></p>
+            <p class="biz__meta"><span>Pickup 5–10 min</span></p>
+          </div>
+        </article>
+        <article class="biz" data-accent="#A8321E">
+          <div class="biz__img cover--taqueria">
+            <div class="cover__img"></div>
+            <span class="biz__logo">MN</span>
+          </div>
+          <button class="iconbtn iconbtn--onmedia biz__fav" aria-label="Save Mare Nostro">
+            <svg class="icon"><use href="#i-heart" /></svg>
+          </button>
+          <div>
+            <a href="#" class="biz__link biz__name">Mare Nostro Pizza</a>
+            <p class="biz__meta">
+              <span class="badge badge--brand" style="height: 20px">New</span
+              ><span class="sep"></span><span>Pizza</span><span class="sep"></span
+              ><span>0.9 mi</span>
+            </p>
+            <p class="biz__meta">
+              <span>Delivery 30–40 min</span><span class="sep"></span><span>£2.99</span>
+            </p>
+          </div>
+        </article>
+        <article class="biz" data-accent="#6E2B62">
+          <div class="biz__img cover--salon">
+            <div class="cover__img"></div>
+            <span class="biz__logo">FT</span>
+          </div>
+          <button class="iconbtn iconbtn--onmedia biz__fav" aria-label="Save Fade Theory">
+            <svg class="icon"><use href="#i-heart" /></svg>
+          </button>
+          <div>
+            <a href="booking.html" class="biz__link biz__name">Fade Theory Barbers</a>
+            <p class="biz__meta"><span>Barber</span><span class="sep"></span><span>1.1 mi</span></p>
+            <div class="slotchips">
+              <button class="chip">Today 15:30</button><button class="chip">16:15</button
+              ><button class="chip">17:00</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="sechead">
+        <h2>New in Hackney</h2>
+        <span class="t-sm muted">Recently joined</span>
+      </div>
+      <div class="mk-rail">
+        <article class="biz" data-accent="#1F4E6B">
+          <div class="biz__img" style="background: linear-gradient(150deg, #2d5f7d, #183447)">
+            <span class="biz__logo">NT</span>
+          </div>
+          <div>
+            <a href="#" class="biz__link biz__name">Northway Tyres</a>
+            <p class="biz__meta">
+              <span class="badge badge--brand" style="height: 20px">New</span
+              ><span class="sep"></span><span>Tyres and repairs</span><span class="sep"></span
+              ><span>1.8 mi</span>
+            </p>
+          </div>
+        </article>
+        <article class="biz" data-accent="#7A4B12">
+          <div class="biz__img" style="background: linear-gradient(150deg, #b9813f, #6e4a20)">
+            <span class="biz__logo">SL</span>
+          </div>
+          <div>
+            <a href="#" class="biz__link biz__name">Saffron Lane Kitchen</a>
+            <p class="biz__meta">
+              <span class="badge badge--brand" style="height: 20px">New</span
+              ><span class="sep"></span><span>Indian</span><span class="sep"></span
+              ><span>1.2 mi</span>
+            </p>
+          </div>
+        </article>
+        <article class="biz" data-accent="#3F4F2A">
+          <div class="biz__img" style="background: linear-gradient(150deg, #6b7f4b, #3a4626)">
+            <span class="biz__logo">GM</span>
+          </div>
+          <div>
+            <a href="#" class="biz__link biz__name">Green Mile Tutors</a>
+            <p class="biz__meta">
+              <span class="badge badge--brand" style="height: 20px">New</span
+              ><span class="sep"></span><span>Maths and science</span><span class="sep"></span
+              ><span>Online</span>
+            </p>
+          </div>
+        </article>
+        <article class="biz" data-accent="#5B2B2B">
+          <div class="biz__img" style="background: linear-gradient(150deg, #9a4f4f, #4f2424)">
+            <span class="biz__logo">RC</span>
+          </div>
+          <div>
+            <a href="#" class="biz__link biz__name">Ridley Cuts</a>
+            <p class="biz__meta">
+              <span class="badge badge--brand" style="height: 20px">New</span
+              ><span class="sep"></span><span>Barber</span><span class="sep"></span
+              ><span>2.0 mi</span>
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <p class="why">
+        <svg class="icon"><use href="#i-info" /></svg
+        ><span
+          >Results are ranked by relevance, distance, service quality and whether a place is open.
+          Businesses can't pay to rank higher.
+          <a href="#" class="link link--quiet">How ranking works</a></span
+        >
+      </p>
+
+      <div class="bizcta">
+        <div class="grow">
+          <p class="strong" style="color: var(--ink-contrast); font-size: var(--t-base)">
+            Run a business?
+          </p>
+          <p>Take orders and bookings from your own link. Live in 10 minutes.</p>
+        </div>
+        <a
+          href="signup.html"
+          class="btn"
+          style="--btn-bg: var(--ink-contrast); --btn-fg: var(--ink)"
+          >Get started</a
+        >
+      </div>
+    </div>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

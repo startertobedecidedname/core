@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme-scope="customer">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wordmark and palette · Dalo prototype</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <style>
+      body {
+        background: var(--canvas);
+      }
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 24px 80px;
+        display: grid;
+        gap: 40px;
+      }
+      .lead {
+        color: var(--text-2);
+        max-width: 70ch;
+        margin-top: 8px;
+      }
+      h2 {
+        font-size: var(--t-xl);
+        font-weight: var(--w-bold);
+        letter-spacing: var(--track-tight);
+        margin-bottom: 12px;
+      }
+      .tiles {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      }
+      .tile {
+        border-radius: var(--r-lg);
+        border: 1px solid var(--hairline);
+        padding: 28px;
+        display: grid;
+        gap: 14px;
+        align-content: space-between;
+        min-height: 200px;
+        background: var(--surface);
+      }
+      .tile--ink {
+        background: #161614;
+        border-color: #161614;
+      }
+      .tile--ink .wordmark {
+        color: #f3f3ef;
+      }
+      .tile--ink .wordmark__o {
+        border-color: #f0784a;
+      }
+      .tile--ink {
+        --wm-o: #f0784a;
+      }
+      .tile--ember {
+        background: var(--brand);
+        border-color: var(--brand);
+      }
+      .tile--ember .wordmark {
+        color: #ffffff;
+      }
+      .tile--ember .wordmark__o {
+        border-color: #ffffff;
+      }
+      .tile--ember {
+        --wm-o: #ffffff;
+      }
+      .tile small {
+        font-size: var(--t-sm);
+        color: var(--text-2);
+      }
+      .tile--ink small,
+      .tile--ember small {
+        color: rgb(255 255 255 / 0.8);
+      }
+      .tile--paper {
+        background: #f7f6f3;
+        border-color: #e4e4e0;
+        color: #161614;
+        --wm-o: #c8431a;
+      }
+      .tile--paper .wordmark {
+        color: #161614;
+      }
+      .tile--paper small {
+        color: #5e5e58;
+      }
+      .tile--ember {
+        background: #c8431a !important;
+        border-color: #c8431a !important;
+        color: #ffffff;
+      }
+      .tile--ember small {
+        color: #ffffff;
+      }
+      .appicon {
+        --brand: #c8431a;
+      } /* the icon is fixed artwork in both modes */
+      .big .wordmark {
+        font-size: 96px;
+      }
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 28px;
+        flex-wrap: wrap;
+      }
+      .sw {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+      }
+      .swc {
+        border-radius: var(--r-md);
+        overflow: hidden;
+        border: 1px solid var(--hairline);
+        background: var(--surface);
+      }
+      .swc b {
+        display: block;
+        height: 84px;
+      }
+      .swc div {
+        padding: 10px 12px;
+        display: grid;
+        gap: 2px;
+        font-size: var(--t-sm);
+      }
+      .swc div span {
+        color: var(--text-2);
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      .rules {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      }
+      .rules li {
+        display: flex;
+        gap: 10px;
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-radius: var(--r-sm);
+      }
+      .rules .icon {
+        flex: none;
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="between" style="align-items: flex-start; gap: 24px">
+        <div>
+          <p class="caps">Working name · trademark clearance pending</p>
+          <h1 class="t-2xl" style="margin-top: 6px">Dalo: wordmark and platform palette</h1>
+          <p class="lead">
+            "Dalo" comes from "¡dale!", go for it. The wordmark is drawn, not typeset: circles and
+            straight monoline stems, lowercase, warm. Its one move is the <b>o</b>, drawn as an
+            ember ring: an open sign and a go light. At small sizes the ring alone is the mark.
+            Everything here is tokens (<code>--brand*</code>, <code>--font-brand</code>), so the
+            name and colour can still change in one file.
+          </p>
+        </div>
+        <span class="themectl" data-theme-control></span>
+      </header>
+
+      <section>
+        <div class="tiles">
+          <div class="tile tile--paper big">
+            <span class="wordmark" role="img" aria-label="Dalo"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><small>On paper. Default.</small>
+          </div>
+          <div class="tile tile--ink big">
+            <span class="wordmark" role="img" aria-label="Dalo"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><small>On ink. Dark mode and print.</small>
+          </div>
+          <div class="tile tile--ember big">
+            <span class="wordmark" role="img" aria-label="Dalo"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><small>Reversed on ember. Marketing only, never in product chrome.</small>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="t-xl" style="margin-top: 40px">Three directions</h2>
+        <p class="lead" style="margin: 4px 0 16px">
+          All three are drawn, not typeset: the same shapes on every phone, laptop and print run,
+          and no font licence. Circles and straight stems only, so the mark survives a 16 px favicon
+          and a shop window.
+        </p>
+        <div class="tiles">
+          <div class="tile big">
+            <span class="wordmark" role="img" aria-label="Dalo"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><small
+              ><b>A · Monoline (proposed).</b> Even 13-unit strokes, round ends, open ring. Friendly
+              and calm; reads at 14 px.</small
+            >
+          </div>
+          <div class="tile big">
+            <span class="wordmark" role="img" aria-label="Dalo" data-sw="16"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><small
+              ><b>B · Heavy.</b> 16-unit strokes, tighter counters. Louder on signage; the bowls
+              clog below 20 px.</small
+            >
+          </div>
+          <div class="tile big">
+            <span class="wordmark" role="img" aria-label="Dalo" data-dot
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><small
+              ><b>C · Ember dot.</b> The o is a solid disc. Warmer and more playful; reads as a
+              status light rather than an open sign.</small
+            >
+          </div>
+        </div>
+        <h2 style="margin-top: 40px">Sizes and the app icon</h2>
+        <div class="sizes">
+          <span class="wordmark" style="font-size: 48px" role="img" aria-label="Dalo"
+            ><span aria-hidden="true">dal</span><i class="wordmark__o" aria-hidden="true"></i
+          ></span>
+          <span class="wordmark" style="font-size: 28px" role="img" aria-label="Dalo"
+            ><span aria-hidden="true">dal</span><i class="wordmark__o" aria-hidden="true"></i
+          ></span>
+          <span class="wordmark" style="font-size: 17px" role="img" aria-label="Dalo"
+            ><span aria-hidden="true">dal</span><i class="wordmark__o" aria-hidden="true"></i
+          ></span>
+          <span class="appicon" style="--s: 120px" role="img" aria-label="App icon"></span>
+          <span class="appicon" style="--s: 64px" role="img" aria-label="App icon, 64 px"></span>
+          <span class="appicon" style="--s: 32px" role="img" aria-label="App icon, 32 px"></span>
+          <img src="assets/dalo-icon.svg" width="16" height="16" alt="Favicon, 16 px" />
+        </div>
+        <p class="t-sm muted" style="margin-top: 12px">
+          Minimum wordmark size 14 px; below that use the icon. Clear space around the wordmark: the
+          height of the o ring. The "Made with Dalo" line on storefronts uses the wordmark in
+          <code>--text-2</code> grey with the ring in ember; Pro plans can remove it.
+        </p>
+      </section>
+
+      <section>
+        <h2>Platform palette: "Ember on paper"</h2>
+        <p class="lead" style="margin: -4px 0 16px">
+          Warm paper neutrals and one ember accent: open for business, confident, premium. No
+          gradients, no purple or blue. Ember appears on platform surfaces only (wordmark, links,
+          selected chips, the marketplace); a business's own colour replaces it on its storefront,
+          and status colours never change.
+        </p>
+        <div class="sw" id="sw"></div>
+      </section>
+
+      <section>
+        <h2>Rules</h2>
+        <ul class="rules">
+          <li>
+            <svg class="icon" style="color: var(--success)"><use href="#i-check" /></svg>Lowercase
+            "dalo" in the wordmark; "Dalo" in running text.
+          </li>
+          <li>
+            <svg class="icon" style="color: var(--success)"><use href="#i-check" /></svg>One ember
+            element per view. Primary buttons in product stay ink.
+          </li>
+          <li>
+            <svg class="icon" style="color: var(--danger)"><use href="#i-x" /></svg>No gradients,
+            glows, outlines or shadows on the wordmark.
+          </li>
+          <li>
+            <svg class="icon" style="color: var(--danger)"><use href="#i-x" /></svg>Never recolour
+            the ring to a business colour, and never put the wordmark on a business's cover photo.
+          </li>
+        </ul>
+      </section>
+    </main>
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var css = getComputedStyle(document.documentElement);
+        var S = [
+          ['Ember', '--brand', 'brand-contrast'],
+          ['Ember text', '--brand-text'],
+          ['Ember wash', '--brand-bg'],
+          ['Ink', '--ink'],
+          ['Paper', '--canvas'],
+          ['Surface', '--surface'],
+          ['Sand', '--surface-2'],
+          ['Hairline', '--hairline'],
+        ];
+        function draw() {
+          css = getComputedStyle(document.documentElement);
+          document.getElementById('sw').innerHTML = S.map(function (s) {
+            var v = css.getPropertyValue(s[1]).trim();
+            var c = Accent.contrast(v, css.getPropertyValue('--surface').trim()).toFixed(2);
+            return (
+              '<div class="swc"><b style="background:var(' +
+              s[1] +
+              ')"></b><div><strong>' +
+              s[0] +
+              '</strong><span>' +
+              s[1] +
+              ' · ' +
+              v +
+              '</span><span>' +
+              c +
+              ':1 on surface</span></div></div>'
+            );
+          }).join('');
+        }
+        draw();
+        document.addEventListener('click', function (e) {
+          if (e.target.closest('[data-theme-control]')) setTimeout(draw, 0);
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

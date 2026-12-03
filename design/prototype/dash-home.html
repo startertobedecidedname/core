@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en-CA" dir="ltr" data-theme-scope="dash" data-accent="#2E5B3F">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Home · Larch &amp; Lane Coffee</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/admin.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <script src="assets/admin.js" defer></script>
+  </head>
+  <body class="admin" data-currency="CAD" data-locale="en-CA">
+    <a class="sr-only" href="#main">Skip to content</a>
+    <div class="app">
+      <nav class="nav" aria-label="Main">
+        <button class="biz" aria-label="Switch business. Current: Larch and Lane Coffee, open">
+          <span class="biz__logo" aria-hidden="true">L&amp;L</span>
+          <span class="biz__text"
+            ><span class="biz__name">Larch &amp; Lane Coffee</span
+            ><span class="biz__sub"
+              ><span class="dot" style="color: var(--success)"></span>Open until 18:00</span
+            ></span
+          ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+        </button>
+        <button class="cmdk" data-palette aria-label="Search and commands (Command K)">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search" /></svg
+          ><span>Search or jump to…</span><kbd>⌘K</kbd>
+        </button>
+        <div class="nav__group">
+          <a href="dash-home.html" aria-current="page" title="Home · G H"
+            ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg><span>Home</span></a
+          ><a href="dash-orders.html" title="Orders · G O"
+            ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg><span>Orders</span
+            ><b class="count" aria-label="2 new">2</b></a
+          ><a href="dash-menu.html" title="Menu · G M"
+            ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg><span>Menu</span></a
+          ><a href="kitchen.html" title="Kitchen · G K"
+            ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg
+            ><span>Kitchen</span></a
+          >
+        </div>
+        <p class="nav__label">Business</p>
+        <div class="nav__group">
+          <a href="store-taqueria.html" title="Storefront"
+            ><svg class="icon" aria-hidden="true"><use href="#i-store" /></svg
+            ><span>Storefront</span></a
+          ><a href="#" title="Payments"
+            ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg
+            ><span>Payments</span></a
+          ><a href="dash-billing.html" title="Billing · G B"
+            ><svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg
+            ><span>Billing</span></a
+          ><a href="#" title="Settings"
+            ><svg class="icon" aria-hidden="true"><use href="#i-sliders" /></svg
+            ><span>Settings</span></a
+          >
+        </div>
+        <div class="nav__foot">
+          <button
+            class="nav__btn"
+            onclick="document.getElementById('keys').showModal()"
+            title="Keyboard shortcuts · ?"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#i-help" /></svg
+            ><span>Help and shortcuts</span>
+          </button>
+          <div class="between">
+            <span class="wordmark" role="img" aria-label="Dalo" style="font-size: 17px"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><span class="themectl" data-theme-control data-compact></span>
+          </div>
+        </div>
+      </nav>
+      <div class="app__main">
+        <header class="top">
+          <div class="top__title"><span>Home</span></div>
+          <span class="grow"></span>
+          <button class="status" aria-label="Taking orders, quoting 8 minutes. Change">
+            <span class="dot dot--live"></span>Taking orders<small class="hide-sm">· 8 min</small
+            ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+          </button>
+          <button class="b b--ghost b--icon" aria-label="Notifications, 2 new">
+            <svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg>
+          </button>
+          <a class="b b--ghost hide-sm" href="store-taqueria.html"
+            ><svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg
+            ><span class="p2">View storefront</span></a
+          >
+        </header>
+        <main id="main">
+          <div class="page">
+            <div class="ph1">
+              <div>
+                <h1>Thursday 3 December</h1>
+                <p>Toronto · 11:40 · open until 18:00</p>
+              </div>
+              <button class="b" data-palette>
+                <svg class="icon" aria-hidden="true"><use href="#i-zap" /></svg>Quick actions<span
+                  class="kbd"
+                  >⌘K</span
+                >
+              </button>
+            </div>
+
+            <section class="sec" aria-labelledby="h-live">
+              <div class="card cq">
+                <div class="card__h">
+                  <h2 id="h-live">Live orders</h2>
+                  <span class="muted t-sm">7 open · 1 scheduled · live</span
+                  ><span class="grow"></span>
+                  <span class="muted t-sm p2"
+                    >Kitchen quoting <b style="color: var(--text)">8 min</b></span
+                  >
+                  <button class="b">
+                    <svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg>Busy +10</button
+                  ><button class="b">
+                    <svg class="icon" aria-hidden="true"><use href="#i-pause" /></svg>Pause new
+                    orders
+                  </button>
+                  <a class="b b--ghost p1" href="dash-orders.html"
+                    >All orders<svg class="icon flip-rtl" aria-hidden="true">
+                      <use href="#i-arrow-right" /></svg
+                  ></a>
+                </div>
+                <div class="lanes">
+                  <div class="lane">
+                    <div class="lane__h">
+                      <span class="dot dot--live" style="color: var(--warning)"></span>New <b>2</b
+                      ><span class="grow"></span><span>oldest 4 min</span>
+                    </div>
+                    <div class="tkt">
+                      <span class="tkt__t"><span class="num">#1043</span>Priya S.</span
+                      ><span class="tkt__m"
+                        >5 items · Pickup · <span class="num">CA$36.00</span></span
+                      ><span class="tkt__e"
+                        ><span class="due due--soon">2 min</span
+                        ><a class="b b--primary" href="dash-orders.html">Accept</a></span
+                      >
+                    </div>
+                    <div class="tkt">
+                      <span class="tkt__t"><span class="num">#1042</span>Marco D.</span
+                      ><span class="tkt__m">2 items · Pickup · Cash at pickup</span
+                      ><span class="tkt__e"
+                        ><span class="due due--soon">4 min</span
+                        ><a class="b b--primary" href="dash-orders.html">Accept</a></span
+                      >
+                    </div>
+                  </div>
+                  <div class="lane">
+                    <div class="lane__h">
+                      <span class="dot" style="color: var(--info)"></span>Preparing <b>3</b
+                      ><span class="grow"></span><span class="down">1 late</span>
+                    </div>
+                    <div class="tkt">
+                      <span class="tkt__t"><span class="num">#1039</span>Lena F.</span
+                      ><span class="tkt__m">2 items · Delivery</span
+                      ><span class="tkt__e"
+                        ><span class="due due--late"
+                          ><svg class="icon icon--sm" aria-hidden="true">
+                            <use href="#i-alert" />
+                          </svg>
+                          2 min late</span
+                        ></span
+                      >
+                    </div>
+                    <div class="tkt">
+                      <span class="tkt__t"><span class="num">#1040</span>Tom W.</span
+                      ><span class="tkt__m">5 items · Table 6</span
+                      ><span class="tkt__e"><span class="due due--soon">due 11:41</span></span>
+                    </div>
+                    <div class="tkt">
+                      <span class="tkt__t"><span class="num">#1041</span>Aisha K.</span
+                      ><span class="tkt__m">2 items · Pickup</span
+                      ><span class="tkt__e"><span class="due">due 11:44</span></span>
+                    </div>
+                  </div>
+                  <div class="lane">
+                    <div class="lane__h">
+                      <span class="dot" style="color: var(--success)"></span>Ready for pickup
+                      <b>2</b><span class="grow"></span><span>customers told</span>
+                    </div>
+                    <div class="tkt">
+                      <span class="tkt__t"><span class="num">#1036</span>Sofia R.</span
+                      ><span class="tkt__m">3 items · Pickup</span
+                      ><span class="tkt__e"
+                        ><span class="due due--soon">waiting 9 min</span
+                        ><button class="b b--icon" aria-label="Message Sofia R.">
+                          <svg class="icon" aria-hidden="true">
+                            <use href="#i-message" />
+                          </svg></button
+                      ></span>
+                    </div>
+                    <div class="tkt">
+                      <span class="tkt__t"><span class="num">#1038</span>Kwame O.</span
+                      ><span class="tkt__m">1 item · Pickup</span
+                      ><span class="tkt__e"
+                        ><span class="due">waiting 3 min</span
+                        ><button class="b b--icon" aria-label="Message Kwame O.">
+                          <svg class="icon" aria-hidden="true">
+                            <use href="#i-message" />
+                          </svg></button
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="sec" aria-labelledby="h-today">
+              <div class="sec__h">
+                <h2 id="h-today">Today so far</h2>
+                <p>compared with last Thursday at the same time</p>
+              </div>
+              <div class="cols cols--2-1">
+                <div class="card">
+                  <div class="kline">
+                    <div class="k">
+                      <span class="k__l">Sales</span><span class="k__v">CA$953.40</span
+                      ><span class="k__c"
+                        ><b class="up">+14.7%</b> vs CA$831.10 by 11:40 last Thu</span
+                      >
+                    </div>
+                    <div class="k">
+                      <span class="k__l">Orders</span><span class="k__v">64</span
+                      ><span class="k__c"><b class="up">+6</b> vs 58 by 11:40 last Thu</span>
+                    </div>
+                    <div class="k">
+                      <span class="k__l">Average order</span><span class="k__v">CA$14.90</span
+                      ><span class="k__c"><b class="up">+4.0%</b> vs CA$14.33 last Thu</span>
+                    </div>
+                    <div class="k">
+                      <span class="k__l">Ready on time</span><span class="k__v">94%</span
+                      ><span class="k__c">60 of 64 · target 90% · last Thu 88%</span>
+                    </div>
+                  </div>
+                  <div class="card__b" style="border-top: 1px solid var(--hairline)">
+                    <div
+                      class="between"
+                      style="align-items: flex-start; gap: 16px; margin-bottom: 8px"
+                    >
+                      <div>
+                        <p class="q">Are we ahead of a normal Thursday?</p>
+                        <p>Sales by hour. Yes: every hour so far beat last week.</p>
+                      </div>
+                      <div class="legend">
+                        <span><i style="background: var(--ink)"></i>Today</span
+                        ><span><i style="background: var(--surface-3)"></i>Last Thursday</span>
+                      </div>
+                    </div>
+                    <svg class="chart" viewBox="0 0 720 236" role="img" aria-labelledby="ch-t ch-d">
+                      <title id="ch-t">Sales by hour, today and last Thursday</title>
+                      <desc id="ch-d">
+                        Today is ahead of last Thursday in every hour so far: CA$953.40 by 11:40
+                        against CA$831.10.
+                      </desc>
+                      <line class="gl" x1="44" x2="712" y1="208.0" y2="208.0" />
+                      <text x="36" y="212.0" text-anchor="end">0</text>
+                      <line class="gl" x1="44" x2="712" y1="144.7" y2="144.7" />
+                      <text x="36" y="148.7" text-anchor="end">100</text>
+                      <line class="gl" x1="44" x2="712" y1="81.3" y2="81.3" />
+                      <text x="36" y="85.3" text-anchor="end">200</text>
+                      <line class="gl" x1="44" x2="712" y1="18.0" y2="18.0" />
+                      <text x="36" y="22.0" text-anchor="end">CA$300</text>
+                      <rect class="past" x="55.5" y="153.5" width="37.7" height="54.5" rx="3" />
+                      <rect class="today" x="64.0" y="142.0" width="20.6" height="66.0" rx="2" />
+                      <text x="74.4" y="228" text-anchor="middle">07:00</text>
+                      <rect class="past" x="116.3" y="73.7" width="37.7" height="134.3" rx="3" />
+                      <rect class="today" x="124.8" y="56.9" width="20.6" height="151.1" rx="2" />
+                      <text x="135.1" y="228" text-anchor="middle">08:00</text>
+                      <rect class="past" x="177.0" y="50.9" width="37.7" height="157.1" rx="3" />
+                      <rect class="today" x="185.5" y="26.8" width="20.6" height="181.2" rx="2" />
+                      <text x="195.8" y="228" text-anchor="middle">09:00</text>
+                      <rect class="past" x="237.7" y="96.5" width="37.7" height="111.5" rx="3" />
+                      <rect class="today" x="246.2" y="78.9" width="20.6" height="129.1" rx="2" />
+                      <text x="256.5" y="228" text-anchor="middle">10:00</text>
+                      <rect class="past" x="298.4" y="104.1" width="37.7" height="103.9" rx="3" />
+                      <rect class="today" x="306.9" y="131.6" width="20.6" height="76.4" rx="2" />
+                      <text x="317.3" y="228" text-anchor="middle">11:00</text>
+                      <rect class="past" x="359.2" y="82.6" width="37.7" height="125.4" rx="3" />
+                      <text x="378.0" y="228" text-anchor="middle">12:00</text>
+                      <rect class="past" x="419.9" y="118.1" width="37.7" height="89.9" rx="3" />
+                      <text x="438.7" y="228" text-anchor="middle">13:00</text>
+                      <rect class="past" x="480.6" y="147.2" width="37.7" height="60.8" rx="3" />
+                      <text x="499.5" y="228" text-anchor="middle">14:00</text>
+                      <rect class="past" x="541.4" y="152.3" width="37.7" height="55.7" rx="3" />
+                      <text x="560.2" y="228" text-anchor="middle">15:00</text>
+                      <rect class="past" x="602.1" y="161.1" width="37.7" height="46.9" rx="3" />
+                      <text x="620.9" y="228" text-anchor="middle">16:00</text>
+                      <rect class="past" x="662.8" y="175.1" width="37.7" height="32.9" rx="3" />
+                      <text x="681.6" y="228" text-anchor="middle">17:00</text>
+                      <line class="now" x1="327.4" x2="327.4" y1="12" y2="208.0" />
+                      <text x="333.4" y="22" class="ann">Now 11:40 · ahead by CA$122.30</text>
+                    </svg>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card__h">
+                    <h2>Needs you</h2>
+                    <span class="muted t-sm">3</span>
+                  </div>
+                  <div class="todo">
+                    <span class="todo__i" style="background: var(--danger-bg); color: var(--danger)"
+                      ><svg class="icon" aria-hidden="true"><use href="#i-box" /></svg
+                    ></span>
+                    <div class="todo__b">
+                      <span class="todo__t">Oat flat white is sold out</span
+                      ><span class="todo__m"
+                        >Since 10:12. Customers can't order it until you turn it back on.</span
+                      >
+                      <div class="todo__a">
+                        <button class="b">Back in stock</button
+                        ><button class="b b--ghost">Keep off today</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="todo">
+                    <span class="todo__i" style="background: var(--surface-2)"
+                      ><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg
+                    ></span>
+                    <div class="todo__b">
+                      <span class="todo__t">Scheduled: 12 items for 12:30</span
+                      ><span class="todo__m"
+                        >#1045 · Daniel L. · send to the kitchen at 12:10 (learned prep time).</span
+                      >
+                      <div class="todo__a"><a class="b" href="dash-orders.html">Open order</a></div>
+                    </div>
+                  </div>
+                  <div class="todo">
+                    <span
+                      class="todo__i"
+                      style="background: var(--warning-bg); color: var(--warning)"
+                      ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg
+                    ></span>
+                    <div class="todo__b">
+                      <span class="todo__t">Your card expires on 31 Dec</span
+                      ><span class="todo__m"
+                        >Update it before your bill on 14 Dec so ordering never pauses.</span
+                      >
+                      <div class="todo__a">
+                        <a class="b" href="dash-billing.html">Update card</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="sec" aria-labelledby="h-ins">
+              <div class="sec__h">
+                <h2 id="h-ins">Insights</h2>
+                <p>each answers one question</p>
+              </div>
+              <div class="cols cols--1-1">
+                <div class="card">
+                  <div class="card__h">
+                    <h3>What sold most today?</h3>
+                    <span class="grow"></span><span class="muted t-sm">vs last Thu, same time</span>
+                  </div>
+                  <table class="dt">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th class="r" aria-sort="descending">
+                          <button data-sort>
+                            Sold<svg class="icon icon--sm" aria-hidden="true">
+                              <use href="#i-chevron-down" />
+                            </svg>
+                          </button>
+                        </th>
+                        <th class="r"><button data-sort>Sales</button></th>
+                        <th class="r">Change</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="strong">Flat white</td>
+                        <td class="r">18</td>
+                        <td class="r">CA$99.00</td>
+                        <td class="r up">+3</td>
+                      </tr>
+                      <tr>
+                        <td class="strong">Iced maple latte</td>
+                        <td class="r">11</td>
+                        <td class="r">CA$71.50</td>
+                        <td class="r up">+5</td>
+                      </tr>
+                      <tr>
+                        <td class="strong">Almond croissant</td>
+                        <td class="r">9</td>
+                        <td class="r">CA$40.50</td>
+                        <td class="r down">−2</td>
+                      </tr>
+                      <tr>
+                        <td class="strong">Drip coffee</td>
+                        <td class="r">9</td>
+                        <td class="r">CA$27.00</td>
+                        <td class="r muted">0</td>
+                      </tr>
+                      <tr>
+                        <td class="strong">Breakfast sandwich</td>
+                        <td class="r">7</td>
+                        <td class="r">CA$66.50</td>
+                        <td class="r up">+1</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="card">
+                  <div class="card__h">
+                    <h3>Which items run over their quote?</h3>
+                    <span class="grow"></span><span class="muted t-sm">last 7 days</span>
+                  </div>
+                  <div style="padding-block: 8px">
+                    <div class="bul">
+                      <span class="strong">Iced maple latte</span
+                      ><span
+                        class="bul__track"
+                        role="img"
+                        aria-label="Iced maple latte: average 6 min 40 s, quote 5 min"
+                        ><i class="bul__bar bul__bar--over" style="width: 74.1%"></i
+                        ><i class="bul__mark" style="inset-inline-start: 55.6%"></i></span
+                      ><span class="bul__v down"
+                        >6 min 40 s<br /><span class="muted" style="font-weight: 500"
+                          >quote 5 min</span
+                        ></span
+                      >
+                    </div>
+                    <div class="bul">
+                      <span class="strong">Matcha latte</span
+                      ><span
+                        class="bul__track"
+                        role="img"
+                        aria-label="Matcha latte: average 5 min 20 s, quote 4 min"
+                        ><i class="bul__bar bul__bar--over" style="width: 59.3%"></i
+                        ><i class="bul__mark" style="inset-inline-start: 44.4%"></i></span
+                      ><span class="bul__v down"
+                        >5 min 20 s<br /><span class="muted" style="font-weight: 500"
+                          >quote 4 min</span
+                        ></span
+                      >
+                    </div>
+                    <div class="bul">
+                      <span class="strong">Breakfast sandwich</span
+                      ><span
+                        class="bul__track"
+                        role="img"
+                        aria-label="Breakfast sandwich: average 7 min 10 s, quote 8 min"
+                        ><i class="bul__bar" style="width: 79.6%"></i
+                        ><i class="bul__mark" style="inset-inline-start: 88.9%"></i></span
+                      ><span class="bul__v"
+                        >7 min 10 s<br /><span class="muted" style="font-weight: 500"
+                          >quote 8 min</span
+                        ></span
+                      >
+                    </div>
+                    <div class="bul">
+                      <span class="strong">Flat white</span
+                      ><span
+                        class="bul__track"
+                        role="img"
+                        aria-label="Flat white: average 2 min 50 s, quote 3 min"
+                        ><i class="bul__bar" style="width: 31.5%"></i
+                        ><i class="bul__mark" style="inset-inline-start: 33.3%"></i></span
+                      ><span class="bul__v"
+                        >2 min 50 s<br /><span class="muted" style="font-weight: 500"
+                          >quote 3 min</span
+                        ></span
+                      >
+                    </div>
+                  </div>
+                  <p
+                    class="t-sm muted"
+                    style="padding: 8px 16px 14px; border-top: 1px solid var(--hairline)"
+                  >
+                    Bar: average time from accept to ready. Line: the quote customers saw. Quotes
+                    learn from these times automatically.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+      <nav class="tabs2" aria-label="Main">
+        <a href="dash-home.html" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Home</a
+        ><a href="dash-orders.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Orders<b class="count"
+            >2</b
+          ></a
+        ><a href="dash-menu.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
+        ><a href="dash-billing.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
+        >
+      </nav>
+    </div>
+
+    <div class="toast" role="status">
+      <span class="toast__msg grow"></span><button class="btn" hidden></button>
+    </div>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en-GB" dir="ltr" data-theme-scope="customer" data-accent="#3B2F25">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sourdough home-baking kit · Hollow Oak Bakery</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <style>
+      .crumbs {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        color: var(--text-2);
+        font-size: var(--t-sm);
+        padding: 16px var(--gutter) 0;
+      }
+      .crumbs a:hover {
+        color: var(--text);
+      }
+      .pname {
+        font-size: var(--t-2xl);
+        line-height: var(--lh-2xl);
+        font-weight: var(--w-bold);
+        letter-spacing: var(--track-tighter);
+      }
+      .pprice {
+        font-size: var(--t-xl);
+        font-weight: var(--w-semibold);
+        font-variant-numeric: tabular-nums;
+      }
+      .ful .row {
+        padding-inline: 0;
+      }
+      .ful .row__end {
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+        font-weight: var(--w-semibold);
+      }
+      .inside li {
+        display: flex;
+        gap: 10px;
+        padding: 6px 0;
+      }
+      .inside .icon {
+        color: var(--success);
+        margin-top: 2px;
+      }
+      .basket {
+        position: relative;
+      }
+      .basket b {
+        position: absolute;
+        inset-block-start: 4px;
+        inset-inline-end: 2px;
+        min-width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: var(--accent);
+        color: var(--accent-contrast);
+        font-size: 11px;
+        display: grid;
+        place-items: center;
+        padding-inline: 4px;
+      }
+      .buyrow {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .buyrow .btn {
+        flex: 1;
+      }
+      @media (min-width: 1024px) {
+        .pname {
+          font-size: var(--t-3xl);
+          line-height: var(--lh-3xl);
+        }
+        .crumbs {
+          max-width: var(--content-max);
+          margin: 0 auto;
+          padding-inline: var(--gutter-lg);
+        }
+      }
+    </style>
+  </head>
+  <body class="store no-bar" data-currency="GBP" data-locale="en-GB">
+    <header class="appbar">
+      <div class="appbar__side">
+        <a class="iconbtn" href="#" aria-label="Back to the shop"
+          ><svg class="icon flip-rtl"><use href="#i-arrow-left" /></svg
+        ></a>
+      </div>
+      <div class="appbar__title">Hollow Oak Bakery</div>
+      <div class="appbar__side appbar__side--end">
+        <button class="iconbtn" aria-label="Search the shop">
+          <svg class="icon"><use href="#i-search" /></svg></button
+        ><a class="iconbtn basket" href="#" aria-label="Basket, 1 item"
+          ><svg class="icon"><use href="#i-bag" /></svg><b>1</b></a
+        >
+      </div>
+    </header>
+
+    <nav class="crumbs only-lg" aria-label="Breadcrumb">
+      <a href="#">Shop</a><svg class="icon icon--sm chev"><use href="#i-chevron-right" /></svg
+      ><a href="#">Kits and starters</a
+      ><svg class="icon icon--sm chev"><use href="#i-chevron-right" /></svg
+      ><span aria-current="page">Sourdough home-baking kit</span>
+    </nav>
+
+    <div class="product">
+      <div>
+        <div class="gallery" aria-label="Product photos" tabindex="0">
+          <div
+            class="ph ph--jar"
+            role="img"
+            aria-label="Photo 1 of 3: jar of starter and flour"
+          ></div>
+          <div class="ph ph--bread" role="img" aria-label="Photo 2 of 3: finished loaf"></div>
+          <div class="ph ph--tart" role="img" aria-label="Photo 3 of 3: banneton basket"></div>
+        </div>
+        <div class="dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
+      </div>
+
+      <div class="buybox">
+        <section class="block" style="padding-top: 16px">
+          <p class="caps" style="margin-bottom: 6px">Kits and starters</p>
+          <h1 class="pname">Sourdough home-baking kit</h1>
+          <div class="cluster" style="margin-top: 10px; --gap: 10px">
+            <span class="pprice js-price">£30.24</span><span class="t-sm muted">4 left</span>
+          </div>
+          <p class="t-sm muted" style="margin-top: 4px">Price includes the 8% service fee.</p>
+        </section>
+
+        <section class="block" aria-labelledby="h-var">
+          <h2 class="block__title" id="h-var">Kit</h2>
+          <div class="variants" role="radiogroup" aria-labelledby="h-var">
+            <div class="variant">
+              <input type="radio" name="v" id="v1" data-minor="1512" /><label for="v1"
+                >Starter only<small class="num">£15.12</small></label
+              >
+            </div>
+            <div class="variant">
+              <input type="radio" name="v" id="v2" data-minor="3024" checked /><label for="v2"
+                >Starter + banneton<small class="num">£30.24</small></label
+              >
+            </div>
+            <div class="variant">
+              <input type="radio" name="v" id="v3" disabled /><label for="v3"
+                >Full kit<small>Sold out</small></label
+              >
+            </div>
+          </div>
+          <div class="buyrow stickybuy" style="margin-top: 20px">
+            <div class="stepper" data-stepper data-min="1" data-max="4">
+              <button type="button" data-step="-1" aria-label="One fewer">
+                <svg class="icon"><use href="#i-minus" /></svg>
+              </button>
+              <output aria-label="Quantity">1</output>
+              <button type="button" data-step="1" aria-label="One more">
+                <svg class="icon"><use href="#i-plus" /></svg>
+              </button>
+            </div>
+            <button class="btn btn--accent btn--lg js-add">Add to basket</button>
+          </div>
+        </section>
+
+        <section class="block ful" aria-labelledby="h-ful">
+          <h2 class="block__title" id="h-ful">Getting it</h2>
+          <ul class="list">
+            <li class="row">
+              <svg class="icon"><use href="#i-store" /></svg
+              ><span class="row__main"
+                ><span class="row__title">Collect from the bakery</span
+                ><span class="row__meta">Ready tomorrow from 08:00 · Hackney</span></span
+              ><span class="row__end">Free</span>
+            </li>
+            <li class="row">
+              <svg class="icon"><use href="#i-truck" /></svg
+              ><span class="row__main"
+                ><span class="row__title">Local delivery by the bakery</span
+                ><span class="row__meta">Within 3 miles · Tue and Fri</span></span
+              ><span class="row__end">£3.50</span>
+            </li>
+            <li class="row">
+              <svg class="icon"><use href="#i-box" /></svg
+              ><span class="row__main"
+                ><span class="row__title">UK post</span
+                ><span class="row__meta">Ships in 2–3 working days (bakery's estimate)</span></span
+              ><span class="row__end">£4.95</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="block" aria-labelledby="h-in">
+          <h2 class="block__title" id="h-in">What's inside</h2>
+          <p class="muted" style="margin-bottom: 8px">
+            Our 9-year-old rye starter, dried and ready to wake up, with everything you need for
+            your first loaf.
+          </p>
+          <ul class="inside">
+            <li>
+              <svg class="icon icon--sm"><use href="#i-check" /></svg>Dried rye starter, 20 g
+            </li>
+            <li>
+              <svg class="icon icon--sm"><use href="#i-check" /></svg>Stoneground flour, 1 kg
+            </li>
+            <li>
+              <svg class="icon icon--sm"><use href="#i-check" /></svg>Cane banneton, 22 cm
+            </li>
+            <li>
+              <svg class="icon icon--sm"><use href="#i-check" /></svg>Printed method card
+            </li>
+          </ul>
+          <p class="allergen" style="margin-inline: 0">
+            <svg class="icon"><use href="#i-wheat" /></svg
+            ><span
+              >Contains gluten (wheat, rye). Labels set by the bakery: ask them if you have an
+              allergy.</span
+            >
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <div class="toast" role="status">
+      <span class="toast__msg grow"></span><button class="btn" hidden></button>
+    </div>
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var price = document.querySelector('.js-price');
+        document.querySelectorAll('input[name=v]').forEach(function (r) {
+          r.addEventListener('change', function () {
+            price.textContent = Proto.fmt(+r.dataset.minor);
+          });
+        });
+        document.querySelector('.js-add').addEventListener('click', function () {
+          Proto.toast('Added to your basket', 'View basket');
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

@@ -2,7 +2,12 @@
 // every key in `en` is used, and no other locale has a key that `en` lacks. Code is read through
 // the TypeScript AST and catalogues through the TypeScript JSON parser, never by regex
 // (ENGINEERING-LESSONS #19).
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+//
+// The census fails closed: a translator is followed only while it stays a local `const` that is
+// called directly (`t('key')`, `t.rich('key')`, ...). Any other use of a translator value (an alias,
+// an argument, a property, an export, a non-const binding, an aliased factory import) is a finding,
+// because the keys used through it could not be checked.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { sortFindings, type Finding } from './finding.js';
@@ -20,14 +25,22 @@ export interface CatalogueFile {
   text: string;
 }
 
+type ExceptionRule = 'i18n/dynamic-key' | 'i18n/dynamic-namespace' | 'i18n/unresolved-translator';
+const EXCEPTION_RULES: readonly string[] = [
+  'i18n/dynamic-key',
+  'i18n/dynamic-namespace',
+  'i18n/unresolved-translator',
+];
+
 /**
- * A reviewed exception for a translator call whose key or namespace is not a literal. `match` is
- * the trimmed text of the line with the call; `keys` are the full keys the call can produce, which
- * then count as used and must exist in `en`.
+ * A reviewed exception. `match` is the trimmed text of the line the finding is on. For a dynamic
+ * key or namespace, `keys` are the full keys the call can produce: they must be non-empty, they
+ * count as used and they must exist in `en`. For an unresolved translator (such as the factory
+ * wrapper itself), `keys` is empty.
  */
 export interface I18nAllowEntry {
   file: string;
-  rule: 'i18n/dynamic-key' | 'i18n/dynamic-namespace';
+  rule: ExceptionRule;
   match: string;
   keys: string[];
   reason: string;
@@ -44,6 +57,8 @@ const FACTORIES = new Map<string, NamespaceSource>([
 ]);
 // Translator methods that take a message key as their first argument.
 const KEY_METHODS = new Set(['rich', 'markup', 'has', 'raw']);
+// Keys that would reach an object's prototype when a catalogue is merged or indexed.
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** What a name in scope refers to: a translator for a namespace, an unknown one, or not one. */
 type Binding =
@@ -57,11 +72,12 @@ interface KeyUse {
   method: 'call' | 'has' | 'raw' | 'rich' | 'markup';
 }
 
-interface DynamicUse {
+interface Exception {
   file: string;
   line: number;
-  rule: I18nAllowEntry['rule'];
+  rule: ExceptionRule;
   match: string;
+  message: string;
 }
 
 function scriptKind(file: string): ts.ScriptKind {
@@ -71,29 +87,27 @@ function scriptKind(file: string): ts.ScriptKind {
   return ts.ScriptKind.TS;
 }
 
-function literalText(node: ts.Node | undefined): string | undefined {
-  if (node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))) {
-    return node.text;
-  }
-  return undefined;
-}
-
-// `await x`, `(x)`, `x as T`, `x satisfies T` and `x!` all evaluate to x.
+// `await x`, `(x)`, `x as T`, `x satisfies T`, `<T>x` and `x!` all evaluate to x.
 function unwrap(node: ts.Expression): ts.Expression {
   let current = node;
-  for (;;) {
-    if (
-      ts.isAwaitExpression(current) ||
-      ts.isParenthesizedExpression(current) ||
-      ts.isAsExpression(current) ||
-      ts.isSatisfiesExpression(current) ||
-      ts.isNonNullExpression(current)
-    ) {
-      current = current.expression;
-    } else {
-      return current;
-    }
+  while (
+    ts.isAwaitExpression(current) ||
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isTypeAssertionExpression(current) ||
+    ts.isNonNullExpression(current)
+  ) {
+    current = current.expression;
   }
+  return current;
+}
+
+function literalText(node: ts.Expression | undefined): string | undefined {
+  if (!node) return undefined;
+  const inner = unwrap(node);
+  if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) return inner.text;
+  return undefined;
 }
 
 function calleeName(call: ts.CallExpression): string | undefined {
@@ -103,36 +117,10 @@ function calleeName(call: ts.CallExpression): string | undefined {
   return undefined;
 }
 
-function bindingFor(initializer: ts.Expression | undefined): Binding {
-  if (!initializer) return { kind: 'other' };
-  const expr = unwrap(initializer);
-  if (!ts.isCallExpression(expr)) return { kind: 'other' };
-  const name = calleeName(expr);
-  const source = name === undefined ? undefined : FACTORIES.get(name);
-  if (!source) return { kind: 'other' };
-
-  let nsNode: ts.Expression | undefined;
-  let hasNamespace = true;
-  let opaque = false;
-  const arg = source.kind === 'arg' ? expr.arguments[source.index] : expr.arguments[0];
-  if (source.kind === 'arg' && arg && ts.isObjectLiteralExpression(arg)) {
-    // getTranslations({ locale, namespace }) takes its namespace as an option.
-    ({ nsNode, hasNamespace, opaque } = namespaceOption(arg));
-  } else if (source.kind === 'arg') {
-    nsNode = arg;
-    hasNamespace = arg !== undefined;
-  } else if (arg && ts.isObjectLiteralExpression(arg)) {
-    ({ nsNode, hasNamespace, opaque } = namespaceOption(arg));
-  } else {
-    opaque = true;
-  }
-
-  if (opaque) return { kind: 'unknown-namespace' };
-  if (!hasNamespace) return { kind: 'translator', namespace: '' };
-  const namespace = literalText(nsNode);
-  return namespace === undefined
-    ? { kind: 'unknown-namespace' }
-    : { kind: 'translator', namespace };
+function isFactoryCall(node: ts.Node): node is ts.CallExpression {
+  if (!ts.isCallExpression(node)) return false;
+  const name = calleeName(node);
+  return name !== undefined && FACTORIES.has(name);
 }
 
 function namespaceOption(options: ts.ObjectLiteralExpression) {
@@ -150,8 +138,63 @@ function namespaceOption(options: ts.ObjectLiteralExpression) {
     if (ts.isPropertyAssignment(prop)) nsNode = prop.initializer;
     else opaque = true; // shorthand `{ namespace }`: a variable, not a literal
   }
-  // A spread may carry a namespace we cannot see, unless one is given explicitly after it.
+  // A spread may carry a namespace we cannot see, unless one is given explicitly.
   return { nsNode, hasNamespace, opaque: opaque && !hasNamespace };
+}
+
+function translatorBinding(call: ts.CallExpression): Binding {
+  const name = calleeName(call);
+  const source = name === undefined ? undefined : FACTORIES.get(name);
+  if (!source) return { kind: 'other' };
+  let nsNode: ts.Expression | undefined;
+  let hasNamespace: boolean;
+  let opaque = false;
+  const arg = source.kind === 'arg' ? call.arguments[source.index] : call.arguments[0];
+  if (arg && ts.isObjectLiteralExpression(unwrap(arg))) {
+    // createTranslator({ namespace }) and getTranslations({ locale, namespace }).
+    ({ nsNode, hasNamespace, opaque } = namespaceOption(unwrap(arg) as ts.ObjectLiteralExpression));
+  } else if (source.kind === 'arg') {
+    nsNode = arg;
+    hasNamespace = arg !== undefined;
+  } else {
+    opaque = arg !== undefined;
+    hasNamespace = false;
+  }
+  if (opaque) return { kind: 'unknown-namespace' };
+  if (!hasNamespace) return { kind: 'translator', namespace: '' };
+  const namespace = literalText(nsNode);
+  return namespace === undefined
+    ? { kind: 'unknown-namespace' }
+    : { kind: 'translator', namespace };
+}
+
+/**
+ * A factory call is followed only when its value goes straight into a local, unexported
+ * `const name = …` declaration (through `await`, parentheses and type assertions).
+ */
+function boundDeclaration(call: ts.CallExpression): ts.VariableDeclaration | undefined {
+  let node: ts.Node = call;
+  while (
+    ts.isAwaitExpression(node.parent) ||
+    ts.isParenthesizedExpression(node.parent) ||
+    ts.isAsExpression(node.parent) ||
+    ts.isSatisfiesExpression(node.parent) ||
+    ts.isTypeAssertionExpression(node.parent) ||
+    ts.isNonNullExpression(node.parent)
+  ) {
+    node = node.parent;
+  }
+  const decl = node.parent;
+  if (!ts.isVariableDeclaration(decl) || decl.initializer !== node) return undefined;
+  if (!ts.isIdentifier(decl.name)) return undefined;
+  const list = decl.parent;
+  if (!ts.isVariableDeclarationList(list) || (list.flags & ts.NodeFlags.Const) === 0) {
+    return undefined;
+  }
+  const statement = list.parent;
+  if (!ts.isVariableStatement(statement)) return undefined;
+  const exported = statement.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+  return exported ? undefined : decl;
 }
 
 /** Names declared directly in a scope, mapped to what they are. */
@@ -166,8 +209,25 @@ function declarationsOf(node: ts.Node): Map<string, Binding> {
       }
     }
   };
+  const declareList = (list: ts.VariableDeclarationList) => {
+    for (const decl of list.declarations) {
+      const init = decl.initializer ? unwrap(decl.initializer) : undefined;
+      const bound = init && isFactoryCall(init) && boundDeclaration(init) === decl;
+      declareName(decl.name, bound ? translatorBinding(init) : { kind: 'other' });
+    }
+  };
   if (ts.isFunctionLike(node)) {
     for (const param of node.parameters) declareName(param.name, { kind: 'other' });
+  }
+  if (ts.isCatchClause(node) && node.variableDeclaration) {
+    declareName(node.variableDeclaration.name, { kind: 'other' });
+  }
+  if (
+    (ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node)) &&
+    node.initializer &&
+    ts.isVariableDeclarationList(node.initializer)
+  ) {
+    declareList(node.initializer);
   }
   const statements =
     ts.isSourceFile(node) || ts.isBlock(node) || ts.isModuleBlock(node)
@@ -175,12 +235,7 @@ function declarationsOf(node: ts.Node): Map<string, Binding> {
       : undefined;
   for (const statement of statements ?? []) {
     if (ts.isVariableStatement(statement)) {
-      for (const decl of statement.declarationList.declarations) {
-        declareName(
-          decl.name,
-          ts.isIdentifier(decl.name) ? bindingFor(decl.initializer) : { kind: 'other' },
-        );
-      }
+      declareList(statement.declarationList);
     } else if (
       (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) &&
       statement.name
@@ -191,7 +246,34 @@ function declarationsOf(node: ts.Node): Map<string, Binding> {
   return scope;
 }
 
-function scanFile(file: SourceFile, uses: KeyUse[], dynamic: DynamicUse[]) {
+/** True when an identifier is a name being declared or a property name, not a read of a value. */
+function isNotAReference(id: ts.Identifier): boolean {
+  const p = id.parent;
+  if (ts.isShorthandPropertyAssignment(p)) return false; // `{ t }` reads t
+  if (ts.isExportSpecifier(p)) {
+    // `export { t }` and `export { t as u }` read the local t; a re-export `from` does not.
+    const local = p.propertyName ?? p.name;
+    return p.parent.parent.moduleSpecifier !== undefined || local !== id;
+  }
+  return (
+    (ts.isPropertyAccessExpression(p) && p.name === id) ||
+    (ts.isQualifiedName(p) && p.right === id) ||
+    (ts.isPropertyAssignment(p) && p.name === id) ||
+    (ts.isJsxAttribute(p) && p.name === id) ||
+    (ts.isBindingElement(p) && p.propertyName === id) ||
+    ts.isImportSpecifier(p) ||
+    ts.isImportClause(p) ||
+    ts.isNamespaceImport(p) ||
+    ts.isTypeQueryNode(p) ||
+    ts.isTypeReferenceNode(p) ||
+    ts.isLabeledStatement(p) ||
+    ts.isBreakOrContinueStatement(p) ||
+    // The name of a declaration (variable, parameter, function, class, member, binding element).
+    (p as { name?: unknown }).name === id
+  );
+}
+
+function scanFile(file: SourceFile, uses: KeyUse[], exceptions: Exception[]) {
   const sf = ts.createSourceFile(
     file.path,
     file.text,
@@ -201,6 +283,16 @@ function scanFile(file: SourceFile, uses: KeyUse[], dynamic: DynamicUse[]) {
   );
   const lines = file.text.split(/\r?\n/);
   const lineOf = (node: ts.Node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+  const report = (node: ts.Node, rule: ExceptionRule, message: string) => {
+    const line = lineOf(node);
+    exceptions.push({
+      file: file.path,
+      line,
+      rule,
+      match: (lines[line - 1] ?? '').trim(),
+      message,
+    });
+  };
 
   const resolve = (scopes: Map<string, Binding>[], name: string): Binding | undefined => {
     for (let i = scopes.length - 1; i >= 0; i--) {
@@ -210,35 +302,72 @@ function scanFile(file: SourceFile, uses: KeyUse[], dynamic: DynamicUse[]) {
     return undefined;
   };
 
-  const onCall = (call: ts.CallExpression, scopes: Map<string, Binding>[]) => {
-    let target: ts.Identifier | undefined;
-    let method: KeyUse['method'] = 'call';
-    if (ts.isIdentifier(call.expression)) {
-      target = call.expression;
-    } else if (
-      ts.isPropertyAccessExpression(call.expression) &&
-      ts.isIdentifier(call.expression.expression) &&
-      KEY_METHODS.has(call.expression.name.text)
+  // A direct, checkable call through a translator: t('key') or t.rich('key') and friends.
+  const directCall = (
+    id: ts.Identifier,
+  ): { call: ts.CallExpression; method: KeyUse['method'] } | undefined => {
+    const p = id.parent;
+    if (ts.isCallExpression(p) && p.expression === id) return { call: p, method: 'call' };
+    if (
+      ts.isPropertyAccessExpression(p) &&
+      p.expression === id &&
+      KEY_METHODS.has(p.name.text) &&
+      ts.isCallExpression(p.parent) &&
+      p.parent.expression === p
     ) {
-      target = call.expression.expression;
-      method = call.expression.name.text as KeyUse['method'];
+      return { call: p.parent, method: p.name.text as KeyUse['method'] };
     }
-    if (!target) return;
-    const binding = resolve(scopes, target.text);
-    if (!binding || binding.kind === 'other') return;
-    const line = lineOf(call);
-    const match = (lines[line - 1] ?? '').trim();
-    if (binding.kind === 'unknown-namespace') {
-      dynamic.push({ file: file.path, line, rule: 'i18n/dynamic-namespace', match });
+    return undefined;
+  };
+
+  const onIdentifier = (id: ts.Identifier, scopes: Map<string, Binding>[]) => {
+    if (isNotAReference(id)) return;
+    const binding = resolve(scopes, id.text);
+    if (binding && binding.kind !== 'other') {
+      const direct = directCall(id);
+      if (!direct) {
+        report(
+          id,
+          'i18n/unresolved-translator',
+          `translator "${id.text}" is used other than by a direct t('key') call (alias, argument, property, export…), so the keys used through it cannot be checked`,
+        );
+        return;
+      }
+      if (binding.kind === 'unknown-namespace') {
+        report(
+          direct.call,
+          'i18n/dynamic-namespace',
+          'the translator namespace is not a string literal, so the census cannot check its keys; use a literal namespace or allow-list the call with the keys it can produce',
+        );
+        return;
+      }
+      const key = literalText(direct.call.arguments[0]);
+      if (key === undefined) {
+        report(
+          direct.call,
+          'i18n/dynamic-key',
+          'the message key is not a string literal, so the census cannot check it; use a literal key or allow-list the call with the keys it can produce',
+        );
+        return;
+      }
+      const full = binding.namespace === '' ? key : `${binding.namespace}.${key}`;
+      uses.push({ key: full, file: file.path, line: lineOf(direct.call), method: direct.method });
       return;
     }
-    const key = literalText(call.arguments[0]);
-    if (key === undefined) {
-      dynamic.push({ file: file.path, line, rule: 'i18n/dynamic-key', match });
-      return;
+    // A factory itself passed around as a value can create translators the census cannot see.
+    if (!binding && FACTORIES.has(id.text)) {
+      const p = id.parent;
+      const isCallee =
+        (ts.isCallExpression(p) && p.expression === id) ||
+        (ts.isPropertyAccessExpression(p) && p.name === id);
+      if (!isCallee) {
+        report(
+          id,
+          'i18n/unresolved-translator',
+          `translator factory "${id.text}" is used as a value`,
+        );
+      }
     }
-    const full = binding.namespace === '' ? key : `${binding.namespace}.${key}`;
-    uses.push({ key: full, file: file.path, line, method });
   };
 
   const visit = (node: ts.Node, scopes: Map<string, Binding>[]) => {
@@ -246,9 +375,27 @@ function scanFile(file: SourceFile, uses: KeyUse[], dynamic: DynamicUse[]) {
       ts.isSourceFile(node) ||
       ts.isBlock(node) ||
       ts.isModuleBlock(node) ||
-      ts.isFunctionLike(node);
+      ts.isFunctionLike(node) ||
+      ts.isCatchClause(node) ||
+      ts.isForStatement(node) ||
+      ts.isForInStatement(node) ||
+      ts.isForOfStatement(node);
     const inner = opensScope ? [...scopes, declarationsOf(node)] : scopes;
-    if (ts.isCallExpression(node)) onCall(node, inner);
+
+    if (isFactoryCall(node) && !boundDeclaration(node)) {
+      report(
+        node,
+        'i18n/unresolved-translator',
+        'a translator must be bound to a local, unexported const and called directly, so its keys can be checked',
+      );
+    }
+    if (ts.isImportSpecifier(node) || ts.isExportSpecifier(node)) {
+      const imported = (node.propertyName ?? node.name).text;
+      if (FACTORIES.has(imported) && node.name.text !== imported) {
+        report(node, 'i18n/unresolved-translator', `translator factory "${imported}" is renamed`);
+      }
+    }
+    if (ts.isIdentifier(node)) onIdentifier(node, inner);
     ts.forEachChild(node, (child) => {
       visit(child, inner);
     });
@@ -268,8 +415,8 @@ function emptyKeys(): CatalogueKeys {
 }
 
 function readCatalogue(file: CatalogueFile, findings: Finding[]): CatalogueKeys {
-  const leaves = new Map<string, number>();
-  const groups = new Set<string>([file.namespace]);
+  const keys = emptyKeys();
+  keys.groups.add(file.namespace);
   const invalid = (line: number, message: string) => {
     findings.push({ file: file.path, line, rule: 'i18n/invalid-catalogue', message });
   };
@@ -278,7 +425,7 @@ function readCatalogue(file: CatalogueFile, findings: Finding[]): CatalogueKeys 
   const root = json.statements[0]?.expression;
   if ((diagnostics && diagnostics.length > 0) || !root || !ts.isObjectLiteralExpression(root)) {
     invalid(1, 'the catalogue is not a JSON object');
-    return { leaves, groups };
+    return keys;
   }
   const lineOf = (node: ts.Node) =>
     json.getLineAndCharacterOfPosition(node.getStart(json)).line + 1;
@@ -291,17 +438,17 @@ function readCatalogue(file: CatalogueFile, findings: Finding[]): CatalogueKeys 
         continue;
       }
       const name = prop.name.text;
-      if (name === '' || name.includes('.')) {
-        invalid(line, `key "${name}" is empty or contains a dot`);
+      if (name === '' || name.includes('.') || UNSAFE_KEYS.has(name)) {
+        invalid(line, `key "${name}" is empty, contains a dot or is reserved`);
         continue;
       }
       if (seen.has(name)) invalid(line, `duplicate key "${name}"`);
       seen.add(name);
       const key = `${prefix}.${name}`;
       if (ts.isStringLiteral(prop.initializer)) {
-        leaves.set(key, line);
+        keys.leaves.set(key, line);
       } else if (ts.isObjectLiteralExpression(prop.initializer)) {
-        groups.add(key);
+        keys.groups.add(key);
         walk(prop.initializer, key);
       } else {
         invalid(line, `"${key}" must be a message string or a nested object`);
@@ -309,7 +456,7 @@ function readCatalogue(file: CatalogueFile, findings: Finding[]): CatalogueKeys 
     }
   };
   walk(root, file.namespace);
-  return { leaves, groups };
+  return keys;
 }
 
 export interface I18nCensusInput {
@@ -321,8 +468,8 @@ export interface I18nCensusInput {
 export function checkI18nKeys(input: I18nCensusInput): Finding[] {
   const findings: Finding[] = [];
   const uses: KeyUse[] = [];
-  const dynamic: DynamicUse[] = [];
-  for (const file of input.sources) scanFile(file, uses, dynamic);
+  const exceptions: Exception[] = [];
+  for (const file of input.sources) scanFile(file, uses, exceptions);
 
   const byLocale = new Map<string, CatalogueKeys>();
   for (const cat of input.catalogues) {
@@ -336,35 +483,39 @@ export function checkI18nKeys(input: I18nCensusInput): Finding[] {
   const fileOf = (locale: string, key: string) =>
     `${CATALOGUE_DIR}/${locale}/${key.split('.')[0] ?? ''}.json`;
 
-  // Dynamic calls: each needs an allow-list entry; each entry must match a call (no stale ones).
+  // Every exception needs an allow-list entry; every entry must match one (no stale entries).
   const usedEntries = new Set<I18nAllowEntry>();
-  for (const d of dynamic) {
+  for (const x of exceptions) {
     const entry = input.allowlist.find(
-      (e) => e.file === d.file && e.rule === d.rule && e.match === d.match,
+      (e) => e.file === x.file && e.rule === x.rule && e.match === x.match,
     );
     if (entry) {
       usedEntries.add(entry);
       continue;
     }
-    findings.push({
-      file: d.file,
-      line: d.line,
-      rule: d.rule,
-      message:
-        d.rule === 'i18n/dynamic-key'
-          ? 'the message key is not a string literal, so the census cannot check it; use a literal key or allow-list the call with the keys it can produce'
-          : 'the translator namespace is not a string literal, so the census cannot check its keys; use a literal namespace or allow-list the call',
-    });
+    findings.push({ file: x.file, line: x.line, rule: x.rule, message: x.message });
   }
   const used = new Set(uses.map((u) => u.key));
   input.allowlist.forEach((entry, index) => {
     const line = index + 1;
+    const where = `${entry.file} (${entry.rule}: ${entry.match})`;
     if (!usedEntries.has(entry)) {
       findings.push({
         file: I18N_ALLOWLIST_PATH,
         line,
         rule: 'i18n/stale-allowlist',
-        message: `entry for ${entry.file} (${entry.rule}: ${entry.match}) matches no call`,
+        message: `entry for ${where} matches nothing`,
+      });
+    }
+    const needsKeys = entry.rule !== 'i18n/unresolved-translator';
+    if (needsKeys !== entry.keys.length > 0 || entry.reason.trim() === '') {
+      findings.push({
+        file: I18N_ALLOWLIST_PATH,
+        line,
+        rule: 'i18n/invalid-allowlist',
+        message: needsKeys
+          ? `entry for ${where} must list the keys the call can produce, and a reason`
+          : `entry for ${where} must have no keys, and a reason`,
       });
     }
     for (const key of entry.keys) {
@@ -423,40 +574,43 @@ export function checkI18nKeys(input: I18nCensusInput): Finding[] {
   return sortFindings(findings);
 }
 
-/** The catalogues on disk: `packages/i18n/messages/<locale>/<namespace>.json`. */
+/**
+ * The catalogues on disk: `packages/i18n/messages/<locale>/<namespace>.json`. Anything that is
+ * not a locale directory or a JSON file (such as editor or OS metadata) is skipped.
+ */
 export function loadRepoCatalogues(root: string): CatalogueFile[] {
   const dir = path.join(root, CATALOGUE_DIR);
   const out: CatalogueFile[] = [];
   for (const locale of readdirSync(dir).sort()) {
-    for (const file of readdirSync(path.join(dir, locale)).sort()) {
-      if (!file.endsWith('.json')) continue;
+    const localeDir = path.join(dir, locale);
+    if (locale.startsWith('.') || !statSync(localeDir).isDirectory()) continue;
+    for (const file of readdirSync(localeDir).sort()) {
+      if (!file.endsWith('.json') || !statSync(path.join(localeDir, file)).isFile()) continue;
       out.push({
         path: `${CATALOGUE_DIR}/${locale}/${file}`,
         locale,
         namespace: file.slice(0, -'.json'.length),
-        text: readFileSync(path.join(dir, locale, file), 'utf8'),
+        text: readFileSync(path.join(localeDir, file), 'utf8'),
       });
     }
   }
   return out;
 }
 
-/** The reviewed allow-list. Every entry needs a reason and the keys its call can produce. */
+/** The reviewed allow-list. The census itself checks each entry's keys and reason. */
 export function loadI18nAllowlist(root: string): I18nAllowEntry[] {
-  const file = path.join(root, I18N_ALLOWLIST_PATH);
-  if (!existsSync(file)) throw new Error(`${I18N_ALLOWLIST_PATH} is missing`);
-  const data: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  const data: unknown = JSON.parse(readFileSync(path.join(root, I18N_ALLOWLIST_PATH), 'utf8'));
   if (!Array.isArray(data)) throw new Error(`${I18N_ALLOWLIST_PATH} must be a JSON array`);
   return data.map((raw: unknown, i) => {
     const e = raw as Partial<I18nAllowEntry>;
     const ok =
       typeof e.file === 'string' &&
-      (e.rule === 'i18n/dynamic-key' || e.rule === 'i18n/dynamic-namespace') &&
+      typeof e.rule === 'string' &&
+      EXCEPTION_RULES.includes(e.rule) &&
       typeof e.match === 'string' &&
       Array.isArray(e.keys) &&
       e.keys.every((k) => typeof k === 'string') &&
-      typeof e.reason === 'string' &&
-      e.reason.trim() !== '';
+      typeof e.reason === 'string';
     if (!ok) {
       throw new Error(
         `${I18N_ALLOWLIST_PATH} entry ${String(i + 1)} needs file, rule, match, keys and a reason`,

@@ -134,12 +134,15 @@ Package rules:
 - Billing periods and "today" counters are computed in the **business's** time zone.
 
 ## 6. i18n and international data
-- **Catalogues:** ICU MessageFormat JSON, one file per locale and namespace, in `packages/i18n`.
+- **Catalogues:** ICU MessageFormat JSON, one file per locale and namespace, in `packages/i18n/messages/<locale>/<namespace>.json`.
+  - `en` is the source locale. Another locale falls back to `en` key by key for a message it has not translated.
+  - A missing key or a formatting error throws; the key census (QUALITY §4) keeps every used key in `en`, every `en` key used, and no locale with a key `en` lacks.
   - Web uses `next-intl`. The API (notifications, emails, PDFs) and the Expo app use `use-intl`'s `createTranslator`, which is the same message format.
-- **Literal user-facing strings in JSX or templates fail lint.** Brand text comes from `packages/brand`.
-- The pseudo-locale `en-XA` (accented and lengthened text) is used in CI screenshots to catch missing keys and overflow.
+- **Literal user-facing strings in JSX or templates fail lint** (`platform/no-literal-ui-strings`, on for every `.tsx` and `.jsx`). Brand text comes from `packages/brand`.
+- The pseudo-locale `en-XA` (accented, bracketed and lengthened text) is generated from `en` at load time, never stored. It is used in CI screenshots to catch missing keys and overflow, and is never chosen by fallback.
 - Layout uses CSS logical properties (`margin-inline-start`) from day one, so that right-to-left languages are a later translation job, not a rewrite.
-- **Locale:** for the customer, from `Accept-Language`, then the user's choice, then the business default. For the business user, from their own setting.
+- **Locale:** for the customer, the user's explicit choice (language switcher or saved preference) if supported; otherwise the best `Accept-Language` match (exact, then a truncated tag, then the same language and script); otherwise the business default; otherwise `en`. For the business user, from their own setting.
+- **Direction:** `dir` follows the locale's script (`isRtl()`), so right-to-left locales need no code change.
 - Business content (item names) is stored in the business's language. Optional translations come later.
 - **Phones:** E.164 in storage, parsed and validated with `libphonenumber-js`, with the business's country as the default region. No country allow-list in the core.
 - **Addresses** are stored as:

@@ -136,12 +136,13 @@ Package rules:
 ## 6. i18n and international data
 - **Catalogues:** ICU MessageFormat JSON, one file per locale and namespace, in `packages/i18n/messages/<locale>/<namespace>.json`.
   - `en` is the source locale. Another locale falls back to `en` key by key for a message it has not translated.
-  - A missing key or a formatting error throws; the key census (QUALITY §4) keeps every used key in `en`, every `en` key used, and no locale with a key `en` lacks.
+  - Catalogues load per locale (dynamic imports), so a client bundle holds only the locale it renders.
+  - A missing key or a formatting error throws (`STRICT_ERROR_HANDLING`; next-intl is configured with the same handlers in P0-15). The key census (QUALITY §4) keeps every used key in `en`, every `en` key used, and no locale with a key `en` lacks. A translator is a local `const` called directly; any other use of one is a census finding.
   - Web uses `next-intl`. The API (notifications, emails, PDFs) and the Expo app use `use-intl`'s `createTranslator`, which is the same message format.
-- **Literal user-facing strings in JSX or templates fail lint** (`platform/no-literal-ui-strings`, on for every `.tsx` and `.jsx`). Brand text comes from `packages/brand`.
-- The pseudo-locale `en-XA` (accented, bracketed and lengthened text) is generated from `en` at load time, never stored. It is used in CI screenshots to catch missing keys and overflow, and is never chosen by fallback.
+- **Literal user-facing strings in JSX or templates fail lint** (`platform/no-literal-ui-strings`, on for every `.tsx`). JSX is written only in `.tsx`; a `.jsx` file fails the typescript-only census. Brand text comes from `packages/brand`.
+- The pseudo-locale `en-XA` (accented, bracketed and lengthened text) is generated from `en` by `pnpm --filter @platform/i18n pseudo` and committed; a test fails when it drifts. The generator is a separate export (`@platform/i18n/pseudo`), so runtime bundles never ship the ICU parser. `en-XA` is used in CI screenshots to catch missing keys and overflow, and is served only on an explicit user choice: never from `Accept-Language`, a business default or a fallback.
 - Layout uses CSS logical properties (`margin-inline-start`) from day one, so that right-to-left languages are a later translation job, not a rewrite.
-- **Locale:** for the customer, the user's explicit choice (language switcher or saved preference) if supported; otherwise the best `Accept-Language` match (exact, then a truncated tag, then the same language and script); otherwise the business default; otherwise `en`. For the business user, from their own setting.
+- **Locale:** for the customer, the user's explicit choice (language switcher or saved preference); otherwise the best `Accept-Language` entry; otherwise the business default; otherwise `en`. Each step uses the same matcher: exact, then a truncated tag, then the same language and script (`fr-CA` → `fr`, `pt-PT` → `pt-BR`, `zh-TW` → `zh-Hant`, `no` → `nb`). For the business user, from their own setting.
 - **Direction:** `dir` follows the locale's script (`isRtl()`), so right-to-left locales need no code change.
 - Business content (item names) is stored in the business's language. Optional translations come later.
 - **Phones:** E.164 in storage, parsed and validated with `libphonenumber-js`, with the business's country as the default region. No country allow-list in the core.

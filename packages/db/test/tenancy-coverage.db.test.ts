@@ -1,124 +1,322 @@
 // Tenant coverage of the migrated schema. The replay gate cannot see FORCE ROW LEVEL SECURITY,
 // policy bodies or grants (docs/CI.md §3), so they are checked here, on the database built from the
 // real migrations, against the registry in src/tenancy/registry.ts.
-import { describe, expect, it } from 'vitest';
+//
+// Each check is a query that returns its problems. The checks run on the real schema (each must
+// find nothing), and each is also run on a planted violation inside a rolled-back transaction (each
+// must find it), so no check can pass vacuously.
+import pg from 'pg';
+import { describe, expect, inject, it } from 'vitest';
 import { GLOBAL_TABLES, TENANT_TABLES } from '../src/tenancy/registry.js';
 import { useTestDatabase } from '../src/testing/index.js';
 
 const testDb = useTestDatabase();
 
+type Registry = Readonly<Record<string, string>>;
+interface Registries {
+  tenant: Registry;
+  global: Registry;
+}
+const REAL: Registries = { tenant: TENANT_TABLES, global: GLOBAL_TABLES };
+
+type Queryable = Pick<pg.PoolClient, 'query'>;
+type Check = (q: Queryable, r: Registries) => Promise<string[]>;
+
 /** The tenant predicate as Postgres prints it back (pg_get_expr) for `column`. */
 const tenantPredicate = (column: string) =>
   `(${column} = (NULLIF(current_setting('app.business_id'::text, true), ''::text))::uuid)`;
 
-const tenantTables = Object.entries(TENANT_TABLES);
-
-async function publicTables(): Promise<string[]> {
-  const { rows } = await testDb.pool('app_owner').query<{ name: string }>(`
-    select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname = 'public' and c.relkind in ('r', 'p') order by 1
-  `);
-  return rows.map((r) => r.name);
+async function rows<R extends pg.QueryResultRow>(
+  q: Queryable,
+  text: string,
+  params: unknown[] = [],
+) {
+  return (await q.query<R>(text, params)).rows;
 }
 
-describe('tenant coverage', () => {
-  it('registers every table in public exactly once, as tenant or global, with no stale entry', async () => {
-    const tables = await publicTables();
-    const tenant = Object.keys(TENANT_TABLES);
-    const global = Object.keys(GLOBAL_TABLES);
+/** Every relation in public (tables, partitioned tables, views, materialised and foreign tables). */
+const registration: Check = async (q, r) => {
+  const relations = (
+    await rows<{ name: string }>(
+      q,
+      `select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f')`,
+    )
+  ).map((x) => x.name);
+  const tenant = Object.keys(r.tenant);
+  const global = Object.keys(r.global);
+  return [
+    ...tenant.filter((t) => global.includes(t)).map((t) => `${t}: registered as both`),
+    ...relations
+      .filter((t) => !tenant.includes(t) && !global.includes(t))
+      .map((t) => `${t}: not registered`),
+    ...[...tenant, ...global]
+      .filter((t) => !relations.includes(t))
+      .map((t) => `${t}: stale registry entry`),
+    ...Object.entries(r.global)
+      .filter(([, reason]) => reason.trim() === '')
+      .map(([t]) => `${t}: global without a reason`),
+  ];
+};
+
+/** A relation with a business_id column is business-owned: it must be a tenant table keyed on it. */
+const businessIdColumns: Check = async (q, r) =>
+  (
+    await rows<{ name: string }>(
+      q,
+      `select c.relname as name from pg_attribute a
+       join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and a.attname = 'business_id' and not a.attisdropped
+         and c.relkind in ('r', 'p', 'v', 'm', 'f')`,
+    )
+  )
+    .filter((x) => r.tenant[x.name] !== 'business_id')
+    .map((x) => `${x.name}: has business_id but is not a tenant table keyed on it`);
+
+const perTenantTable =
+  (check: (q: Queryable, table: string, column: string) => Promise<string[]>): Check =>
+  async (q, r) =>
+    (await Promise.all(Object.entries(r.tenant).map(([t, c]) => check(q, t, c)))).flat();
+
+const rlsForced = perTenantTable(async (q, table) => {
+  const [rel] = await rows<{ enabled: boolean; forced: boolean }>(
+    q,
+    `select relrowsecurity as enabled, relforcerowsecurity as forced
+     from pg_class where oid = $1::regclass`,
+    [`public.${table}`],
+  );
+  return rel?.enabled === true && rel.forced ? [] : [`${table}: RLS not enabled and forced`];
+});
+
+const onlyTenantPolicy = perTenantTable(async (q, table, column) => {
+  const policies = await rows(
+    q,
+    `select polname as name, polpermissive as permissive, polcmd as cmd,
+            array(select coalesce(r.rolname::text, 'public') from unnest(p.polroles) as u(oid)
+                  left join pg_roles r on r.oid = u.oid) as roles,
+            pg_get_expr(polqual, polrelid) as using, pg_get_expr(polwithcheck, polrelid) as check
+     from pg_policy p where polrelid = $1::regclass`,
+    [`public.${table}`],
+  );
+  const expected = {
+    name: 'tenant_isolation',
+    permissive: true,
+    cmd: '*',
+    roles: ['public'],
+    using: tenantPredicate(column),
+    check: tenantPredicate(column),
+  };
+  return JSON.stringify(policies) === JSON.stringify([expected])
+    ? []
+    : [`${table}: policies differ from the tenant template: ${JSON.stringify(policies)}`];
+});
+
+const tenantColumnUuid = perTenantTable(async (q, table, column) => {
+  const cols = await rows<{ type: string; nullable: string }>(
+    q,
+    `select data_type as type, is_nullable as nullable from information_schema.columns
+     where table_schema = 'public' and table_name = $1 and column_name = $2`,
+    [table, column],
+  );
+  return cols.length === 1 && cols[0]?.type === 'uuid' && cols[0].nullable === 'NO'
+    ? []
+    : [`${table}.${column}: not a non-null uuid`];
+});
+
+const tenantIndex = perTenantTable(async (q, table, column) => {
+  const firsts = await rows<{ first: string }>(
+    q,
+    `select a.attname as first from pg_index i
+     join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0]
+     where i.indrelid = $1::regclass`,
+    [`public.${table}`],
+  );
+  return firsts.some((f) => f.first === column)
+    ? []
+    : [`${table}: no index starting with ${column}`];
+});
+
+const appUserNoBypassPrivileges = perTenantTable(async (q, table) =>
+  (
+    await rows<{ privilege: string }>(
+      q,
+      `select p as privilege from unnest(array['TRUNCATE', 'REFERENCES', 'TRIGGER']) as p
+       where has_table_privilege('app_user', $1, p)`,
+      [`public.${table}`],
+    )
+  ).map((x) => `${table}: app_user holds ${x.privilege}`),
+);
+
+/** Table and column privileges both: a column grant is invisible to has_table_privilege. */
+const otherRolesNoPrivileges = perTenantTable(async (q, table) =>
+  (
+    await rows<{ role: string; privilege: string }>(
+      q,
+      `select r as role, p as privilege
+       from unnest(array['app_platform', 'app_marketplace']) as r,
+            unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES',
+                         'TRIGGER']) as p
+       where has_table_privilege(r, $1, p)
+          or (p in ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES')
+              and has_any_column_privilege(r, $1, p))`,
+      [`public.${table}`],
+    )
+  ).map((x) => `${table}: ${x.role} holds ${x.privilege}`),
+);
+
+/** A database- or role-level default for the setting would come back after every transaction. */
+const noStoredTenantSetting: Check = async (q) =>
+  (
+    await rows<{ setting: string }>(
+      q,
+      `select s as setting from pg_db_role_setting, unnest(setconfig) as s
+       where s like 'app.business_id=%'`,
+    )
+  ).map((x) => `a stored default sets ${x.setting.split('=')[0] ?? ''}`);
+
+const CHECKS: Record<string, Check> = {
+  'every relation in public is registered once, with no stale entry': registration,
+  'every relation with business_id is a tenant table keyed on it': businessIdColumns,
+  'RLS is enabled and forced on every tenant table': rlsForced,
+  'every tenant table has only the tenant policy': onlyTenantPolicy,
+  'every tenant column is a non-null uuid': tenantColumnUuid,
+  'every tenant table has an index starting with its tenant column': tenantIndex,
+  'app_user holds no TRUNCATE, REFERENCES or TRIGGER on a tenant table': appUserNoBypassPrivileges,
+  'app_platform and app_marketplace hold no table or column privilege on a tenant table':
+    otherRolesNoPrivileges,
+  'no database or role default sets the tenant setting': noStoredTenantSetting,
+};
+
+/** Runs `plant` and then `check` as app_owner in one transaction, and rolls everything back. */
+async function planted(
+  plant: string[],
+  check: Check,
+  registries: Registries = REAL,
+): Promise<string[]> {
+  const client = await testDb.pool('app_owner').connect();
+  try {
+    await client.query('begin');
+    for (const statement of plant) await client.query(statement);
+    return await check(client, registries);
+  } finally {
+    await client.query('rollback');
+    client.release();
+  }
+}
+
+describe('tenant coverage of the migrated schema', () => {
+  it('registers at least the tenancy tables (so the per-table checks are not vacuous)', () => {
+    expect(Object.keys(TENANT_TABLES)).toEqual(
+      expect.arrayContaining(['businesses', 'memberships']),
+    );
+  });
+
+  it.each(Object.entries(CHECKS))('%s', async (_name, check) => {
+    expect(await check(testDb.pool(), REAL)).toEqual([]);
+  });
+});
+
+describe('each coverage check finds a planted violation', () => {
+  it('an unregistered table', async () => {
+    expect(await planted(['create table planted_t (id int)'], registration)).toEqual([
+      'planted_t: not registered',
+    ]);
+  });
+
+  it('an unregistered view', async () => {
+    expect(await planted(['create view planted_v as select 1 as x'], registration)).toEqual([
+      'planted_v: not registered',
+    ]);
+  });
+
+  it('a stale registry entry, and a global table without a reason', async () => {
+    const problems = await registration(testDb.pool(), {
+      tenant: TENANT_TABLES,
+      global: { gone: ' ' },
+    });
+    expect(problems).toEqual(['gone: stale registry entry', 'gone: global without a reason']);
+  });
+
+  it('a global table that has a business_id column', async () => {
+    const problems = await planted(
+      ['create table planted_g (business_id uuid)'],
+      businessIdColumns,
+      { tenant: TENANT_TABLES, global: { planted_g: 'planted' } },
+    );
+    expect(problems).toEqual(['planted_g: has business_id but is not a tenant table keyed on it']);
+  });
+
+  it('RLS not forced', async () => {
     expect(
-      tenant.filter((t) => global.includes(t)),
-      'registered as both',
-    ).toEqual([]);
+      await planted(['alter table memberships no force row level security'], rlsForced),
+    ).toEqual(['memberships: RLS not enabled and forced']);
+  });
+
+  it('an extra permissive policy', async () => {
+    const problems = await planted(
+      ['create policy planted_open on memberships for select using (true)'],
+      onlyTenantPolicy,
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^memberships: policies differ/);
+  });
+
+  it('a nullable tenant column', async () => {
     expect(
-      tables.filter((t) => !tenant.includes(t) && !global.includes(t)),
-      'not registered',
-    ).toEqual([]);
+      await planted(
+        ['alter table memberships alter column business_id drop not null'],
+        tenantColumnUuid,
+      ),
+    ).toEqual(['memberships.business_id: not a non-null uuid']);
+  });
+
+  it('no index starting with the tenant column', async () => {
     expect(
-      [...tenant, ...global].filter((t) => !tables.includes(t)),
-      'stale registry entries',
-    ).toEqual([]);
-    for (const [table, reason] of Object.entries(GLOBAL_TABLES)) {
-      expect(reason.trim(), `${table}: a global table needs a reason`).not.toBe('');
+      await planted(
+        ['alter table memberships drop constraint memberships_business_user_key'],
+        tenantIndex,
+      ),
+    ).toEqual(['memberships: no index starting with business_id']);
+  });
+
+  it('TRUNCATE granted to app_user', async () => {
+    expect(
+      await planted(['grant truncate on memberships to app_user'], appUserNoBypassPrivileges),
+    ).toEqual(['memberships: app_user holds TRUNCATE']);
+  });
+
+  it('a column-level grant to app_marketplace', async () => {
+    expect(
+      await planted(
+        ['grant select (id, name) on businesses to app_marketplace'],
+        otherRolesNoPrivileges,
+      ),
+    ).toEqual(['businesses: app_marketplace holds SELECT']);
+  });
+
+  it('a database default for the tenant setting (only a superuser can store one)', async () => {
+    const value = `'00000000-0000-0000-0000-000000000000'`;
+    // The owner cannot: Postgres refuses to store a custom setting for a non-superuser.
+    await expect(
+      planted(
+        [`alter database ${testDb.name} set app.business_id = ${value}`],
+        noStoredTenantSetting,
+      ),
+    ).rejects.toThrow(/permission denied to set parameter/);
+    // A superuser can (as infrastructure could by mistake); the check must catch it.
+    const url = new URL(inject('platformDb').adminUrl);
+    url.pathname = `/${testDb.name}`;
+    const admin = new pg.Client({ connectionString: url.toString() });
+    await admin.connect();
+    try {
+      await admin.query('begin');
+      await admin.query(`alter database ${testDb.name} set app.business_id = ${value}`);
+      expect(await noStoredTenantSetting(admin, REAL)).toEqual([
+        'a stored default sets app.business_id',
+      ]);
+    } finally {
+      await admin.query('rollback');
+      await admin.end();
     }
   });
-
-  it.each(tenantTables)('%s: RLS is enabled and forced', async (table) => {
-    const { rows } = await testDb.pool().query<{ enabled: boolean; forced: boolean }>(
-      `select relrowsecurity as enabled, relforcerowsecurity as forced
-       from pg_class where oid = $1::regclass`,
-      [`public.${table}`],
-    );
-    expect(rows).toEqual([{ enabled: true, forced: true }]);
-  });
-
-  it.each(tenantTables)(
-    '%s: has only the tenant policy, for all commands and roles, on %s',
-    async (table, column) => {
-      const { rows } = await testDb.pool().query(
-        `select polname as name, polpermissive as permissive, polcmd as cmd,
-                array(select coalesce(r.rolname::text, 'public') from unnest(p.polroles) as u(oid)
-                      left join pg_roles r on r.oid = u.oid) as roles,
-                pg_get_expr(polqual, polrelid) as using, pg_get_expr(polwithcheck, polrelid) as check
-         from pg_policy p where polrelid = $1::regclass`,
-        [`public.${table}`],
-      );
-      expect(rows).toEqual([
-        {
-          name: 'tenant_isolation',
-          permissive: true,
-          cmd: '*',
-          roles: ['public'],
-          using: tenantPredicate(column),
-          check: tenantPredicate(column),
-        },
-      ]);
-    },
-  );
-
-  it.each(tenantTables)('%s: %s is a non-null uuid', async (table, column) => {
-    const { rows } = await testDb.pool().query(
-      `select data_type as type, is_nullable as nullable from information_schema.columns
-       where table_schema = 'public' and table_name = $1 and column_name = $2`,
-      [table, column],
-    );
-    expect(rows).toEqual([{ type: 'uuid', nullable: 'NO' }]);
-  });
-
-  it.each(tenantTables)('%s: has an index whose first column is %s', async (table, column) => {
-    const { rows } = await testDb.pool().query<{ first: string }>(
-      `select a.attname as first from pg_index i
-       join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0]
-       where i.indrelid = $1::regclass`,
-      [`public.${table}`],
-    );
-    expect(rows.map((r) => r.first)).toContain(column);
-  });
-
-  it.each(tenantTables)(
-    '%s: app_user holds no TRUNCATE, REFERENCES or TRIGGER (TRUNCATE ignores RLS)',
-    async (table) => {
-      const { rows } = await testDb.pool().query<{ privilege: string }>(
-        `select p as privilege from unnest(array['TRUNCATE', 'REFERENCES', 'TRIGGER']) as p
-         where has_table_privilege('app_user', $1, p)`,
-        [`public.${table}`],
-      );
-      expect(rows).toEqual([]);
-    },
-  );
-
-  it.each(tenantTables)(
-    '%s: app_platform and app_marketplace hold no privilege (they get explicit policies later)',
-    async (table) => {
-      const { rows } = await testDb.pool().query<{ role: string; privilege: string }>(
-        `select r as role, p as privilege
-         from unnest(array['app_platform', 'app_marketplace']) as r,
-              unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES',
-                           'TRIGGER']) as p
-         where has_table_privilege(r, $1, p)`,
-        [`public.${table}`],
-      );
-      expect(rows).toEqual([]);
-    },
-  );
 });

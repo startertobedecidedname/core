@@ -147,7 +147,8 @@ describe('repository isolation matrix coverage', () => {
       {
         createBusiness:
           'creates a new tenant under its own new id; it reaches no existing business. ' +
-          'An insert under another id is refused in tenancy-sql.db.test.ts.',
+          'tenancy-context.db.test.ts checks that only its own context sees it, and ' +
+          'tenancy-sql.db.test.ts that an insert under another id is refused.',
       },
     );
   });

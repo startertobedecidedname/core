@@ -37,6 +37,10 @@ describe('business record checks', () => {
     for (const zone of ['Asia/Kathmandu', 'Pacific/Chatham', 'America/Argentina/Buenos_Aires']) {
       expect(checkTimezone(zone)).toBe(zone);
     }
+    expect(checkTimezone('europe/lisbon')).toBe('Europe/Lisbon');
+    // Never replaced by the runtime's older alias.
+    expect(checkTimezone('Asia/Kathmandu')).toBe('Asia/Kathmandu');
+    expect(checkTimezone('Europe/Kyiv')).toBe('Europe/Kyiv');
     for (const bad of ['Mars/Olympus_Mons', '+05:45', 'UTC+1', '', 'Europe/Lisbon; drop']) {
       refuses(() => checkTimezone(bad), 'timezone');
     }

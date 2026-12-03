@@ -10,8 +10,9 @@
 //
 // Coverage is checked by real calls, not by names in a list (ENGINEERING-LESSONS #7): wrap the
 // module under test with trackCalls() and let the cases call through the wrapper, then
-// assertMatrixCovers() compares what was registered with what was actually called. Routes (P0-09)
-// record the route that served each request the same way.
+// assertMatrixCovers() compares what was registered with what was actually called. For routes, the
+// API's tests (P0-09 onwards) must feed in the route that served each request the same way, and
+// their `act` maps 404 to 'not_found'; the kit itself does not look at status codes.
 import { describe, it } from 'vitest';
 
 /** What an action achieved on the target: reached it, or found nothing. Anything else throws. */

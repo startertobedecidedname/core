@@ -189,6 +189,42 @@ describe('withBusiness() refuses unsafe uses', () => {
     }
   });
 
+  it('closes a refused connection instead of returning it to the pool', async () => {
+    const { connectionString } = testDb.pool().options;
+    const pool = new pg.Pool({ connectionString, max: 1 });
+    try {
+      await pool.query(`select set_config('app.business_id', $1, false)`, [bId]);
+      await expect(
+        withBusiness(drizzle({ client: pool }), aId, () => Promise.resolve()),
+      ).rejects.toThrow(/already carries a tenant setting/);
+      const { rows } = await pool.query<{ s: string | null }>(
+        `select current_setting('app.business_id', true) as s`,
+      );
+      expect(rows[0]?.s ?? '').toBe('');
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it('never returns a connection that still carries a setting after the transaction', async () => {
+    const { connectionString } = testDb.pool().options;
+    const pool = new pg.Pool({ connectionString, max: 1 });
+    try {
+      // fn ends the transaction itself and leaves a session-level setting behind.
+      await withBusiness(drizzle({ client: pool }), aId, async (ctx) => {
+        await ctx.tx.execute(sql`commit`);
+        await ctx.tx.execute(sql`select set_config('app.business_id', ${aId}, false)`);
+      }).catch(() => undefined);
+      const { rows } = await pool.query<{ s: string | null }>(
+        `select current_setting('app.business_id', true) as s`,
+      );
+      expect(rows[0]?.s ?? '').toBe('');
+      expect((await pool.query('select id from businesses')).rows).toEqual([]);
+    } finally {
+      await pool.end();
+    }
+  });
+
   it('accepts a pool from another copy of pg (judged by shape, not class)', async () => {
     const { connectionString } = testDb.pool().options;
     const real = new pg.Pool({ connectionString, max: 1 });

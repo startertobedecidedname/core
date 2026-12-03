@@ -61,6 +61,18 @@ function poolOf(db: Database): PoolLike | undefined {
 
 const currentSetting = sql`select current_setting(${TENANT_SETTING}, true) as id`;
 
+async function carriesNoSetting(client: pg.PoolClient): Promise<boolean> {
+  try {
+    const { rows } = await client.query<{ id: string | null }>(
+      'select current_setting($1, true) as id',
+      [TENANT_SETTING],
+    );
+    return !rows[0]?.id;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Runs `fn` in a transaction whose RLS context is `businessId`. The setting is transaction-local
  * (`set_config(..., true)`): it ends with the transaction, on commit and on rollback, so a pooled
@@ -69,8 +81,12 @@ const currentSetting = sql`select current_setting(${TENANT_SETTING}, true) as id
  * withBusiness() takes its own connection from the pool and runs the transaction over a guard on
  * that connection. Once the transaction has ended, the guard refuses every query, so neither the
  * context, nor a `tx` taken out of it, nor a query built inside `fn` and run later, can reach the
- * connection after it goes back to the pool. (The transaction is schema-less: repositories use the
- * query builder, not relational queries.)
+ * connection after it goes back to the pool. A connection that still carries any tenant setting
+ * afterwards (fn ended the transaction itself and set one at session level) is closed, not reused.
+ *
+ * The transaction runs on its own plain Drizzle instance: the caller's schema, logger and casing
+ * options do not apply inside it. Repositories use the query builder, not relational queries; query
+ * logging for tenant transactions is wired here when observability arrives (P0-18).
  *
  * Refused, because each would let a setting reach queries it was not meant for:
  * - `db` that is already a transaction: the inner setting would outlive the inner call;
@@ -156,6 +172,9 @@ export async function withBusiness<T>(
     throw error;
   } finally {
     open = false;
+    // A connection goes back to the pool only if it carries no tenant setting at all: fn could have
+    // ended the transaction itself and left a session-level setting behind.
+    if (healthy) healthy = await carriesNoSetting(client);
     client.release(healthy ? undefined : true);
   }
 }

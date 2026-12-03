@@ -4,6 +4,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { createDatabase, dropDatabase, ensureRoles, randomId, withAdmin } from './admin.js';
 import { runMigrations } from './migrate.js';
+import { closePool } from './pool.js';
 import { roleUrl } from './roles.js';
 import * as appSchema from './schema/index.js';
 
@@ -26,7 +27,7 @@ export async function replayMigrations<T>(
     await runMigrations(ownerUrl);
     return await fn(drizzle({ client: owner }), owner);
   } finally {
-    await owner.end();
+    await closePool(owner);
     await withAdmin(adminUrl, (client) => dropDatabase(client, name));
   }
 }

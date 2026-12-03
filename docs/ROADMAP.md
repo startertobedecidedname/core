@@ -606,7 +606,9 @@ Acceptance criteria:
 
 ---
 
-## Phase 3: Business app (Expo)
+## Phase 3: The app (Expo): customer mode + business mode
+
+One app serves customers and businesses (PRODUCT.md, "Decision — one app"). It ships with the public launch: this phase runs in parallel with Phases 1 and 2, each item starting as soon as its dependencies land.
 
 | ID | Title | Area | Deps |
 |---|---|---|---|
@@ -623,6 +625,12 @@ Acceptance criteria:
 | P3-11 | Driver mode: runs, statuses, proof of delivery | dispatch | P3-10 |
 | P3-12 | Cash collected and shift cash summary | dispatch | P3-11, P1-18 |
 | P3-13 | Live customer tracking map | dispatch | P3-11, P1-40 |
+| P3-14 | Customer mode: home, marketplace discovery, search, nearby | mobile | P3-01, MKT-01 |
+| P3-15 | Customer mode: store page, item sheet, cart, checkout via the business's provider | mobile | P3-01, P1-31 |
+| P3-16 | Customer mode: order and booking tracking, history, receipts, one-tap reorder | mobile | P3-15, P1-40 |
+| P3-17 | Customer accounts: passkeys, saved addresses, favourites, notification settings | mobile | P3-01, P0-10 |
+| P3-18 | Mode switch: one account as customer and business member, role-based business mode | mobile | P3-01, P0-10 |
+| P3-19 | Push notifications for customers (order status, booking reminders) with per-locale templates | mobile | P3-16 |
 | P3-14 | Delivery zone editor (map polygons, per-zone minimum, minutes, hours) | dispatch | P1-10, P1B-07 |
 | P3-15 | Delivery analytics and opt-in per-person speed | dispatch | P3-13, P1B-10 |
 

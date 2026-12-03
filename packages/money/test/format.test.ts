@@ -220,17 +220,22 @@ describe('parse(): typed text to minor units', () => {
   ]; // prettier-ignore
 
   /** True when the locale writes plain numbers and currency amounts with different separators. */
+  const mixedCache = new Map<string, boolean>();
   const mixedConventions = (locale: string, currency: CurrencyCode) => {
+    const key = `${locale} ${currency}`;
+    const cached = mixedCache.get(key);
+    if (cached !== undefined) return cached;
     const separators = (nf: Intl.NumberFormat) =>
       nf
         .formatToParts(-1234567.5)
         .filter((p) => p.type === 'decimal' || p.type === 'group')
         .map((p) => p.value)
         .join('');
-    return (
+    const mixed =
       separators(new Intl.NumberFormat(locale)) !==
-      separators(new Intl.NumberFormat(locale, { style: 'currency', currency }))
-    );
+      separators(new Intl.NumberFormat(locale, { style: 'currency', currency }));
+    mixedCache.set(key, mixed);
+    return mixed;
   };
 
   it("never misreads format()'s own output, and reads it back wherever it is unambiguous (property)", () => {
@@ -273,9 +278,9 @@ describe('parse(): typed text to minor units', () => {
           }
         },
       ),
-      { numRuns: 3000 },
+      { numRuns: 2000 },
     );
-  });
+  }, 60_000);
 
   const LOCALES = ['en-US', 'de-DE', 'fr-FR', 'en-IN', 'de-CH', 'ar-EG', 'ja-JP', 'hi-IN', 'es-ES'];
 

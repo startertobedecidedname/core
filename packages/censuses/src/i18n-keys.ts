@@ -229,10 +229,13 @@ function declarationsOf(node: ts.Node): Map<string, Binding> {
   ) {
     declareList(node.initializer);
   }
+  // The case clauses of a switch share one scope: the case block.
   const statements =
     ts.isSourceFile(node) || ts.isBlock(node) || ts.isModuleBlock(node)
       ? node.statements
-      : undefined;
+      : ts.isCaseBlock(node)
+        ? node.clauses.flatMap((clause) => [...clause.statements])
+        : undefined;
   for (const statement of statements ?? []) {
     if (ts.isVariableStatement(statement)) {
       declareList(statement.declarationList);
@@ -270,6 +273,36 @@ function isNotAReference(id: ts.Identifier): boolean {
     ts.isBreakOrContinueStatement(p) ||
     // The name of a declaration (variable, parameter, function, class, member, binding element).
     (p as { name?: unknown }).name === id
+  );
+}
+
+/**
+ * True when an identifier that names a translator factory is used in a way the census follows:
+ * a direct call (`getTranslator(…)`, `i18n.getTranslator(…)`), an import or re-export under the
+ * same name, an unrenamed destructuring (`const { getTranslator } = await import(…)`), the
+ * factory's own declaration, or a type position. Anything else (a value read, a property read
+ * that is not called, an object key, a renaming) hands out the factory where the census cannot
+ * follow it. Renamed imports and exports are reported separately.
+ */
+function isPlainFactoryUse(id: ts.Identifier): boolean {
+  const p = id.parent;
+  if (ts.isCallExpression(p) && p.expression === id) return true;
+  if (ts.isPropertyAccessExpression(p) && p.name === id) {
+    return ts.isCallExpression(p.parent) && p.parent.expression === p;
+  }
+  if (ts.isBindingElement(p)) {
+    return p.propertyName === undefined || (ts.isIdentifier(p.name) && p.name.text === id.text);
+  }
+  return (
+    ts.isImportSpecifier(p) ||
+    ts.isExportSpecifier(p) ||
+    ts.isImportClause(p) ||
+    ts.isNamespaceImport(p) ||
+    (ts.isFunctionDeclaration(p) && p.name === id) ||
+    (ts.isVariableDeclaration(p) && p.name === id) ||
+    ts.isTypeQueryNode(p) ||
+    ts.isTypeReferenceNode(p) ||
+    ts.isQualifiedName(p)
   );
 }
 
@@ -321,6 +354,14 @@ function scanFile(file: SourceFile, uses: KeyUse[], exceptions: Exception[]) {
   };
 
   const onIdentifier = (id: ts.Identifier, scopes: Map<string, Binding>[]) => {
+    if (FACTORIES.has(id.text) && !isPlainFactoryUse(id)) {
+      report(
+        id,
+        'i18n/unresolved-translator',
+        `translator factory "${id.text}" is reached other than by a direct call (as a value, a property, or renamed), so the translators it makes cannot be checked`,
+      );
+      return;
+    }
     if (isNotAReference(id)) return;
     const binding = resolve(scopes, id.text);
     if (binding && binding.kind !== 'other') {
@@ -354,20 +395,6 @@ function scanFile(file: SourceFile, uses: KeyUse[], exceptions: Exception[]) {
       uses.push({ key: full, file: file.path, line: lineOf(direct.call), method: direct.method });
       return;
     }
-    // A factory itself passed around as a value can create translators the census cannot see.
-    if (!binding && FACTORIES.has(id.text)) {
-      const p = id.parent;
-      const isCallee =
-        (ts.isCallExpression(p) && p.expression === id) ||
-        (ts.isPropertyAccessExpression(p) && p.name === id);
-      if (!isCallee) {
-        report(
-          id,
-          'i18n/unresolved-translator',
-          `translator factory "${id.text}" is used as a value`,
-        );
-      }
-    }
   };
 
   const visit = (node: ts.Node, scopes: Map<string, Binding>[]) => {
@@ -377,6 +404,7 @@ function scanFile(file: SourceFile, uses: KeyUse[], exceptions: Exception[]) {
       ts.isModuleBlock(node) ||
       ts.isFunctionLike(node) ||
       ts.isCatchClause(node) ||
+      ts.isCaseBlock(node) ||
       ts.isForStatement(node) ||
       ts.isForInStatement(node) ||
       ts.isForOfStatement(node);
@@ -388,6 +416,16 @@ function scanFile(file: SourceFile, uses: KeyUse[], exceptions: Exception[]) {
         'i18n/unresolved-translator',
         'a translator must be bound to a local, unexported const and called directly, so its keys can be checked',
       );
+    }
+    if (ts.isElementAccessExpression(node)) {
+      const name = literalText(node.argumentExpression);
+      if (name !== undefined && FACTORIES.has(name)) {
+        report(
+          node,
+          'i18n/unresolved-translator',
+          `translator factory "${name}" is reached by element access; call it directly`,
+        );
+      }
     }
     if (ts.isImportSpecifier(node) || ts.isExportSpecifier(node)) {
       const imported = (node.propertyName ?? node.name).text;

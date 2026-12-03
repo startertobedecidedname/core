@@ -3,8 +3,11 @@ import path from 'node:path';
 import type { Finding } from './finding.js';
 
 const CODE_FILE = /\.(?:ts|tsx|js|jsx|mjs|cjs|mts|cts)$/;
-// Dependencies and build output, wherever they appear. Dot-directories are skipped too.
-const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', 'out', 'coverage']);
+// Dependencies and tool output, wherever they appear. Dot-directories are skipped too.
+const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'coverage']);
+// Build output, skipped only at a package root (a folder with a package.json), because a source
+// folder may be called build or out too.
+const BUILD_DIRS = new Set(['build', 'out']);
 const ROOT_MARKER = 'pnpm-workspace.yaml';
 
 /** The repository root: the nearest folder at or above `from` that holds `pnpm-workspace.yaml`. */
@@ -18,17 +21,21 @@ export function repoRoot(from: string = import.meta.dirname): string {
 }
 
 /**
- * Every code file under `root`, as sorted repo-relative POSIX paths. Skips dependencies, build
- * output and every dot-directory (`.git`, `.turbo`, `.next`, editor and agent folders).
+ * Every code file under `root`, as sorted repo-relative POSIX paths. Skips dependencies,
+ * `dist` and `coverage` anywhere, `build` and `out` at a package root, and every dot-directory
+ * (`.git`, `.turbo`, `.next`, editor and agent folders).
  */
 export function listSourceFiles(root: string): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
+    const packageRoot = existsSync(path.join(dir, 'package.json'));
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
-        if (!entry.name.startsWith('.') && !SKIPPED_DIRS.has(entry.name)) {
-          walk(path.join(dir, entry.name));
-        }
+        const skipped =
+          entry.name.startsWith('.') ||
+          SKIPPED_DIRS.has(entry.name) ||
+          (packageRoot && BUILD_DIRS.has(entry.name));
+        if (!skipped) walk(path.join(dir, entry.name));
       } else if (entry.isFile() && CODE_FILE.test(entry.name)) {
         out.push(path.relative(root, path.join(dir, entry.name)).split(path.sep).join('/'));
       }

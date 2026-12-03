@@ -2,15 +2,15 @@
   {
     "file": "packages/i18n/src/translator.ts",
     "rule": "i18n/unresolved-translator",
-    "match": "return createTranslator<Messages, NS>({",
+    "match": "return strict(translator);",
     "keys": [],
-    "reason": "getTranslator is the translator factory itself; the census follows every call to it, so the keys its translators read are checked at their call sites."
+    "reason": "getTranslator is the translator factory itself, wrapping its translator in the strict-values check; the census follows every call to it, so the keys its translators read are checked at their call sites."
   },
   {
     "file": "packages/i18n/src/translator.ts",
     "rule": "i18n/unresolved-translator",
-    "match": "return translator as LooseTranslator;",
+    "match": "return strict(translator as LooseTranslator);",
     "keys": [],
-    "reason": "translatorFor is a translator factory over caller-supplied messages (tests and tools); the census follows every call to it, and product code uses getTranslator."
+    "reason": "translatorFor is a translator factory over caller-supplied messages (tests and tools), wrapping its translator in the strict-values check; the census follows every call to it, and product code uses getTranslator."
   }
 ]

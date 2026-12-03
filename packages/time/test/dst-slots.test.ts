@@ -78,6 +78,44 @@ describe.each([
   });
 });
 
+describe('a gap time is dropped, never moved onto another time', () => {
+  // With a step that does not divide the gap, moving a gap time by the gap's length would land it
+  // off the grid (a 01:15 or 01:30 slot that the business never offered).
+  it.each([
+    [
+      'America/New_York',
+      '2026-03-08',
+      '00:00',
+      45,
+      ['2026-03-08T00:00:00', '2026-03-08T00:45:00', '2026-03-08T01:30:00', '2026-03-08T03:00:00'],
+    ],
+    [
+      'Australia/Lord_Howe',
+      '2026-10-04',
+      '01:00',
+      20,
+      [
+        '2026-10-04T01:00:00',
+        '2026-10-04T01:20:00',
+        '2026-10-04T01:40:00',
+        '2026-10-04T02:40:00',
+        '2026-10-04T03:00:00',
+      ],
+    ],
+  ])('%s on %s from %s with %d-minute slots', (zoneName, day, opens, step, expected) => {
+    const zone = parseTimeZone(zoneName);
+    const hours = parseOpeningHours({
+      timeZone: zone,
+      weekly: [{ day: 7, opens, closes: '03:01' }],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from(day), {
+      stepMinutes: step,
+      durationMinutes: 1,
+    });
+    expect(wallTimes(slots, zone)).toEqual(expected);
+  });
+});
+
 describe('fixed and fractional offsets', () => {
   it('Kathmandu slots are at +05:45', () => {
     const zone = parseTimeZone('Asia/Kathmandu');

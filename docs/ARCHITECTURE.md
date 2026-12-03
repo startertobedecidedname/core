@@ -107,8 +107,10 @@ Package rules:
 - Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`.
 - Every business has `timezone` (IANA, e.g. `Europe/London`). Opening hours, staff schedules and recurring rules are stored as **local wall-clock rules plus the time zone**, never as UTC offsets.
 - Wall-clock times are converted to instants with `disambiguation: 'compatible'`:
-  - A time in a spring-forward gap moves forward. A slot that starts inside the gap is not offered.
+  - A time in a spring-forward gap moves forward. A slot that starts inside the gap is not offered (it is dropped, not moved onto another time).
   - A time in a fall-back overlap takes the earlier instant. Duplicate slots are suppressed.
+  - An opening or closing time inside a gap moves to the first instant after the gap, so "open from 02:30" on a night that jumps from 02:00 to 03:00 opens at 03:00.
+- **Opening hours** (`packages/time`): weekly rules (ISO weekday, `opens`/`closes` as `HH:MM`; a closing time at or before the opening time runs past midnight; `24:00` closes at the end of the day) plus date exceptions (closed, or replacement intervals). An exception replaces the intervals that *start* on its date; an overnight interval from the day before follows the day it started on. Opening is inclusive, closing exclusive.
 - **Clock injection:** code asks a `Clock` for "now"; there is no bare `Date.now()` in domain code (a census enforces this). Tests use a fixed clock.
 - Within one transaction, comparisons use either the database's time or the app's time, never both together.
 - **Required DST tests:**

@@ -28,7 +28,7 @@ export {
   type DateExceptionInput,
   type OpeningHours,
   type OpeningHoursErrorCode,
-  type OpeningHoursInput,
+  type OpeningHoursRules,
   type SlotOptions,
   type TimeIntervalInput,
   type Weekday,

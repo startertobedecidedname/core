@@ -1,15 +1,18 @@
 import { Temporal } from './temporal.js';
-import { InvalidTimeZoneError, parseTimeZone, type TimeZoneId } from './zone.js';
+import { parseTimeZone, type TimeZoneId } from './zone.js';
 import { boundaryInstant, localDate } from './zoned.js';
 
 // Opening hours are local wall-clock rules plus the business's IANA zone, never UTC offsets
-// (ARCHITECTURE §5). The rules:
+// (ARCHITECTURE §5). The zone comes from the business record and is bound when the rules are
+// parsed; the rules never carry a zone of their own. The rules:
 // - A weekly rule is an ISO weekday (1 = Monday … 7 = Sunday) with `opens` and `closes` as 'HH:MM'.
 //   A closing time at or before the opening time means the interval runs past midnight into the
 //   next day; '24:00' closes at the end of the day. Opening equal to closing is refused.
 // - A date exception replaces the intervals that *start* on that date: `closed: true`, or a list of
 //   replacement intervals. An interval that started the day before and runs past midnight is
 //   governed by the day it started on, so it still runs into an exceptionally closed date.
+// - No two intervals overlap, including an overnight interval and the next day's intervals, whether
+//   either comes from the weekly rules or from an exception.
 // - Opening is inclusive and closing is exclusive.
 // - A boundary inside a spring-forward gap moves to the first instant after the gap; a boundary in
 //   a fall-back overlap takes the earlier instant.
@@ -29,8 +32,8 @@ export type DateExceptionInput =
   | { readonly date: string; readonly closed: true }
   | { readonly date: string; readonly intervals: readonly TimeIntervalInput[] };
 
-export interface OpeningHoursInput {
-  readonly timeZone: string;
+/** The rules as stored with a business. The zone is not part of them. */
+export interface OpeningHoursRules {
   readonly weekly: readonly WeeklyRuleInput[];
   readonly exceptions?: readonly DateExceptionInput[];
 }
@@ -55,7 +58,6 @@ export interface OpeningHours {
 
 export type OpeningHoursErrorCode =
   | 'invalid_shape'
-  | 'invalid_time_zone'
   | 'invalid_weekday'
   | 'invalid_time'
   | 'empty_interval'
@@ -166,9 +168,16 @@ function parseWeekly(value: unknown): Map<Weekday, LocalInterval[]> {
   return weekly;
 }
 
-function parseExceptions(value: unknown): Map<string, LocalInterval[]> {
-  const exceptions = new Map<string, LocalInterval[]>();
-  if (value === undefined) return exceptions;
+interface ParsedException {
+  readonly date: string;
+  readonly path: string;
+  readonly intervals: readonly LocalInterval[];
+}
+
+function parseExceptions(value: unknown): ParsedException[] {
+  const parsedExceptions: ParsedException[] = [];
+  const exceptions = new Set<string>();
+  if (value === undefined) return parsedExceptions;
   if (!Array.isArray(value)) {
     throw new OpeningHoursError('invalid_shape', 'exceptions', 'expected an array of exceptions');
   }
@@ -182,8 +191,9 @@ function parseExceptions(value: unknown): Map<string, LocalInterval[]> {
       throw new OpeningHoursError('duplicate_exception', `${path}.date`, 'date listed twice');
     }
     const { closed, intervals } = exception;
+    exceptions.add(date);
     if (closed === true && intervals === undefined) {
-      exceptions.set(date, []);
+      parsedExceptions.push({ date, path, intervals: [] });
       return;
     }
     if (closed !== undefined || !Array.isArray(intervals) || intervals.length === 0) {
@@ -206,30 +216,67 @@ function parseExceptions(value: unknown): Map<string, LocalInterval[]> {
       }
       parsed.push(interval);
     });
-    exceptions.set(date, parsed);
+    parsedExceptions.push({ date, path, intervals: parsed });
   });
-  return exceptions;
+  return parsedExceptions;
+}
+
+/** The part of an overnight interval that runs into the next day, from that day's midnight. */
+function spill(interval: LocalInterval): LocalInterval | undefined {
+  if (interval.closesMinute <= MINUTES_PER_DAY) return undefined;
+  return { opensMinute: 0, closesMinute: interval.closesMinute - MINUTES_PER_DAY };
 }
 
 /**
- * Validates opening hours (for example, read from a business record) and normalises the zone.
- *
- * @throws {OpeningHoursError} with a `code` and the `path` of the first problem.
+ * Refuses an exception interval that overlaps the previous day's overnight spill, or whose own
+ * spill overlaps the next day's intervals (weekly or exception). The weekly rules are checked
+ * against each other in {@link parseWeekly}.
  */
-export function parseOpeningHours(input: unknown): OpeningHours {
-  if (!isRecord(input)) {
-    throw new OpeningHoursError('invalid_shape', '', 'expected { timeZone, weekly, exceptions? }');
+function checkExceptionNeighbours(
+  weekly: ReadonlyMap<Weekday, readonly LocalInterval[]>,
+  exceptions: readonly ParsedException[],
+): void {
+  const byDate = new Map(exceptions.map((exception) => [exception.date, exception.intervals]));
+  const on = (date: Temporal.PlainDate) =>
+    byDate.get(date.toString()) ?? weekly.get(date.dayOfWeek as Weekday) ?? [];
+  for (const exception of exceptions) {
+    const date = Temporal.PlainDate.from(exception.date);
+    const previousSpills = on(date.subtract({ days: 1 })).flatMap((p) => spill(p) ?? []);
+    const next = on(date.add({ days: 1 }));
+    exception.intervals.forEach((interval, j) => {
+      const own = spill(interval);
+      if (
+        previousSpills.some((other) => overlaps(interval, other, 0)) ||
+        (own !== undefined && next.some((other) => overlaps(own, other, 0)))
+      ) {
+        throw new OpeningHoursError(
+          'overlapping_intervals',
+          `${exception.path}.intervals[${String(j)}]`,
+          'overlaps an overnight interval or the next day',
+        );
+      }
+    });
   }
-  let timeZone: TimeZoneId;
-  try {
-    timeZone = parseTimeZone(input.timeZone);
-  } catch (error) {
-    if (!(error instanceof InvalidTimeZoneError)) throw error;
-    throw new OpeningHoursError('invalid_time_zone', 'timeZone', 'expected an IANA time zone name');
+}
+
+/**
+ * Validates opening-hours rules (as stored with a business) and binds them to the business's zone.
+ * A `timeZone` field inside the rules is ignored: the business record owns the zone.
+ *
+ * @throws {OpeningHoursError} with a `code` and the `path` of the first problem in the rules.
+ * @throws {InvalidTimeZoneError} if `timeZone` is not a geographic IANA name (checked again here
+ *   because the brand is only a compile-time promise).
+ */
+export function parseOpeningHours(rules: unknown, timeZone: TimeZoneId): OpeningHours {
+  const zone = parseTimeZone(timeZone);
+  if (!isRecord(rules)) {
+    throw new OpeningHoursError('invalid_shape', '', 'expected { weekly, exceptions? }');
   }
-  const weekly = parseWeekly(input.weekly);
-  const exceptions = parseExceptions(input.exceptions);
-  return { timeZone, weekly, exceptions } as unknown as OpeningHours;
+  const weekly = parseWeekly(rules.weekly);
+  const parsedExceptions = parseExceptions(rules.exceptions);
+  checkExceptionNeighbours(weekly, parsedExceptions);
+  const exceptions = new Map(parsedExceptions.map((e) => [e.date, e.intervals]));
+  return { timeZone: zone, weekly, exceptions } as unknown as OpeningHours;
 }
 
 interface ResolvedInterval {
@@ -239,7 +286,7 @@ interface ResolvedInterval {
   readonly end: Temporal.Instant;
 }
 
-/** The intervals that start on a local date, resolved to instants. */
+/** The intervals that start on a local date, resolved to instants. `date` is an ISO date. */
 function intervalsStartingOn(hours: OpeningHours, date: Temporal.PlainDate): ResolvedInterval[] {
   const local =
     hours.exceptions.get(date.toString()) ?? hours.weekly.get(date.dayOfWeek as Weekday) ?? [];
@@ -254,9 +301,11 @@ function intervalsStartingOn(hours: OpeningHours, date: Temporal.PlainDate): Res
 /** Whether the business is open at an instant. */
 export function isOpenAt(hours: OpeningHours, instant: Temporal.Instant): boolean {
   const today = localDate(instant, hours.timeZone);
-  // An interval lasts less than two days of wall-clock time, so only an interval that starts
-  // today or that started yesterday and runs past midnight can contain the instant.
-  for (const date of [today.subtract({ days: 1 }), today]) {
+  // An interval ends before the second midnight after its date, so an interval that started two
+  // or more days ago cannot contain the instant; one that started yesterday can (overnight). One
+  // that starts tomorrow can too, where a fall-back moved the local date backwards (e.g. 00:01 back
+  // to 23:01 the day before): an instant in the repeated hour carries the earlier date.
+  for (const date of [today.subtract({ days: 1 }), today, today.add({ days: 1 })]) {
     for (const { start, end } of intervalsStartingOn(hours, date)) {
       if (
         Temporal.Instant.compare(start, instant) <= 0 &&
@@ -277,7 +326,9 @@ export interface SlotOptions {
 }
 
 /**
- * The slot start instants for the intervals that start on a local date, sorted and unique.
+ * The slot start instants for the intervals that start on a local date, sorted. They are unique:
+ * the intervals of one date never overlap, so every slot has a different wall time, and an instant
+ * has only one wall time.
  *
  * Slots are laid on the wall clock every `stepMinutes` from each opening time. A wall time inside a
  * spring-forward gap is not offered (it is not moved onto another time). A wall time inside a
@@ -302,20 +353,23 @@ export function slotsForDate(
   }
 
   const zone = hours.timeZone;
-  const midnight = date.toPlainDateTime();
-  const byEpoch = new Map<bigint, Temporal.Instant>();
-  for (const interval of intervalsStartingOn(hours, date)) {
+  // Exceptions are keyed by ISO date: a date in another calendar would otherwise miss them.
+  const day = date.withCalendar('iso8601');
+  const midnight = day.toPlainDateTime();
+  const slots: Temporal.Instant[] = [];
+  for (const interval of intervalsStartingOn(hours, day)) {
     for (let minute = interval.opensMinute; minute < interval.closesMinute; minute += stepMinutes) {
       const wall = midnight.add({ minutes: minute });
       const earlier = wall.toZonedDateTime(zone, { disambiguation: 'earlier' });
       // In a gap no instant shows this wall time: the slot does not exist, so it is not offered.
       if (!earlier.toPlainDateTime().equals(wall)) continue;
+      // The wall time is at or after the opening time, so the slot never starts before the interval.
       const start = earlier.toInstant();
-      const end = start.add({ minutes: durationMinutes });
-      if (Temporal.Instant.compare(start, interval.start) < 0) continue;
-      if (Temporal.Instant.compare(end, interval.end) > 0) continue;
-      byEpoch.set(start.epochNanoseconds, start);
+      if (Temporal.Instant.compare(start.add({ minutes: durationMinutes }), interval.end) > 0)
+        continue;
+      slots.push(start);
     }
   }
-  return [...byEpoch.values()].sort((a, b) => Temporal.Instant.compare(a, b));
+  // Intervals come in rule order, not time order.
+  return slots.sort((a, b) => Temporal.Instant.compare(a, b));
 }

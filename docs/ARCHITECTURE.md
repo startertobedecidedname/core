@@ -105,12 +105,12 @@ Package rules:
 
 ## 5. Time
 - Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`.
-- Every business has `timezone` (IANA, e.g. `Europe/London`). Opening hours, staff schedules and recurring rules are stored as **local wall-clock rules plus the time zone**, never as UTC offsets.
-- Wall-clock times are converted to instants with `disambiguation: 'compatible'`:
-  - A time in a spring-forward gap moves forward. A slot that starts inside the gap is not offered (it is dropped, not moved onto another time).
-  - A time in a fall-back overlap takes the earlier instant. Duplicate slots are suppressed.
-  - An opening or closing time inside a gap moves to the first instant after the gap, so "open from 02:30" on a night that jumps from 02:00 to 03:00 opens at 03:00.
-- **Opening hours** (`packages/time`): weekly rules (ISO weekday, `opens`/`closes` as `HH:MM`; a closing time at or before the opening time runs past midnight; `24:00` closes at the end of the day) plus date exceptions (closed, or replacement intervals). An exception replaces the intervals that *start* on its date; an overnight interval from the day before follows the day it started on. Opening is inclusive, closing exclusive.
+- Every business has `timezone`: a geographic IANA name (e.g. `Europe/London`). Offsets, `UTC`, `Etc/*` and legacy names (`EST`, `US/Eastern`) are refused. Opening hours, staff schedules and recurring rules are stored as **local wall-clock rules plus the time zone**, never as UTC offsets. The rules do not carry a zone of their own: the business record is the only source, bound when the rules are parsed.
+- Wall-clock conversion, by use:
+  - **A point in time** (`toInstant`, `addLocalDays`): `disambiguation: 'compatible'`. A time in a spring-forward gap moves forward by the length of the gap; a time in a fall-back overlap takes the earlier instant.
+  - **An opening or closing boundary**: a time in a gap moves to the first instant after the gap (the gap's end), so "open from 02:30" on a night that jumps from 02:00 to 03:00 opens at 03:00, not 03:30. A time in an overlap takes the earlier instant.
+  - **A slot**: a slot whose wall time is in a gap is not offered (it is dropped, never moved onto another time). A slot whose wall time is in an overlap is offered once, at the earlier instant, so duplicates never appear.
+- **Opening hours** (`packages/time`): weekly rules (ISO weekday, `opens`/`closes` as `HH:MM`; a closing time at or before the opening time runs past midnight; `24:00` closes at the end of the day) plus date exceptions (closed, or replacement intervals). An exception replaces the intervals that *start* on its date; an overnight interval from the day before follows the day it started on. No two intervals may overlap, across midnight and between weekly rules and exceptions. Opening is inclusive, closing exclusive.
 - **Clock injection:** code asks a `Clock` for "now"; there is no bare `Date.now()` in domain code (a census enforces this). Tests use a fixed clock.
 - Within one transaction, comparisons use either the database's time or the app's time, never both together.
 - **Required DST tests:**

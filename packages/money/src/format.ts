@@ -44,15 +44,18 @@ function formatter(locale: string, currency: CurrencyCode, options: FormatOption
   let nf = formatters.get(key);
   if (!nf) {
     const digits = currencyExponent(currency);
-    nf = intl(() => new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-      currencyDisplay: display,
-      // Always the ISO exponent: locale data sometimes shows fewer digits (IRR with 0), which
-      // would hide minor units, or more, which would invent them.
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    }));
+    nf = intl(
+      () =>
+        new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency,
+          currencyDisplay: display,
+          // Always the ISO exponent: locale data sometimes shows fewer digits (IRR with 0), which
+          // would hide minor units, or more, which would invent them.
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        }),
+    );
     if (formatters.size >= FORMATTER_CACHE_LIMIT) formatters.clear();
     formatters.set(key, nf);
   }
@@ -131,7 +134,8 @@ function symbolsFor(locale: string): LocaleSymbols {
 
   const ownDigits = new Map<string, readonly [number, string]>();
   const plain = new Intl.NumberFormat(locale, { useGrouping: false });
-  for (let value = 0; value <= 9; value++) ownDigits.set(plain.format(BigInt(value)), [value, 'own']);
+  for (let value = 0; value <= 9; value++)
+    ownDigits.set(plain.format(BigInt(value)), [value, 'own']);
 
   const symbols: LocaleSymbols = {
     decimals,

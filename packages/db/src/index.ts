@@ -5,3 +5,4 @@ export { DB_ROLES, roleUrl, type DbRole } from './roles.js';
 export { MIGRATIONS_FOLDER, runMigrations } from './migrate.js';
 export { closePool, createPool } from './pool.js';
 export * from './tenancy/index.js';
+export { databaseRoleViolations, pingDatabase } from './boot.js';

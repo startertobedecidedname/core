@@ -329,7 +329,10 @@ created → requires_action → processing → succeeded | failed | canceled
   - a missing brand config;
   - RLS bypass.
 
+  The API (`apps/api/src/config.ts`, `server.ts`) also refuses, in production, a `DATABASE_URL` that does not verify the server certificate, a local database, and `debug` or `trace` logging. In every environment it refuses a database role that could bypass RLS: a superuser, `BYPASSRLS`, or the owner of the database, schema `public` or a table, directly or through role membership. `TRUST_PROXY` lists the proxies (addresses, CIDR ranges, or `loopback` / `linklocal` / `uniquelocal`) whose `X-Forwarded-For` sets the client address; it is empty by default, and a hop count or `true` is refused. Each item that adds a dev key provider, provider keys or a webhook secret adds its guard there.
+
   A boot guard is never relaxed silently.
+- **API conventions** (`apps/api`): every error response is `{ code, message, details? }`, where `message` is the i18n key `error.<code>` and `details` never echoes request values. Every response carries `x-request-id` (a well-formed incoming one is kept). Routes opt in to rate limits. Webhook routes live under `/webhooks`, where the body is the raw bytes, for signature checks.
 - **Migrations:**
   - forward-only and backward-compatible (expand, migrate, contract);
   - run by the deploy pipeline before the new code goes live.

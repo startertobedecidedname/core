@@ -1,0 +1,57 @@
+// Booting the server against a database built from the migrations: the production boot guard and
+// the database-role guard refuse to start (GUARDRAILS §2.6), and a sound config serves /ready.
+import { roleUrl } from '@platform/db';
+import { useTestDatabase } from '@platform/db/testing';
+import { afterEach, describe, expect, inject, it } from 'vitest';
+import { startServer, type RunningServer } from '../src/server.js';
+
+const testDb = useTestDatabase();
+const { adminUrl } = inject('platformDb');
+const running: RunningServer[] = [];
+
+afterEach(async () => {
+  await Promise.all(running.splice(0).map((s) => s.close()));
+});
+
+const urlFor = (role: 'app_user' | 'app_owner') => roleUrl(adminUrl, role, testDb.name);
+const env = (overrides: Record<string, string>) => ({
+  NODE_ENV: 'test',
+  PORT: '0',
+  LOG_LEVEL: 'silent',
+  DATABASE_URL: urlFor('app_user'),
+  ...overrides,
+});
+
+describe('startServer()', () => {
+  it('boots as app_user and serves /ready with the database check', async () => {
+    const server = await startServer(env({}));
+    running.push(server);
+    const res = await server.app.inject({ method: 'GET', url: '/ready' });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({ status: 'ready', checks: { database: 'ok' } });
+  });
+
+  it('refuses a production boot with a dev setting (the local database, no TLS), before connecting', async () => {
+    await expect(startServer(env({ NODE_ENV: 'production' }))).rejects.toThrow(
+      /boot guard[\s\S]*verify the server certificate[\s\S]*local development database/,
+    );
+  });
+
+  it('refuses to boot as a role that owns the database (or its schema or tables: it could bypass RLS)', async () => {
+    await expect(startServer(env({ DATABASE_URL: urlFor('app_owner') }))).rejects.toThrow(
+      /database role guard[\s\S]*owns/,
+    );
+  });
+
+  it('refuses to boot as a superuser', async () => {
+    const url = new URL(adminUrl);
+    url.pathname = `/${testDb.name}`;
+    await expect(startServer(env({ DATABASE_URL: url.toString() }))).rejects.toThrow(
+      /database role guard[\s\S]*superuser/,
+    );
+  });
+
+  it('refuses an invalid config', async () => {
+    await expect(startServer(env({ PORT: 'x' }))).rejects.toThrow(/PORT/);
+  });
+});

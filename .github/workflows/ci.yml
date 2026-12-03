@@ -113,6 +113,13 @@ jobs:
           pnpm --filter @platform/db run db:check-history "$MIGRATIONS_BASE"
           pnpm db:replay
 
+      # Gate 6. The snapshot test runs with the unit tests; this compares with the base's contract.
+      - name: API contract
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          CONTRACT_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: pnpm --filter @platform/api run openapi:check "$CONTRACT_BASE"
+
       # Gate 9.
       - name: Licence check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

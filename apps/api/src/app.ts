@@ -1,0 +1,168 @@
+// The Fastify app (ROADMAP P0-09): zod validation and serialisation, OpenAPI generation, request ids,
+// the error model, rate-limit wiring, /health and /ready, and a webhook scope that hands handlers the
+// raw body. buildApp() does no I/O of its own: startServer() wires the database and listens.
+import { randomUUID } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import { API_VERSION, ErrorBody, HealthResponse, ReadyResponse } from '@platform/contracts';
+import Fastify, {
+  LogController,
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyLoggerOptions,
+} from 'fastify';
+import {
+  hasZodFastifySchemaValidationErrors,
+  jsonSchemaTransform,
+  jsonSchemaTransformObject,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import type { Config } from './config.js';
+import { errorBody, issuesFrom, statusToCode } from './errors.js';
+import { logSerializers } from './logging.js';
+
+export type ReadinessCheck = () => Promise<void>;
+
+export interface AppOptions {
+  readonly config: Pick<Config, 'logLevel' | 'trustProxy'>;
+  /** Named checks behind GET /ready. Each must settle within `readinessTimeoutMs`. */
+  readonly readiness?: Readonly<Record<string, ReadinessCheck>>;
+  readonly readinessTimeoutMs?: number;
+  /** Registers webhook routes under /webhooks, where the body is the raw bytes (a Buffer). */
+  readonly webhooks?: (scope: FastifyInstance) => void;
+  /** Where log lines go (stdout by default). Tests capture them. */
+  readonly logStream?: { write(line: string): void };
+}
+
+/** The largest request body accepted, in bytes. */
+export const BODY_LIMIT = 1024 * 1024;
+
+// A caller's id is kept only if it is plainly an id: no spaces, no control or separator characters,
+// so it can never forge a log line or a header.
+const REQUEST_ID = /^[A-Za-z0-9._:-]{16,128}$/;
+
+function requestId(req: IncomingMessage): string {
+  const incoming = req.headers['x-request-id'];
+  return typeof incoming === 'string' && REQUEST_ID.test(incoming) ? incoming : randomUUID();
+}
+
+function withTimeout(check: ReadinessCheck, ms: number): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('readiness check timed out'));
+    }, ms);
+  });
+  return Promise.race([check(), timeout]).finally(() => {
+    clearTimeout(timer);
+  });
+}
+
+export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: {
+      level: options.config.logLevel,
+      // Fastify types the serializers for its default shapes; ours log less (see logging.ts).
+      serializers: logSerializers as unknown as FastifyLoggerOptions['serializers'],
+      ...(options.logStream ? { stream: options.logStream } : {}),
+    },
+    trustProxy: options.config.trustProxy.length > 0 ? [...options.config.trustProxy] : false,
+    bodyLimit: BODY_LIMIT,
+    requestIdHeader: false,
+    logController: new LogController({ requestIdLogLabel: 'requestId' }),
+    genReqId: requestId,
+  });
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  app.addHook('onSend', async (request, reply) => {
+    reply.header('x-request-id', request.id);
+  });
+
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (hasZodFastifySchemaValidationErrors(error)) {
+      return reply.status(400).send(
+        errorBody('invalid_request', {
+          issues: issuesFrom(error.validation, error.validationContext),
+        }),
+      );
+    }
+    const status = typeof error.statusCode === 'number' ? error.statusCode : 500;
+    if (status >= 500) {
+      request.log.error({ err: error }, 'request failed');
+      return reply.status(500).send(errorBody('internal'));
+    }
+    return reply.status(status).send(errorBody(statusToCode(status)));
+  });
+
+  app.setNotFoundHandler((_request, reply) => reply.status(404).send(errorBody('not_found')));
+
+  await app.register(swagger, {
+    openapi: {
+      openapi: '3.0.3',
+      info: { title: 'API', version: API_VERSION },
+    },
+    transform: jsonSchemaTransform,
+    transformObject: jsonSchemaTransformObject,
+  });
+
+  // Routes opt in with `config: { rateLimit: { max, timeWindow } }` (GUARDRAILS §2.7: auth,
+  // checkout, OTP and webhook routes). The count is per client address (req.ip, see TRUST_PROXY).
+  await app.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: (_request, context) => ({
+      statusCode: context.statusCode,
+      ...errorBody('rate_limited'),
+    }),
+  });
+
+  const typed = app.withTypeProvider<ZodTypeProvider>();
+  const checks = options.readiness ?? {};
+  const timeoutMs = options.readinessTimeoutMs ?? 2000;
+
+  typed.get(
+    '/health',
+    { schema: { summary: 'Liveness', response: { 200: HealthResponse } } },
+    () => ({ status: 'ok' as const }),
+  );
+
+  typed.get(
+    '/ready',
+    { schema: { summary: 'Readiness', response: { 200: ReadyResponse, 503: ErrorBody } } },
+    async (request, reply) => {
+      const names = Object.keys(checks);
+      const results = await Promise.allSettled(
+        names.map((name) => withTimeout(checks[name] as ReadinessCheck, timeoutMs)),
+      );
+      const status: Record<string, 'ok' | 'failed'> = {};
+      names.forEach((name, i) => {
+        const r = results[i];
+        status[name] = r?.status === 'fulfilled' ? 'ok' : 'failed';
+        if (r?.status === 'rejected') request.log.warn({ check: name }, 'readiness check failed');
+      });
+      if (Object.values(status).every((s) => s === 'ok')) {
+        return reply.status(200).send({ status: 'ready', checks: status as Record<string, 'ok'> });
+      }
+      return reply.status(503).send(errorBody('not_ready', { checks: status }));
+    },
+  );
+
+  await app.register(
+    (scope, _opts, done) => {
+      // Signatures are verified on the exact bytes received (GUARDRAILS §2.5), so nothing here is
+      // parsed: every content type arrives as a Buffer.
+      scope.removeAllContentTypeParsers();
+      scope.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, next) => {
+        next(null, body);
+      });
+      options.webhooks?.(scope);
+      done();
+    },
+    { prefix: '/webhooks' },
+  );
+
+  return app;
+}

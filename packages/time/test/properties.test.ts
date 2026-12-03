@@ -1,0 +1,147 @@
+// Property tests for slot generation and opening hours over the DST zones of ARCHITECTURE §5.
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import {
+  Temporal,
+  dayRange,
+  isOpenAt,
+  localDate,
+  parseOpeningHours,
+  parseTimeZone,
+  slotsForDate,
+  wallClockKind,
+} from '../src/index.js';
+
+const ZONES = [
+  'America/New_York',
+  'Europe/London',
+  'Australia/Lord_Howe',
+  'Asia/Kathmandu',
+  'Pacific/Chatham',
+  'Africa/Nairobi',
+  'America/Santiago',
+].map((zone) => parseTimeZone(zone));
+
+const zoneArb = fc.constantFrom(...ZONES);
+
+/** A random date in 2020–2035, or one of the zone's DST transition dates in that year. */
+const dateArb = (zone: (typeof ZONES)[number]) =>
+  fc
+    .tuple(fc.integer({ min: 2020, max: 2035 }), fc.integer({ min: 0, max: 365 }), fc.boolean())
+    .map(([year, dayOfYear, onTransition]) => {
+      const first = Temporal.PlainDate.from({ year, month: 1, day: 1 });
+      const plain = first.add({ days: Math.min(dayOfYear, first.daysInYear - 1) });
+      if (!onTransition) return plain;
+      const transition = first.toZonedDateTime({ timeZone: zone }).getTimeZoneTransition('next');
+      if (transition === null) return plain;
+      // Alternate between the first and second transition of the year.
+      const second = dayOfYear % 2 === 1 ? transition.getTimeZoneTransition('next') : null;
+      return (second ?? transition).toPlainDate();
+    });
+
+/** The same interval on every day: opens at `opensMinute`, lasts `lengthMinutes` (< 24 h). */
+const hoursArb = fc.record({
+  opensMinute: fc.integer({ min: 0, max: 95 }).map((n) => n * 15),
+  lengthMinutes: fc.integer({ min: 1, max: 95 }).map((n) => n * 15),
+});
+
+const optionsArb = fc
+  .tuple(fc.constantFrom(5, 10, 15, 20, 30, 60), fc.integer({ min: 1, max: 4 }))
+  .map(([stepMinutes, multiple]) => ({ stepMinutes, durationMinutes: stepMinutes * multiple }));
+
+const hhmm = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+describe('slot properties', () => {
+  it('slots are sorted, unique, never in a gap, on the wall-clock grid, and inside opening hours', () => {
+    fc.assert(
+      fc.property(
+        zoneArb.chain((zone) => fc.tuple(fc.constant(zone), dateArb(zone))),
+        hoursArb,
+        optionsArb,
+        ([zone, date], { opensMinute, lengthMinutes }, options) => {
+          const closesMinute = (opensMinute + lengthMinutes) % 1440;
+          const hours = parseOpeningHours({
+            timeZone: zone,
+            weekly: [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+              day,
+              opens: hhmm(opensMinute),
+              closes: closesMinute === 0 ? '24:00' : hhmm(closesMinute),
+            })),
+          });
+          const slots = slotsForDate(hours, date, options);
+          const opens = date.toPlainDateTime(Temporal.PlainTime.from(hhmm(opensMinute)));
+
+          const labels = new Set<string>();
+          let previous: Temporal.Instant | undefined;
+          for (const slot of slots) {
+            if (previous !== undefined) {
+              expect(Temporal.Instant.compare(previous, slot)).toBe(-1);
+            }
+            previous = slot;
+
+            const wall = slot.toZonedDateTimeISO(zone).toPlainDateTime();
+            expect(labels.has(wall.toString())).toBe(false);
+            labels.add(wall.toString());
+            // The slot's own wall time exists and lies on the grid from the opening time.
+            expect(wallClockKind(wall, zone)).not.toBe('gap');
+            const offset = opens.until(wall, { largestUnit: 'minutes' }).minutes;
+            expect(offset % options.stepMinutes).toBe(0);
+            expect(offset).toBeGreaterThanOrEqual(0);
+            expect(offset).toBeLessThan(lengthMinutes);
+
+            expect(isOpenAt(hours, slot)).toBe(true);
+            const lastMoment = slot.add({ minutes: options.durationMinutes }).subtract({
+              nanoseconds: 1,
+            });
+            expect(isOpenAt(hours, lastMoment)).toBe(true);
+          }
+        },
+      ),
+      { numRuns: 150 },
+    );
+  }, 60_000);
+
+  it('a slot in a zone without transitions on that day is offered for every grid time that fits', () => {
+    fc.assert(
+      fc.property(hoursArb, optionsArb, fc.integer({ min: 0, max: 3000 }), (h, options, n) => {
+        const zone = parseTimeZone('Asia/Kathmandu');
+        const date = Temporal.PlainDate.from('2026-01-01').add({ days: n });
+        const closesMinute = (h.opensMinute + h.lengthMinutes) % 1440;
+        const hours = parseOpeningHours({
+          timeZone: zone,
+          weekly: [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+            day,
+            opens: hhmm(h.opensMinute),
+            closes: closesMinute === 0 ? '24:00' : hhmm(closesMinute),
+          })),
+        });
+        const expected =
+          h.lengthMinutes >= options.durationMinutes
+            ? Math.floor((h.lengthMinutes - options.durationMinutes) / options.stepMinutes) + 1
+            : 0;
+        expect(slotsForDate(hours, date, options)).toHaveLength(expected);
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
+describe('day properties', () => {
+  it('every instant lies inside the day range of its own local date', () => {
+    fc.assert(
+      fc.property(
+        zoneArb,
+        fc.integer({ min: Date.UTC(2020, 0, 1), max: Date.UTC(2036, 0, 1) }),
+        (zone, epochMs) => {
+          const instant = Temporal.Instant.fromEpochMilliseconds(epochMs);
+          const range = dayRange(localDate(instant, zone), zone);
+          expect(Temporal.Instant.compare(range.start, instant)).toBeLessThanOrEqual(0);
+          expect(Temporal.Instant.compare(instant, range.end)).toBe(-1);
+        },
+      ),
+      { numRuns: 500 },
+    );
+  });
+});

@@ -47,6 +47,21 @@ tester.run('no-literal-ui-strings', noLiteralUiStrings, {
     'const a = <p aria-labelledby="title hint" aria-live="polite" />;',
     'const a = <p className={open ? "grid gap-2" : "hidden"} />;',
     'const a = <div style={{ width: `${w}px` }} />;',
+    // Re-check review, S3 item 3: false positives.
+    'const a = <Image src={hero} alt={t("hero")} placeholder="blur" />;',
+    'const a = <Image src={hero} alt={t("hero")} placeholder="empty" />;',
+    'const a = <Script id="tag">{`window.queue = window.queue || []`}</Script>;',
+    'const a = <Script id="tag">{"Init Analytics"}</Script>;',
+    'const a = <iframe sandbox="allow-scripts allow-same-origin" />;',
+    'const a = <svg preserveAspectRatio="xMidYMid meet" />;',
+    'const a = <video controlsList="nodownload noplaybackrate" />;',
+    'const a = <Card headerClassName="Grid gap-2" bodyClassName="p-4 text-sm" />;',
+    'const a = <View tw="flex items-center gap-2" />;',
+    'const a = <Clock timeZone="America/New_York" />;',
+    'const a = <Label fontFamily="Inter Display" />;',
+    'const a = <Icon iconName="ShoppingCart" />;',
+    'const a = <Fade transition="Opacity 200ms ease" />;',
+    'const a = <div style={{ fontFamily: "Inter Display" }} />;',
   ],
   invalid: [
     { code: 'const a = <p>Hello</p>;', errors: [{ messageId: 'literal', line: 1 }] },
@@ -90,6 +105,17 @@ tester.run('no-literal-ui-strings', noLiteralUiStrings, {
     { code: 'const a = <Banner tagline="Welcome" />;', errors: 1 },
     { code: 'const a = <p>{open && "Open now"}</p>;', errors: 1 },
     { code: 'const a = <p>{note ?? "None"}</p>;', errors: 1 },
+    // Re-check review, S3 item 3: cheap misses.
+    { code: 'const a = <p>{"Hello".toUpperCase()}</p>;', errors: 1 },
+    { code: 'const a = <p>{["One", "Two"].join(", ")}</p>;', errors: 2 },
+    {
+      code: 'const a = <ul>{items.map((i) => { if (i.on) { return "Item"; } return null; })}</ul>;',
+      errors: 1,
+    },
+    { code: 'const a = <Pressable accessibilityValue={{ text: "Half full" }} />;', errors: 1 },
+    { code: 'const a = <Stack.Screen options={{ title: "Home" }} />;', errors: 1 },
+    { code: 'const a = <Image src={hero} placeholder="Blurred photo" />;', errors: 1 },
+    { code: 'const a = <input placeholder="blur me" />;', errors: 1 },
   ],
 });
 

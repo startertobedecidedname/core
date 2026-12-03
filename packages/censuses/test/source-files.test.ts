@@ -46,14 +46,24 @@ describe('source files', () => {
   });
 
   // Review B, item 8: build output in any form is skipped, and the root is found by its marker.
-  it('skips build and out directories', () => {
+  // Re-check review, S3 item 6: only a package's own build output is skipped, so source folders
+  // that happen to be called build or out (src/build, a route named out) are still scanned.
+  it('skips build and out directories at a package root only', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'pt-src-'));
     try {
-      for (const dir of ['src', 'build', 'out', 'pkg/build', 'pkg/src']) {
+      const dirs = ['src', 'build', 'out', 'pkg/build', 'pkg/out', 'pkg/src', 'pkg/src/build'];
+      for (const dir of [...dirs, 'pkg/src/out']) {
         mkdirSync(path.join(root, dir), { recursive: true });
         writeFileSync(path.join(root, dir, 'a.ts'), 'export {};\n');
       }
-      expect(listSourceFiles(root)).toEqual(['pkg/src/a.ts', 'src/a.ts']);
+      writeFileSync(path.join(root, 'package.json'), '{}\n');
+      writeFileSync(path.join(root, 'pkg', 'package.json'), '{}\n');
+      expect(listSourceFiles(root)).toEqual([
+        'pkg/src/a.ts',
+        'pkg/src/build/a.ts',
+        'pkg/src/out/a.ts',
+        'src/a.ts',
+      ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -1,0 +1,4 @@
+# Gitleaks configuration: the default rule set, with no allow-list.
+# Add an allow-list entry only with a reason, reviewed like a code change (docs/CI.md).
+[extend]
+useDefault = true

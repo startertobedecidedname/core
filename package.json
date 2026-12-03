@@ -1,0 +1,32 @@
+{
+  "name": "platform",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22 <23",
+    "pnpm": ">=10 <11"
+  },
+  "scripts": {
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:db": "turbo run test:db",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down --volumes",
+    "db:replay": "turbo run db:replay",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "licenses:check": "pnpm --filter @platform/ci run check-licenses",
+    "residue:scan": "pnpm --filter @platform/ci run scan-residue",
+    "audit:check": "pnpm audit --audit-level high",
+    "secrets:scan": "gitleaks git --no-banner --redact --exit-code 1 --ignore-gitleaks-allow --log-opts=\"--diff-merges=first-parent HEAD\" .",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "devDependencies": {
+    "@platform/config": "workspace:*",
+    "prettier": "catalog:",
+    "turbo": "2.11.13"
+  }
+}

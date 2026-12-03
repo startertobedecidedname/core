@@ -1,0 +1,8 @@
+[
+  {
+    "file": "package.json",
+    "rule": "or-true",
+    "match": "\"prepare\": \"git config core.hooksPath .githooks || true\"",
+    "reason": "The prepare script sets the git hooks path. It must not fail an install where git is absent, such as a container build without .git."
+  }
+]

@@ -1,0 +1,73 @@
+// Per-test-file database (QUALITY §1 rule 4). Call useTestDatabase() once at the top of a
+// *.db.test.ts file. Before the file's tests run, it clones the migrated template into a database
+// of the file's own; afterwards it closes the connections and drops that database.
+//
+// Tests connect as app_user (no superuser, no BYPASSRLS, owns nothing) through `db` or `pool()`.
+// Other roles are available through pool(role) for fixtures that app_user may not create.
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import pg from 'pg';
+import { afterAll, beforeAll, inject } from 'vitest';
+import { createDatabase, dropDatabase, randomId, withAdmin } from '../admin.js';
+import { roleUrl, type DbRole } from '../roles.js';
+
+export interface TestDatabase {
+  /** This file's database name. */
+  readonly name: string;
+  /** Drizzle over the app_user pool. */
+  readonly db: NodePgDatabase;
+  /** A pool connected as `role` (default app_user), created on first use. */
+  pool(role?: DbRole): pg.Pool;
+}
+
+export function useTestDatabase(): TestDatabase {
+  const { adminUrl, template, runId } = inject('platformDb');
+  const pools = new Map<DbRole, pg.Pool>();
+  let name: string | undefined;
+  let db: NodePgDatabase | undefined;
+
+  beforeAll(async () => {
+    const fileDb = `pt_${runId}_${randomId()}`;
+    await withAdmin(adminUrl, (client) => createDatabase(client, fileDb, { template }));
+    name = fileDb;
+  });
+
+  afterAll(async () => {
+    const all = [...pools.values()];
+    pools.clear();
+    db = undefined;
+    await Promise.all(all.map((p) => p.end()));
+    if (name !== undefined) {
+      const fileDb = name;
+      name = undefined;
+      await withAdmin(adminUrl, (client) => dropDatabase(client, fileDb));
+    }
+  });
+
+  const ready = (): string => {
+    if (name === undefined) {
+      throw new Error('useTestDatabase(): the database is available inside tests and hooks only');
+    }
+    return name;
+  };
+
+  const pool = (role: DbRole = 'app_user'): pg.Pool => {
+    const database = ready();
+    let p = pools.get(role);
+    if (!p) {
+      p = new pg.Pool({ connectionString: roleUrl(adminUrl, role, database), max: 4 });
+      pools.set(role, p);
+    }
+    return p;
+  };
+
+  return {
+    get name() {
+      return ready();
+    },
+    get db() {
+      db ??= drizzle({ client: pool('app_user') });
+      return db;
+    },
+    pool,
+  };
+}

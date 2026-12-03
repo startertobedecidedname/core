@@ -1,0 +1,28 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [".nvmrc", "pnpm-workspace.yaml"],
+  "tasks": {
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "typecheck": {
+      "dependsOn": ["transit"]
+    },
+    "lint": {
+      "dependsOn": ["transit"]
+    },
+    "test": {
+      "dependsOn": ["transit"]
+    },
+    "test:db": {
+      "dependsOn": ["transit"],
+      "env": ["DATABASE_ADMIN_URL", "PLATFORM_DB_PORT"],
+      "cache": false
+    },
+    "db:replay": {
+      "dependsOn": ["transit"],
+      "env": ["DATABASE_ADMIN_URL", "PLATFORM_DB_PORT"],
+      "cache": false
+    }
+  }
+}

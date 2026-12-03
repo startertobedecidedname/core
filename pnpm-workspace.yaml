@@ -1,0 +1,25 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+# One version of each shared tool across the repo. Packages refer to these with "catalog:".
+catalog:
+  '@eslint/js': 10.0.1
+  '@types/node': 22.20.7
+  '@types/pg': 8.23.1
+  drizzle-kit: 0.31.11
+  drizzle-orm: 0.45.4
+  pg: 8.23.1
+  eslint: 10.16.0
+  eslint-config-prettier: 10.1.9
+  globals: 17.15.0
+  prettier: 3.10.2
+  tsx: 4.23.15
+  typescript: 6.0.3
+  typescript-eslint: 8.74.0
+  vitest: 5.1.2
+
+# Install scripts are blocked by default. List a package here only when it truly needs one.
+onlyBuiltDependencies:
+  - esbuild

@@ -1,0 +1,22 @@
+{
+  "name": "@platform/ci",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CI gate scripts: licence check and mutation-residue scan (QUALITY §2).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "check-licenses": "tsx src/cli/check-licenses.ts",
+    "scan-residue": "tsx src/cli/scan-residue.ts"
+  },
+  "devDependencies": {
+    "@platform/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

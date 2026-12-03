@@ -1,0 +1,18 @@
+#!/bin/sh
+# Secret scan before every push (GUARDRAILS §2.1). Installed by `pnpm install` (the prepare script).
+# Scans the full history of each commit being pushed, merge commits by their first-parent diff
+# (plain `git log -p` shows none for a merge), and nothing else: other local branches are
+# not part of the push.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-push: gitleaks is required before every push. Install it (see docs/CI.md) and retry." >&2
+  exit 1
+fi
+
+zero=0000000000000000000000000000000000000000
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # deleting a remote branch pushes no content
+  gitleaks git --no-banner --redact --exit-code 1 --ignore-gitleaks-allow \
+    --log-opts="--diff-merges=first-parent $local_sha" . || status=1
+done
+exit $status

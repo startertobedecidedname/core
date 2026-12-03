@@ -1,0 +1,131 @@
+# CI gates from docs/QUALITY.md §2. One job so the dependency install runs once per run.
+# Every gate after the install runs even when an earlier gate fails, so a run reports all failures.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A PR's runs share a group, so a new push cancels the superseded run. Each push to main has a
+  # group of its own (its SHA): GitHub cancels an older *pending* run in a group even without
+  # cancel-in-progress, and every push to main must get its own result and residue scan.
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Postgres for the DB integration tests and the migration replay. Trust auth inside the
+    # runner's private network: the tests connect as app_user etc. without passwords.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_ADMIN_URL: postgres://postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout (full history for the secret and residue scans)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Gate 8. Runs before anything is installed, on the full history of HEAD (for a PR, the merge
+      # of the PR into main), merge commits included. See .github/actions/secret-scan.
+      - name: Secret scan (gitleaks)
+        uses: ./.github/actions/secret-scan
+
+      - name: Set up pnpm
+        if: ${{ !cancelled() }}
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Gate 1.
+      - name: Install (frozen lockfile)
+        id: install
+        if: ${{ !cancelled() }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore Turborepo cache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            turbo-${{ runner.os }}-
+
+      # Gate 2.
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm typecheck
+
+      # Gate 3.
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm lint
+
+      - name: Format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm format:check
+
+      # Gate 4.
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm test
+
+      - name: DB integration tests (migrated template, one database per test file, as app_user)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm test:db
+
+      # Gate 5.
+      # The journal check also needs the base: on a PR, the PR's base; on main, the previous head.
+      - name: Migration replay
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          MIGRATIONS_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          pnpm --filter @platform/db run db:check
+          pnpm --filter @platform/db run db:check-history "$MIGRATIONS_BASE"
+          pnpm db:replay
+
+      # Gate 9.
+      - name: Licence check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm licenses:check
+
+      # Gate 10.
+      - name: Vulnerability audit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm audit:check
+
+      # Gate 13. On a PR: the PR's changes. On main: the pushed commits.
+      - name: Mutation-residue scan
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          RESIDUE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: pnpm residue:scan "$RESIDUE_BASE"

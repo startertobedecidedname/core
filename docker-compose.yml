@@ -1,0 +1,25 @@
+# Local development services (ARCHITECTURE §13). Synthetic data only.
+# Postgres listens on 127.0.0.1 only, with trust auth for local connections, so no password is
+# needed or stored. Start: pnpm db:up   Stop: pnpm db:down   Reset all data: pnpm db:reset
+name: platform
+
+services:
+  db:
+    image: postgres:16-alpine
+    # The harness checks this name before superuser work on the default local URL.
+    command: ['postgres', '-c', 'cluster_name=platform-local']
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - '127.0.0.1:${PLATFORM_DB_PORT:-5433}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./packages/db/sql/roles.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

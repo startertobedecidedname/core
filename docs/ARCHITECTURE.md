@@ -1,0 +1,297 @@
+# Architecture
+
+These are decisions, not options. To change one, open a PR that edits this file and states the reason. That PR needs two reviews.
+
+## 1. Stack
+
+| Concern | Decision | Why |
+|---|---|---|
+| Language | **TypeScript (strict)** everywhere, Node 22 LTS | One language and one type system from the database row to the screen. Shared money, time and i18n packages. |
+| Monorepo | **pnpm workspaces + Turborepo** | Fast installs, strict dependency boundaries and cached task graphs. |
+| Database | **PostgreSQL 16+** (with PostGIS later, for marketplace geo) | Transactions, row-level security, exclusion constraints (bookings), full-text and trigram search, JSONB. |
+| DB access | **Drizzle ORM + drizzle-kit SQL migrations** | Explained below. |
+| API | **Fastify 5** + `fastify-type-provider-zod`; OpenAPI generated from the zod schemas | Fast and mature. The schemas are the contract, shared with clients from `packages/contracts`. |
+| Web | **Next.js (App Router)**: storefront, marketplace and business dashboard | SSR and streaming with CDN caching for storefronts under 1 s. React Server Components keep client JS small. |
+| Business app | **Expo (React Native)** with Reanimated, Gesture Handler and FlashList | One codebase for iOS and Android with native-thread animation. Phase 3. |
+| Styling | Web: Tailwind CSS with our own design tokens and Radix primitives. Native: our own components on the same tokens. | Full control of the look (no template look). Primitives are accessible by default. |
+| Auth | **Better Auth** (self-hosted, Postgres sessions) mounted in the API, behind `packages/auth` | Email magic link, passkeys, Google and Apple, and organisations/members, which map to business/staff. No per-user vendor fee, and the data stays in our database. If it blocks us, we swap it behind the package boundary. |
+| Jobs | **pg-boss** (Postgres-backed queue) | Jobs are enqueued **in the same transaction** as the business write (a transactional outbox for free). No second datastore is needed for correctness. |
+| Cache / rate limits | Redis (managed), **never a source of truth** | Rate-limit counters and short-lived caches only. |
+| Files | S3-compatible object storage, behind an image CDN with resizing | Menu photos, logos and invoice PDFs. |
+| AI import | Vision LLM behind `packages/ai-import`. The model id is configuration. | Turns a photo into a draft catalogue as structured JSON, validated by zod. A human always reviews the draft. |
+| Errors / tracing | OpenTelemetry + Sentry (scrubbed) + pino logs | See §12. |
+
+**Why Drizzle over Prisma.** We need four things from the data layer:
+- RLS context set per transaction (`SET LOCAL app.business_id`);
+- hand-written SQL for policies, triggers and exclusion constraints;
+- `bigint` money columns;
+- tests that run on a database built from the **real migrations**.
+
+Drizzle fits these needs:
+- It is SQL-first.
+- Its migrations are plain SQL files that we review and may edit, so policies and triggers live next to the tables.
+- It has no generated client binary to drift between branches.
+- Its transactions are ordinary, so setting the RLS context per transaction is trivial.
+
+Prisma's schema-push workflow and generated client made it easy to test against a database that lacked the policies and triggers the migrations create. Avoid that trap (LESSONS #9).
+
+## 2. Repository layout
+```
+apps/
+  api/            Fastify HTTP API (also serves webhooks)
+  worker/         pg-boss job runners (same image as api, different entrypoint)
+  web/            Next.js: storefront (/[slug]), marketplace (/), dashboard (/dashboard)
+  business/       Expo business app (Phase 3)
+packages/
+  db/             Drizzle schema, SQL migrations, RLS helpers, test DB harness
+  contracts/      zod request/response schemas + generated OpenAPI + typed client
+  money/          Money type, currency table, arithmetic, allocation, formatting
+  time/           Clock, zoned date-times, opening hours, slot math (Temporal)
+  i18n/           ICU message catalogs, locale negotiation, formatters
+  intl-data/      countries, phone (libphonenumber-js), address model, tax modes
+  auth/           auth wrapper, roles, permission checks
+  payments/       PaymentProvider interface, registry, adapters (stripe/, cash/, bank/)
+  billing/        plans, price book, fee ledger, invoices, billing rails, dunning
+  vault/          envelope encryption + KeyProvider (KMS)
+  notify/         channels (whatsapp, email, sms, push), templates, consent, logs
+  ui/             web design system (tokens, components, motion)
+  ui-native/      native design system (Phase 3)
+  brand/          brand config (name, colours, logos, domains), loaded from env/config
+  censuses/       source-scanning tests (see QUALITY §4)
+  config/         eslint, tsconfig, prettier presets
+tools/
+  ci/             CI gate scripts that are not censuses: licence check, mutation-residue scan of the diff
+```
+Package rules:
+- An app may import packages. A package never imports an app.
+- `money`, `time`, `i18n` and `intl-data` have no I/O.
+- `payments` adapters are the only code that may import provider SDKs.
+
+## 3. Multi-tenancy
+- **The tenant is the business** (table `businesses`). Every business-owned table has `business_id uuid not null`, with an index whose first column is `business_id`.
+- **Postgres RLS on every business-owned table** (`ENABLE` + `FORCE`). The policy is:
+  ```sql
+  business_id = current_setting('app.business_id')::uuid
+  ```
+- Users and connections:
+  - The API connects as `app_user`, a role with **no BYPASSRLS** that does not own the tables.
+  - Migrations run as `app_owner`.
+  - Platform-wide jobs, such as billing close, use a separate `app_platform` role with explicit, audited policies. Even these jobs read one business at a time where possible.
+- **`withBusiness(businessId, fn)`** opens a transaction and runs `SET LOCAL app.business_id`. All tenant reads and writes go through it. A request handler never gets a raw pool connection.
+- **Customer-facing reads** (storefront, tracking page) resolve the business from the slug or token first, then call `withBusiness`.
+- **The marketplace** reads only from `public_listings`, a projection table or view with published, public columns only, through role `app_marketplace`. It never reads tenant tables directly.
+- **Customers are not tenants.** A guest order stores the minimum contact details on the order row, under the business. Optional customer accounts (Phase 4) live in a global `customers` table and are linked to orders by id. They do not give a business access to the customer's other orders.
+- **Tests:**
+  - An isolation test kit creates businesses A and B. For every route and every repository function, it asserts that A cannot read, list, update or delete B's rows, with 404 and not 403 so that existence does not leak.
+  - A census fails when a table has `business_id` and no policy, or has neither and is missing from the `GLOBAL_TABLES` allow-list (each entry with a reason).
+
+## 4. Money
+- The type is `Money = { amountMinor: number; currency: CurrencyCode }`.
+  - `amountMinor` is an **integer** in the currency's minor unit (USD cents, JPY yen, KWD fils).
+  - It is asserted with `Number.isSafeInteger`, and stored as `bigint` with a `char(3)` currency column next to it.
+- **Never floats.** No `parseFloat`, `toFixed`, `* 0.08` or `Math.round(x * 100)` on money. A census enforces this.
+- Percentages are integer **basis points**: 8% = `800`. A fee is computed as:
+  ```
+  roundHalfUp(baseMinor * bps / 10000)
+  ```
+  using bigint math inside `packages/money`.
+- Splitting an amount, such as a refund across lines, uses `allocate()`, which distributes the remainders deterministically so that the parts always sum to the whole.
+- **Currency table:** ISO 4217 code → minor-unit exponent (0, 2 or 3), kept in `packages/money/currencies.ts` with tests.
+  - Provider quirks are translated **only inside the adapter**. For example, a provider may want a zero-decimal currency in a different unit, or require some amounts to be multiples of 100.
+- **One currency per business** in v1 (`businesses.currency`). Every order, line, fee and invoice line repeats its currency. Arithmetic on mixed currencies throws.
+- **Totals are frozen at order time.** Prices, options, tax rates, fee bps and rounding are snapshotted on the order. Later edits never change a placed order.
+- **Display:** `Intl.NumberFormat(locale, { style: 'currency', currency })`. The locale comes from the viewer and the currency from the business.
+- **Input:** a locale-aware parser converts the typed text to minor units and refuses more decimals than the currency allows.
+
+## 5. Time
+- Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`.
+- Every business has `timezone` (IANA, e.g. `Europe/London`). Opening hours, staff schedules and recurring rules are stored as **local wall-clock rules plus the time zone**, never as UTC offsets.
+- Wall-clock times are converted to instants with `disambiguation: 'compatible'`:
+  - A time in a spring-forward gap moves forward. A slot that starts inside the gap is not offered.
+  - A time in a fall-back overlap takes the earlier instant. Duplicate slots are suppressed.
+- **Clock injection:** code asks a `Clock` for "now"; there is no bare `Date.now()` in domain code (a census enforces this). Tests use a fixed clock.
+- Within one transaction, comparisons use either the database's time or the app's time, never both together.
+- **Required DST tests:**
+  - `America/New_York` and `Europe/London` (both transitions);
+  - `Australia/Lord_Howe` (30-minute DST);
+  - `Asia/Kathmandu` (+05:45);
+  - `Pacific/Chatham` (+12:45/+13:45);
+  - a zone with no DST.
+- Billing periods and "today" counters are computed in the **business's** time zone.
+
+## 6. i18n and international data
+- **Catalogues:** ICU MessageFormat JSON, one file per locale and namespace, in `packages/i18n`.
+  - Web uses `next-intl`. The API (notifications, emails, PDFs) and the Expo app use `use-intl`'s `createTranslator`, which is the same message format.
+- **Literal user-facing strings in JSX or templates fail lint.** Brand text comes from `packages/brand`.
+- The pseudo-locale `en-XA` (accented and lengthened text) is used in CI screenshots to catch missing keys and overflow.
+- Layout uses CSS logical properties (`margin-inline-start`) from day one, so that right-to-left languages are a later translation job, not a rewrite.
+- **Locale:** for the customer, from `Accept-Language`, then the user's choice, then the business default. For the business user, from their own setting.
+- Business content (item names) is stored in the business's language. Optional translations come later.
+- **Phones:** E.164 in storage, parsed and validated with `libphonenumber-js`, with the business's country as the default region. No country allow-list in the core.
+- **Addresses** are stored as:
+  ```
+  { lines: string[1..4], locality?, region?, postalCode?, countryCode (ISO 3166-1 alpha-2), geo? }
+  ```
+  - Strict validation applies only to `countryCode`.
+  - Display follows a per-country format table; addresses are never re-ordered on save.
+- **Tax:**
+  - Each business defines tax rates (name, rate in bps, inclusive or exclusive) and assigns them per item or category, with a business default.
+  - Tax is computed per line, with the rounding mode set per business.
+  - The rates are snapshotted on the order.
+  - The platform does not file taxes for businesses.
+
+## 7. Payments: the provider plug
+Every provider is an adapter in `packages/payments/<provider>`, behind the interface below. Checkout code never imports a provider SDK.
+
+```ts
+interface PaymentProvider {
+  id: ProviderId;                              // 'stripe' | 'cash' | 'bank_transfer' | ...
+  connectMode: 'oauth' | 'keys' | 'none';
+  // Connection
+  startConnect?(businessId, returnUrl): Promise<{ redirectUrl: string; state: string }>;
+  completeConnect?(businessId, params): Promise<ConnectedAccount>;       // OAuth callback
+  saveKeys?(businessId, sealed: VaultRef): Promise<ConnectedAccount>;    // pasted keys
+  getCapabilities(account): Promise<{ canCharge: boolean; currencies: CurrencyCode[] }>;
+  disconnect(account): Promise<void>;
+  // Money
+  createPayment(account, req: {
+    attemptId: string; idempotencyKey: string; amount: Money;
+    description: string; returnUrl: string; metadata: { orderId?: string; bookingId?: string };
+  }): Promise<{ providerPaymentId: string; clientAction: HostedAction }>; // hosted page/fields only
+  confirm(account, providerPaymentId): Promise<ProviderPaymentState>;    // SERVER-SIDE lookup
+  parseWebhook(rawBody: Buffer, headers, account?): Promise<VerifiedEvent>; // signature verified on raw bytes
+  refund(account, providerPaymentId, amount: Money, idempotencyKey): Promise<ProviderRefundState>;
+}
+```
+
+**Payment attempt states:**
+```
+created → requires_action → processing → succeeded | failed | canceled
+```
+- `succeeded` is final. Refunds are separate `refunds` rows, with their own states.
+- A transition happens only through `applyProviderState()`. It does so only when **all** of these hold:
+  1. The signature on the event is verified, or the state came from our own server-side `confirm()` call.
+  2. The provider payment id matches the attempt's.
+  3. The amount and currency equal the attempt's.
+  4. The connected account is the business's.
+  5. The transition is forward.
+- The browser return URL only triggers a `confirm()` lookup; it never changes state itself.
+
+**Idempotency:**
+- Unique `(business_id, idempotency_key)` on attempts.
+- Unique `(provider, provider_payment_id)`.
+- Unique `(provider, provider_event_id)` on `payment_events`, which is append-only.
+- The client sends one `Idempotency-Key` per checkout attempt. Retries reuse it.
+- The provider call happens **after** the attempt row is committed. The attempt id goes to the provider as its idempotency key and metadata.
+
+**Reconciliation:**
+- A job looks up every attempt that is not final and is older than N minutes, then on a back-off schedule.
+- After a limit, an attempt that is still unresolved raises an alert. It is never dropped silently.
+
+**Stripe (first adapter):**
+- Connect **Standard**: existing accounts connect by OAuth; new ones are onboarded through Stripe's hosted onboarding. Check Stripe's current docs for the recommended flow before building.
+- We store only the `acct_…` id.
+- Charges are **direct charges** on the connected account, made with the Payment Element or Checkout, which are hosted fields.
+- **No application fee in v1**: the fee is billed monthly. This is a possible later change and needs a product decision.
+- Webhooks arrive at a Connect endpoint with the platform's signing secret.
+
+**Cash and bank transfer** are adapters with `connectMode: 'none'`. They are confirmed by a business user's action ("mark paid"), which is audited with the user and the time. They never create an attempt in `succeeded` without that action.
+
+## 8. Credentials vault
+- **Envelope encryption:**
+  - Each secret gets a fresh 256-bit data key (AES-256-GCM, random 96-bit nonce, AAD = `business_id|provider|purpose|version`).
+  - The data key is wrapped by a key-encryption key in a **cloud KMS** (AWS KMS), through a `KeyProvider` interface.
+  - In local and test environments, a `DevKeyProvider` is used. It refuses to start when `NODE_ENV=production`.
+- Table `vault_secrets`: `(id, business_id, purpose, ciphertext, nonce, wrapped_key, kek_id, version, created_at, rotated_at)`.
+- **Decrypt** happens only inside `packages/vault`, only within one adapter call, and never into logs or responses. The dashboard shows the last 4 characters, stored separately.
+- **Rotation:** re-wrapping the data keys under a new key-encryption key is a background job, and it is audited.
+- **Access** is gated by an allow-list of `(caller, purpose)` pairs. Every decrypt writes an audit row.
+
+## 9. Platform billing (subscription + fee)
+- **Tables:**
+  - `plans` and `price_book`: price per plan per currency, versioned and effective-dated.
+  - `subscriptions`: business, plan, status (`trialing`, `active`, `past_due`, `paused`, `canceled`), period anchor, and time zone.
+  - `fee_ledger` (append-only): entries `accrue` and `reverse`, each with `business_id`, the order or booking id, the base, the bps, the fee, the currency and the timestamp.
+  - `platform_invoices`, `platform_invoice_lines` and `platform_charges`.
+- **Accrual** writes a ledger entry in the same transaction as the order state change that triggers it (see PRODUCT §3). A unique key `(source_id, kind)` stops double accrual.
+- **Period close** runs as a job per business at its anchor, in its time zone. It:
+  1. sums the ledger for the period, by currency;
+  2. adds the subscription line;
+  3. issues an immutable invoice with a number from a sequence that has no gaps.
+- **Billing rail interface:**
+  ```
+  setupPaymentMethod, chargeInvoice(idempotencyKey = invoice id), confirm, refund
+  ```
+  - The first rail is Stripe on the platform's own account: a SetupIntent to save the card, then an off-session PaymentIntent.
+  - Local rails come later (P5), such as bank transfer recorded by a person with a reference and a second person's approval.
+- **Dunning** is a state machine on the subscription:
+  ```
+  active → past_due (reminder) → retries → paused (storefront stops new orders) → active on payment
+  ```
+  - Pausing is a single flag checked at checkout and at booking creation.
+  - Orders already accepted still finish.
+- The invoice currency is the business's currency where the rail supports it. Otherwise it is USD at a recorded rate (source and timestamp stored).
+
+## 10. Notifications
+- `packages/notify` has a single entry point, `send(event, recipient, locale)`. Event templates are i18n messages.
+- **Channels:** WhatsApp (the official WhatsApp Business Platform / Cloud API with pre-approved templates per locale), email (a transactional provider over HTTPS), SMS (a global provider) and push (Expo, Phase 3).
+- **Channel choice:**
+  - The default order is: WhatsApp if the recipient opted in and a template exists, else email, else SMS.
+  - Businesses can change the order. SMS has per-country cost caps.
+- **Consent** is recorded in `consent_records` (append-only; a withdrawal is a new row). Marketing messages are separate from transactional ones and are off by default.
+- **OTP and fraud:**
+  - No SMS OTP on open signup.
+  - Where a code to a phone is unavoidable, it has rate limits per phone, IP, device and country, a daily spend ceiling, and provider fraud protection.
+- Every send is enqueued through the outbox and logged to `notification_log` (recipient hashed, template, channel and status). Failures retry with back-off, then fall back to the next channel.
+- New-order alerts to businesses are persistent: they repeat until acknowledged and escalate to another channel.
+
+## 11. Jobs and queues
+- pg-boss queues. **Enqueue inside the business transaction** (outbox), so that a committed order always has its notification and fee-accrual jobs.
+- Every job:
+  - is idempotent (keyed);
+  - has a timeout, retries with back-off, and a dead-letter queue;
+  - has a handler registered at boot. A census fails if a queue name is enqueued with no handler.
+- Scheduled jobs (billing close, reminders, reconciliation, trial reminders) run under singleton keys, so that two workers never run the same period.
+- Health: the worker reports a heartbeat. Readiness fails if the scheduler has stalled or has never started.
+
+## 12. Observability
+- **Logs:** pino JSON with a request id and business id.
+  - Redaction is by **allow-list**: only known-safe fields are logged.
+  - Names, phone numbers, emails, addresses, tokens and keys are never logged; phone numbers and emails appear hashed if they are needed for correlation.
+- **Traces:** OpenTelemetry across web, API, worker and database.
+- **Errors:** Sentry on web, API, worker and app, with a `beforeSend` scrubber and no request bodies.
+- **Metrics:**
+  - requests and latency per route;
+  - payment attempts by state;
+  - unreconciled attempts older than N minutes (alerted);
+  - webhook failures;
+  - job lag;
+  - notification failures by channel;
+  - dunning counts.
+- **Real-user monitoring (RUM):** Core Web Vitals reported from the storefront and dashboard, by country and connection type.
+- **The audit log** (`audit_logs`) is append-only and DB-enforced: triggers reject UPDATE and DELETE, and `app_user` gets no UPDATE or DELETE grant. Each row is hash-chained to the previous one. It records who did what, to what, and when, for every money, auth, settings, payments-connection and vault action.
+
+## 13. Environments
+| Env | Purpose | Data |
+|---|---|---|
+| local | Docker Compose: Postgres + Redis; provider sandboxes; DevKeyProvider | Synthetic only |
+| test (CI) | Fresh Postgres built **from migrations**; tests run as `app_user` with RLS on | Synthetic only |
+| preview | A per-PR web preview against staging's API (web-only changes) | Synthetic |
+| staging | Full stack, provider **test modes**, real KMS (separate key) | Synthetic |
+| production | Full stack, live providers | Real; access audited; personal rows are never read in tooling |
+
+- Configuration is read from env through one validated schema (zod) at boot. **Boot guards:** production refuses to start with:
+  - a dev key provider;
+  - test provider keys;
+  - missing webhook secrets;
+  - a missing brand config;
+  - RLS bypass.
+
+  A boot guard is never relaxed silently.
+- **Migrations:**
+  - forward-only and backward-compatible (expand, migrate, contract);
+  - run by the deploy pipeline before the new code goes live.
+- Infrastructure as code. Secrets live in the cloud secret manager. Production deploys happen only on the product lead's go (GUARDRAILS §7).
+
+## 14. Brand
+`packages/brand` loads `{ name, legalName, domains, colours, logo assets, support contacts }` (the name from env `BRAND_NAME`) from config at build time and at runtime. No default brand name ships in code: a missing `BRAND_NAME` fails the production boot guard, and dev uses the placeholder `Platform`. Code, templates, emails and app config read from it. A census forbids brand-like literals outside the config.

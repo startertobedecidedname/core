@@ -194,4 +194,123 @@ describe('i18n key census: planted violations', () => {
       [`${CAT}/en/other.json`, 'i18n/invalid-catalogue'],
     ]);
   });
+
+  // Review A, finding 2: a translator value the census cannot follow is a finding, never ignored.
+  const T = "  const t = getTranslator(locale, 'common');";
+  it.each([
+    ['an alias', `${T}\n  const tt = t;\n  return tt('missing');`, 'a.ts', 4],
+    ['an inline call', "  return getTranslator(locale, 'common')('missing');", 'a.ts', 3],
+    [
+      'destructuring',
+      "  const { rich } = getTranslator(locale, 'common');\n  return rich('missing');",
+      'a.ts',
+      3,
+    ],
+    [
+      'a property',
+      "  const o = { t: getTranslator(locale, 'common') };\n  return o.t('missing');",
+      'a.ts',
+      3,
+    ],
+    ['an argument to a helper', `${T}\n  return helper(t);`, 'a.ts', 4],
+    ['a component prop', `${T}\n  return <Row t={t} />;`, 'a.tsx', 4],
+    ['element access', `${T}\n  return t['rich']('missing');`, 'a.ts', 4],
+    ['t.call', `${T}\n  return t.call(null, 'missing');`, 'a.ts', 4],
+    [
+      'a later assignment',
+      "  let u;\n  u = getTranslator(locale, 'common');\n  return u('missing');",
+      'a.ts',
+      4,
+    ],
+    ['a let binding', "  let u = getTranslator(locale, 'common');\n  return u('missing');", 'a.ts', 3],
+    [
+      'a block-scoped var',
+      "  if (locale) {\n    var v = getTranslator(locale, 'common');\n  }\n  return v('missing');",
+      'a.ts',
+      4,
+    ],
+    [
+      'the factory as a value',
+      "  const f = getTranslator;\n  return f(locale, 'common')('missing');",
+      'a.ts',
+      3,
+    ],
+  ])('reports a translator used through %s', (_name, body, file, line) => {
+    const findings = check({ [file]: page(body) }, [catalogue('en', 'common', {})]);
+    expect(findings.map((f) => [f.file, f.line, f.rule])).toContainEqual([
+      file,
+      line,
+      'i18n/unresolved-translator',
+    ]);
+  });
+
+  it.each([
+    [
+      'a class field',
+      "class A {\n  t = getTranslator('en', 'common');\n  go() {\n    return this.t('missing');\n  }\n}",
+      2,
+    ],
+    ['an exported translator', "export const t = getTranslator('en', 'common');", 1],
+    [
+      'an aliased factory import',
+      "import { getTranslator as gt } from '@platform/i18n';\nconst t = gt('en', 'common');\nexport const x = t('missing');",
+      1,
+    ],
+    ['a re-export of a translator', "const t = getTranslator('en', 'common');\nexport { t };", 2],
+  ])('reports %s', (_name, source, line) => {
+    const findings = check({ 'a.ts': source }, [catalogue('en', 'common', {})]);
+    expect(findings.map((f) => [f.file, f.line, f.rule])).toContainEqual([
+      'a.ts',
+      line,
+      'i18n/unresolved-translator',
+    ]);
+  });
+
+  it('allows an unresolved translator only through an allow-list entry with a reason', () => {
+    const source = page(`${T}\n  return helper(t);`);
+    const entry: I18nAllowEntry = {
+      file: 'a.ts',
+      rule: 'i18n/unresolved-translator',
+      match: 'return helper(t);',
+      keys: [],
+      reason: 'the helper is checked separately',
+    };
+    expect(check({ 'a.ts': source }, [catalogue('en', 'common', {})], [entry])).toEqual([]);
+  });
+
+  it('reads a key through a type assertion as the literal key', () => {
+    const findings = check({ 'a.ts': page(`${T}\n  return t('open' as never);`) }, [
+      catalogue('en', 'common', { open: 'Open' }),
+    ]);
+    expect(findings.map(formatFinding)).toEqual([]);
+  });
+
+  // Review A, finding 3.
+  it('refuses a dynamic-call allow-list entry with no keys', () => {
+    const source = page(`${T}\n  return t(key);`);
+    const entry: I18nAllowEntry = {
+      file: 'a.ts',
+      rule: 'i18n/dynamic-key',
+      match: 'return t(key);',
+      keys: [],
+      reason: 'hides everything',
+    };
+    const findings = check({ 'a.ts': source }, [catalogue('en', 'common', {})], [entry]);
+    expect(findings.map((f) => f.rule)).toContain('i18n/invalid-allowlist');
+  });
+
+  it('refuses catalogue keys that would touch an object prototype', () => {
+    const findings = check({}, [
+      {
+        path: `${CAT}/en/common.json`,
+        locale: 'en',
+        namespace: 'common',
+        text: '{ "__proto__": "x", "constructor": "y" }',
+      },
+    ]);
+    expect(findings.map((f) => [f.line, f.rule])).toEqual([
+      [1, 'i18n/invalid-catalogue'],
+      [1, 'i18n/invalid-catalogue'],
+    ]);
+  });
 });

@@ -19,6 +19,14 @@ describe('text direction', () => {
     expect(isRtl('az')).toBe(false);
   });
 
+  // Review A, item 8: historic right-to-left scripts too.
+  it.each(['arc-Armi', 'ae-Avst', 'phn-Phnx', 'sog-Sogd', 'xpr-Prti', 'xmn-Mani'])(
+    '%s is RTL',
+    (tag) => {
+      expect(isRtl(tag)).toBe(true);
+    },
+  );
+
   it('refuses a tag that is not BCP 47', () => {
     expect(() => isRtl('not a locale')).toThrow(RangeError);
   });

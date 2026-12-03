@@ -67,11 +67,30 @@ describe('negotiateLocale', () => {
     );
   });
 
-  it('never picks the pseudo-locale by fallback, only by exact request', () => {
+  it('serves the pseudo-locale only on an explicit, exact user choice', () => {
+    expect(negotiate({ userChoice: 'en-XA' })).toBe('en-XA');
     expect(negotiate({ acceptLanguage: 'en-US' })).toBe('en');
+    // A browser header or a business default never selects it (review B, item 3).
+    expect(negotiate({ acceptLanguage: 'en-XA' })).toBe('en');
+    expect(negotiate({ businessDefault: 'en-XA' })).toBe('en');
+    expect(negotiate({ userChoice: 'en-XA-x-test' })).toBe('en');
     // With no plain `en`, the last resort is the first supported locale that is not the pseudo one.
     expect(negotiateLocale({ acceptLanguage: 'en-US' }, ['en-XA', 'fr'])).toBe('fr');
-    expect(negotiate({ acceptLanguage: 'en-XA' })).toBe('en-XA');
+  });
+
+  // Review A, item 5: a region-qualified choice or default is matched like a header entry.
+  it('matches a region-qualified user choice and business default', () => {
+    expect(negotiate({ userChoice: 'fr-CA', acceptLanguage: 'zh-CN' })).toBe('fr');
+    expect(negotiate({ businessDefault: 'pt-PT' })).toBe('pt-BR');
+    expect(negotiate({ acceptLanguage: 'de', businessDefault: 'zh-TW' })).toBe('zh-Hant');
+    expect(negotiate({ businessDefault: 'es-MX' })).toBe('en');
+  });
+
+  // Review A, item 8: Norwegian `no` is the macrolanguage of Bokmål `nb`.
+  it('treats no and nb as the same language', () => {
+    expect(negotiateLocale({ acceptLanguage: 'no' }, ['en', 'nb'])).toBe('nb');
+    expect(negotiateLocale({ acceptLanguage: 'nb-NO' }, ['en', 'no'])).toBe('no');
+    expect(negotiateLocale({ acceptLanguage: 'nn' }, ['en', 'nb'])).toBe('en');
   });
 
   it('falls back to the business default, then to en', () => {

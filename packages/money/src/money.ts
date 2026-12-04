@@ -121,8 +121,9 @@ export function times(a: Money, quantity: number): Money {
 
 /**
  * `a * numerator / denominator`, rounded with `mode` (default half up). Used for proportional
- * amounts: a fee reversed in proportion to a partial refund, or tax included in a gross price
- * (`gross * bps / (10000 + bps)`).
+ * amounts: a fee reversed in proportion to a partial refund, or tax at a rate in parts per million
+ * (8.875% = 88750): exclusive `base * ppm / 1000000`, included in a gross price
+ * `gross * ppm / (1000000 + ppm)` (ARCHITECTURE §4).
  *
  * Repeated partial refunds must be computed cumulatively, never one by one:
  * `multiplyRatio(fee, refundedSoFar, base) - alreadyReversed`. Rounding each refund separately
@@ -145,7 +146,8 @@ export function multiplyRatio(
 
 /**
  * `a` times a rate in integer basis points (8% = 800), rounded with `mode` (default half up):
- * `roundHalfUp(baseMinor * bps / 10000)`, the fee and tax formula of ARCHITECTURE §4.
+ * `roundHalfUp(baseMinor * bps / 10000)`, the fee formula of ARCHITECTURE §4. Tax rates are in
+ * parts per million and use `multiplyRatio()`.
  */
 export function multiplyBps(a: Money, bps: number, mode: RoundingMode = 'halfUp'): Money {
   assertInteger(bps, 'bps');

@@ -165,7 +165,7 @@ describe('comparison', () => {
   });
 });
 
-describe('multiplyBps(): fees and tax at integer basis points (ARCHITECTURE §4)', () => {
+describe('multiplyBps(): fees at integer basis points (ARCHITECTURE §4)', () => {
   // fee = roundHalfUp(baseMinor * bps / 10000). 8% = 800 bps.
   it.each([
     // [currency, base, bps, fee]
@@ -268,9 +268,17 @@ describe('multiplyRatio(): proportional amounts', () => {
     );
   });
 
-  it('extracts inclusive tax: gross * bps / (10000 + bps)', () => {
-    // 20% VAT included in EUR 12.00 -> 2.00.
-    expect(multiplyRatio(money(1200, 'EUR'), 2000, 12000)).toEqual(money(200, 'EUR'));
+  it('extracts inclusive tax at a ppm rate: gross * ppm / (1000000 + ppm)', () => {
+    // 20% VAT (200000 ppm) included in EUR 12.00 -> 2.00.
+    expect(multiplyRatio(money(1200, 'EUR'), 200_000, 1_200_000)).toEqual(money(200, 'EUR'));
+  });
+
+  it('computes exclusive tax at a ppm rate: base * ppm / 1000000', () => {
+    // 8.875% (88750 ppm) on USD 10.00 is 88.75 cents -> 89 half up; on JPY 1000 it is 88.75 -> 89;
+    // on KWD 10.000 it is 887.5 fils -> 888.
+    expect(multiplyRatio(money(1000, 'USD'), 88_750, 1_000_000)).toEqual(money(89, 'USD'));
+    expect(multiplyRatio(money(1000, 'JPY'), 88_750, 1_000_000)).toEqual(money(89, 'JPY'));
+    expect(multiplyRatio(money(10_000, 'KWD'), 88_750, 1_000_000)).toEqual(money(888, 'KWD'));
   });
 
   it('refuses a zero or non-integer denominator and a non-integer numerator', () => {

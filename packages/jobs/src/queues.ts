@@ -3,8 +3,11 @@
 // worker's handler map is typed against this registry (a queue without a handler does not compile),
 // and the queue-handler census checks both directions in the source.
 //
-// Payloads hold ids and short codes only, never personal data: a job row is not under RLS, it is
-// kept after it runs (pg-boss retention), and it is visible to the worker for every business.
+// Payloads hold ids and short codes only, never personal data: a pg-boss job row is not under RLS,
+// it is kept after it runs (pg-boss retention), and the worker sees it for every business.
+//
+// Names: a platform queue's name starts with `platform.`, a business queue's never does (the outbox
+// refuses `platform.*` and `*.dead` at the database), and `.dead` is reserved for dead-letter queues.
 
 /**
  * `business`: the job belongs to one business. It is enqueued inside that business's tenant
@@ -31,8 +34,12 @@ export interface QueueDefinition<
 > {
   readonly name: Name;
   readonly scope: Scope;
-  /** The queue that holds this queue's jobs once their retries are spent. */
-  readonly deadLetter: `${Name}.dead`;
+  /**
+   * The queue that holds this queue's jobs once their retries are spent, kept for
+   * DEAD_LETTER_RETENTION_SECONDS; or null for a queue whose failures need no keeping (the
+   * heartbeat: the next beat replaces a missed one).
+   */
+  readonly deadLetter: `${Name}.dead` | null;
   readonly retry: RetryPolicy;
   /** Validates a payload; throws on anything else. Runs on enqueue and again in the worker. */
   parse(payload: unknown): Payload;
@@ -52,16 +59,29 @@ export const DEFAULT_RETRY: RetryPolicy = Object.freeze({
 // print and to use as keys. `.dead` is reserved for dead-letter queues.
 const QUEUE_NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 
+/**
+ * How long a dead-lettered job is kept: the longest pg-boss allows (365 days), so a failure is never
+ * dropped silently before someone has looked at it.
+ */
+export const DEAD_LETTER_RETENTION_SECONDS = 365 * 24 * 60 * 60;
+
 export function defineQueue<const Name extends string, Payload, const Scope extends QueueScope>(
   name: Name,
   options: {
     scope: Scope;
     parse: (payload: unknown) => Payload;
     retry?: Partial<RetryPolicy>;
+    /** Default true. */
+    deadLetter?: boolean;
   },
 ): QueueDefinition<Name, Payload, Scope> {
   if (!QUEUE_NAME.test(name) || name.length > 100 || name.endsWith('.dead')) {
     throw new TypeError(`defineQueue: invalid queue name "${name}"`);
+  }
+  if (name.startsWith('platform.') !== (options.scope === 'platform')) {
+    throw new TypeError(
+      `defineQueue: "${name}": platform queues, and only they, are named platform.<what>`,
+    );
   }
   const retry = { ...DEFAULT_RETRY, ...options.retry };
   for (const [key, value] of Object.entries(retry)) {
@@ -72,7 +92,7 @@ export function defineQueue<const Name extends string, Payload, const Scope exte
   return Object.freeze({
     name,
     scope: options.scope,
-    deadLetter: `${name}.dead` as const,
+    deadLetter: options.deadLetter === false ? null : (`${name}.dead` as const),
     retry: Object.freeze(retry),
     parse: options.parse,
   });
@@ -97,8 +117,10 @@ export const QUEUES = Object.freeze({
   heartbeat: defineQueue('platform.heartbeat', {
     scope: 'platform',
     parse: emptyPayload,
-    // A missed beat is replaced by the next one a minute later: no retries, a short timeout.
+    // A missed beat is replaced by the next one a minute later: no retries, a short timeout, and
+    // nothing to keep when one fails.
     retry: { retryLimit: 0, expireInSeconds: 30 },
+    deadLetter: false,
   }),
 });
 

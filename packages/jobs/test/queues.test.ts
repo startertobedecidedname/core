@@ -3,11 +3,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { pgBossConstructionSql, pgBossSchemaVersion } from '../src/construction.js';
-import { assertJobKey, jobId, uuidV5 } from '../src/job-id.js';
+import { assertJobKey } from '../src/producer.js';
 import { DEFAULT_RETRY, QUEUES, defineQueue, emptyPayload } from '../src/queues.js';
-
-const BUSINESS_A = '0d6f1c2a-3b4e-4f5a-8b6c-7d8e9f0a1b2c';
-const BUSINESS_B = '1e7a2d3b-4c5f-4a6b-9c7d-8e9f0a1b2c3d';
 
 describe('defineQueue()', () => {
   it('names the dead-letter queue and fills the default retry policy', () => {
@@ -57,6 +54,24 @@ describe('defineQueue()', () => {
   });
 });
 
+describe('queue names and scopes', () => {
+  it('a platform queue is named platform.<what>, and only a platform queue', () => {
+    expect(() => defineQueue('platform.x', { scope: 'business', parse: emptyPayload })).toThrow(
+      'platform queues, and only they',
+    );
+    expect(() => defineQueue('billing.close', { scope: 'platform', parse: emptyPayload })).toThrow(
+      'platform queues, and only they',
+    );
+  });
+
+  it('a queue may keep no dead letters', () => {
+    expect(
+      defineQueue('platform.x', { scope: 'platform', parse: emptyPayload, deadLetter: false })
+        .deadLetter,
+    ).toBeNull();
+  });
+});
+
 describe('emptyPayload()', () => {
   it('accepts {} only', () => {
     expect(emptyPayload({})).toEqual({});
@@ -68,7 +83,7 @@ describe('emptyPayload()', () => {
 
 describe('the registry', () => {
   it('every queue name is unique, and each dead-letter queue is its own name', () => {
-    const names = Object.values(QUEUES).flatMap((q) => [q.name, q.deadLetter]);
+    const names = Object.values(QUEUES).flatMap((q) => [q.name, q.deadLetter ?? q.name + '.none']);
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -76,41 +91,25 @@ describe('the registry', () => {
     expect(QUEUES.heartbeat).toMatchObject({
       name: 'platform.heartbeat',
       scope: 'platform',
+      deadLetter: null,
       retry: { retryLimit: 0, expireInSeconds: 30 },
     });
   });
 });
 
-describe('jobId()', () => {
-  it('is RFC 9562 UUIDv5 (the RFC test vector)', () => {
-    // RFC 9562 Appendix A.4: the DNS namespace and "www.example.com".
-    expect(uuidV5('6ba7b810-9dad-11d1-80b4-00c04fd430c8', 'www.example.com')).toBe(
-      '2ed6657d-e927-568b-95e1-2665a8aea6a2',
+describe('assertJobKey()', () => {
+  it('accepts codes and ids', () => {
+    expect(assertJobKey('order:0d6f1c2a-3b4e-4f5a-8b6c-7d8e9f0a1b2c:accepted')).toBe(
+      'order:0d6f1c2a-3b4e-4f5a-8b6c-7d8e9f0a1b2c:accepted',
     );
   });
 
-  it('is the same for the same queue, business and key, and differs when any of them does', () => {
-    const id = jobId('orders.accepted', BUSINESS_A, 'order:1');
-    expect(jobId('orders.accepted', BUSINESS_A, 'order:1')).toBe(id);
-    expect(
-      new Set([
-        id,
-        jobId('orders.accepted', BUSINESS_B, 'order:1'),
-        jobId('orders.ready', BUSINESS_A, 'order:1'),
-        jobId('orders.accepted', BUSINESS_A, 'order:2'),
-        jobId('orders.accepted', null, 'order:1'),
-      ]).size,
-    ).toBe(5);
-  });
-
-  it('the parts cannot run into each other', () => {
-    // A key cannot contain the separator, so "a" + "b\nc" can never equal "a\nb" + "c".
-    expect(() => jobId('orders.accepted', BUSINESS_A, 'x\ny')).toThrow('job key');
-  });
-
-  it.each(['', 'has space', 'a/b', 'é', 'x'.repeat(201)])('refuses the key %j', (key) => {
-    expect(() => assertJobKey(key)).toThrow('job key');
-  });
+  it.each(['', 'has space', 'a/b', 'x\ny', 'é', 'a@b.c', 'x'.repeat(201), 7])(
+    'refuses the key %j',
+    (key) => {
+      expect(() => assertJobKey(key)).toThrow('job key');
+    },
+  );
 });
 
 describe('pg-boss construction SQL', () => {

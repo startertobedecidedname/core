@@ -7,7 +7,12 @@
 // must find it), so no check can pass vacuously.
 import pg from 'pg';
 import { describe, expect, inject, it } from 'vitest';
-import { GLOBAL_TABLES, TENANT_TABLES } from '../src/tenancy/registry.js';
+import {
+  GLOBAL_TABLES,
+  TENANT_GRANT_EXCEPTIONS,
+  TENANT_POLICY_EXCEPTIONS,
+  TENANT_TABLES,
+} from '../src/tenancy/registry.js';
 import { useTestDatabase } from '../src/testing/index.js';
 
 const testDb = useTestDatabase();
@@ -89,7 +94,7 @@ const rlsForced = perTenantTable(async (q, table) => {
 });
 
 const onlyTenantPolicy = perTenantTable(async (q, table, column) => {
-  const policies = await rows(
+  const policies = await rows<{ name: string }>(
     q,
     `select polname as name, polpermissive as permissive, polcmd as cmd,
             array(select coalesce(r.rolname::text, 'public') from unnest(p.polroles) as u(oid)
@@ -98,15 +103,27 @@ const onlyTenantPolicy = perTenantTable(async (q, table, column) => {
      from pg_policy p where polrelid = $1::regclass`,
     [`public.${table}`],
   );
-  const expected = {
-    name: 'tenant_isolation',
-    permissive: true,
-    cmd: '*',
-    roles: ['public'],
-    using: tenantPredicate(column),
-    check: tenantPredicate(column),
-  };
-  return JSON.stringify(policies) === JSON.stringify([expected])
+  const expected = [
+    {
+      name: 'tenant_isolation',
+      permissive: true,
+      cmd: '*',
+      roles: ['public'],
+      using: tenantPredicate(column),
+      check: tenantPredicate(column),
+    },
+    // The named exceptions (registry.ts), each exact. Every one must carry a reason.
+    ...(TENANT_POLICY_EXCEPTIONS[table] ?? []).map((e) => ({
+      name: e.reason.trim() === '' ? '(no reason)' : e.name,
+      permissive: true,
+      cmd: e.cmd,
+      roles: e.roles,
+      using: e.using,
+      check: e.check,
+    })),
+  ];
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  return JSON.stringify([...policies].sort(byName)) === JSON.stringify(expected.sort(byName))
     ? []
     : [`${table}: policies differ from the tenant template: ${JSON.stringify(policies)}`];
 });
@@ -161,7 +178,18 @@ const otherRolesNoPrivileges = perTenantTable(async (q, table) =>
               and has_any_column_privilege(r, $1, p))`,
       [`public.${table}`],
     )
-  ).map((x) => `${table}: ${x.role} holds ${x.privilege}`),
+  )
+    // The named exceptions (registry.ts), each with a reason.
+    .filter(
+      (x) =>
+        !(TENANT_GRANT_EXCEPTIONS[table] ?? []).some(
+          (e) =>
+            e.role === x.role &&
+            e.reason.trim() !== '' &&
+            (e.privileges as readonly string[]).includes(x.privilege),
+        ),
+    )
+    .map((x) => `${table}: ${x.role} holds ${x.privilege}`),
 );
 
 /** A database- or role-level default for the setting would come back after every transaction. */
@@ -245,6 +273,32 @@ describe('each coverage check finds a planted violation', () => {
       { tenant: TENANT_TABLES, global: { planted_g: 'planted' } },
     );
     expect(problems).toEqual(['planted_g: has business_id but is not a tenant table keyed on it']);
+  });
+
+  it('a named policy exception that was widened', async () => {
+    const problems = await planted(
+      ['alter policy job_outbox_relay_scan on job_outbox using (true)'],
+      onlyTenantPolicy,
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^job_outbox: policies differ/);
+  });
+
+  it('every named policy exception is on a tenant table and has a reason', () => {
+    for (const [table, exceptions] of Object.entries(TENANT_POLICY_EXCEPTIONS)) {
+      expect(TENANT_TABLES[table], table).toBeDefined();
+      for (const e of exceptions) expect(e.reason.trim(), e.name).not.toBe('');
+    }
+    for (const [table, exceptions] of Object.entries(TENANT_GRANT_EXCEPTIONS)) {
+      expect(TENANT_TABLES[table], table).toBeDefined();
+      for (const e of exceptions) expect(e.reason.trim(), e.role).not.toBe('');
+    }
+  });
+
+  it('a grant to app_platform beyond its named exception', async () => {
+    expect(
+      await planted(['grant delete on job_outbox to app_platform'], otherRolesNoPrivileges),
+    ).toEqual(['job_outbox: app_platform holds DELETE']);
   });
 
   it('RLS not forced', async () => {

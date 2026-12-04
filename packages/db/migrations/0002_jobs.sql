@@ -1,11 +1,44 @@
+CREATE TABLE "job_outbox" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"business_id" uuid NOT NULL,
+	"queue" text NOT NULL,
+	"key" text NOT NULL,
+	"payload" jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"relayed_at" timestamp with time zone,
+	"rejected_at" timestamp with time zone,
+	"reject_code" text,
+	CONSTRAINT "job_outbox_business_queue_key" UNIQUE("business_id","queue","key"),
+	CONSTRAINT "job_outbox_queue_format" CHECK (queue ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$' and queue !~ '^platform\.' and queue !~ '\.dead$' and length(queue) <= 100),
+	CONSTRAINT "job_outbox_key_format" CHECK (key ~ '^[A-Za-z0-9_.:-]{1,200}$'),
+	CONSTRAINT "job_outbox_payload_object" CHECK (jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 4096),
+	CONSTRAINT "job_outbox_one_outcome" CHECK ((relayed_at is null or rejected_at is null) and ((rejected_at is null) = (reject_code is null))),
+	CONSTRAINT "job_outbox_reject_code_format" CHECK (reject_code ~ '^[a-z][a-z_]{0,63}$')
+);
+--> statement-breakpoint
+ALTER TABLE "job_outbox" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "worker_heartbeats" (
 	"name" text PRIMARY KEY NOT NULL,
 	"beat_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "worker_heartbeats_name_format" CHECK (name ~ '^[a-z][a-z0-9_]{0,63}$')
-);--> statement-breakpoint
--- Hand-written from here. Replay sees neither grants nor the pgboss schema; the jobs package's
--- tests check both (packages/jobs/test/schema.db.test.ts).
+);
+--> statement-breakpoint
+ALTER TABLE "job_outbox" ADD CONSTRAINT "job_outbox_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "job_outbox_pending" ON "job_outbox" USING btree ("business_id") WHERE relayed_at is null and rejected_at is null;--> statement-breakpoint
+CREATE POLICY "tenant_isolation" ON "job_outbox" AS PERMISSIVE FOR ALL TO public USING (business_id = nullif(current_setting('app.business_id', true), '')::uuid) WITH CHECK (business_id = nullif(current_setting('app.business_id', true), '')::uuid);--> statement-breakpoint
+CREATE POLICY "job_outbox_relay_scan" ON "job_outbox" AS PERMISSIVE FOR SELECT TO "app_platform" USING (relayed_at is null and rejected_at is null);--> statement-breakpoint
+-- Hand-written from here. Replay sees neither grants nor the pgboss schema; the jobs package's tests
+-- check both (packages/jobs/test/privileges.db.test.ts).
 --
+-- The outbox is a tenant table (FORCE, like every tenant table). app_user enqueues in its own
+-- business only (the tenant policy's WITH CHECK) and may not change or remove a row. The worker
+-- (app_platform) finds pending rows (job_outbox_relay_scan) and marks them relayed or rejected,
+-- inside each business's context.
+ALTER TABLE "job_outbox" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+GRANT SELECT ON "job_outbox" TO app_user;--> statement-breakpoint
+GRANT INSERT ("business_id", "queue", "key", "payload") ON "job_outbox" TO app_user;--> statement-breakpoint
+GRANT SELECT ON "job_outbox" TO app_platform;--> statement-breakpoint
+GRANT UPDATE ("relayed_at", "rejected_at", "reject_code") ON "job_outbox" TO app_platform;--> statement-breakpoint
 -- worker_heartbeats (global): the worker (app_platform) records beats, the API (app_user) reads them.
 GRANT SELECT ON "worker_heartbeats" TO app_user;--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE ("beat_at") ON "worker_heartbeats" TO app_platform;--> statement-breakpoint
@@ -14,7 +47,8 @@ GRANT SELECT, INSERT, UPDATE ("beat_at") ON "worker_heartbeats" TO app_platform;
 -- schema version other than its own. The block below is generated, not written: see
 -- packages/jobs/src/construction.ts (only pg-boss's BEGIN and COMMIT lines are dropped, because the
 -- migrator already runs this file in one transaction). Upgrading pg-boss to a new schema version
--- takes a new migration from getMigrationPlans(); this file is never edited.
+-- takes a new migration from getMigrationPlans(), reviewed like this one: it must grant any new
+-- table explicitly, and run any index work inline (app_platform owns nothing).
 -- BEGIN pg-boss construction SQL (schema version 48)
 SET LOCAL lock_timeout = 30000;
     SET LOCAL idle_in_transaction_session_timeout = 30000;
@@ -510,16 +544,24 @@ CREATE INDEX IF NOT EXISTS job_dep_parent_idx ON pgboss.job_dependency (parent_n
 INSERT INTO pgboss.version(version) VALUES ('48');
 -- END pg-boss construction SQL
 --> statement-breakpoint
--- Privileges on pg-boss's schema. PUBLIC gets nothing.
+-- pg-boss's block sets these for its own transaction; later migrations in the same run get the
+-- defaults back.
+RESET lock_timeout;--> statement-breakpoint
+RESET idle_in_transaction_session_timeout;--> statement-breakpoint
+-- pg-boss splices queue.table_name into SQL unquoted (job_table_format) when a later pg-boss
+-- migration runs its fan-out as app_owner. Only pg-boss's own names may ever be stored there, and
+-- partitioned queues (which need CREATE in the schema) are not used.
+ALTER TABLE pgboss.queue ADD CONSTRAINT queue_table_name_safe
+  CHECK (table_name = 'job_common' AND NOT partition);--> statement-breakpoint
+-- Privileges on pg-boss's schema. PUBLIC and app_user get nothing: the API enqueues through the
+-- outbox above, never into pg-boss.
 REVOKE ALL ON SCHEMA pgboss FROM PUBLIC;--> statement-breakpoint
-GRANT USAGE ON SCHEMA pgboss TO app_user, app_platform;--> statement-breakpoint
--- The worker runs pg-boss as app_platform: it reads and writes pg-boss's tables and calls its
--- functions. It may not create, alter or drop anything (no CREATE on the schema, owns nothing).
+REVOKE ALL ON ALL TABLES IN SCHEMA pgboss FROM PUBLIC;--> statement-breakpoint
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA pgboss FROM PUBLIC;--> statement-breakpoint
+-- The worker runs pg-boss as app_platform: it reads and writes pg-boss's rows and calls its
+-- functions, which all run with the caller's rights. It may not create, alter or drop anything (no
+-- CREATE on the schema, owns nothing), and may not add or remove the schema version row.
+GRANT USAGE ON SCHEMA pgboss TO app_platform;--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO app_platform;--> statement-breakpoint
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pgboss TO app_platform;--> statement-breakpoint
--- The API enqueues as app_user, inside a business transaction: pg-boss reads the version and the
--- queue at start and before a send, inserts the job into the shared job table, and returns its id.
--- Nothing else: app_user cannot read job data, fetch, complete or delete jobs.
-GRANT SELECT ON pgboss.version, pgboss.queue TO app_user;--> statement-breakpoint
-GRANT INSERT, SELECT (id) ON pgboss.job_common TO app_user;--> statement-breakpoint
-GRANT EXECUTE ON FUNCTION pgboss.job_now() TO app_user;
+REVOKE INSERT, DELETE ON pgboss.version FROM app_platform;--> statement-breakpoint
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pgboss TO app_platform;

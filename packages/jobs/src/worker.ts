@@ -1,20 +1,39 @@
 // The job worker runtime (ARCHITECTURE §11). It runs pg-boss as app_platform, against the schema
-// that migration 0002 created (pg-boss is started with `migrate: false`), and at start:
-// 1. creates every queue in the registry, and its dead-letter queue, with the queue's retry policy
-//    (retries with exponential back-off, a timeout, then the dead-letter queue);
-// 2. registers a handler for every queue (the Handlers type makes a missing one a compile error,
-//    and start() refuses a map that does not match the registry at run time too);
-// 3. registers the schedules. pg-boss sends each occurrence of a schedule once, however many
-//    workers run it (https://pgboss.io, "Scheduling"): these are the singleton schedules.
+// migration 0002 created (pg-boss is started with `migrate: false`), and at start:
+// 1. creates every queue in the registry and its dead-letter queue, and applies the queue's policy
+//    (retries with exponential back-off, a timeout, the dead-letter queue; dead letters are kept
+//    DEAD_LETTER_RETENTION_SECONDS). A policy change reaches only jobs sent after it: pg-boss
+//    copies the policy onto each job when it is inserted. In a rolling deploy the last worker to
+//    start sets the policy;
+// 2. registers a handler for every queue (the Handlers type makes a missing one a compile error;
+//    start() refuses a map that does not match the registry at run time too);
+// 3. registers the schedules and removes any schedule no longer in the list. pg-boss sends each
+//    occurrence of a schedule once, however many workers run it;
+// 4. relays the outbox into pg-boss (relay.ts), every `relayIntervalMs`.
 //
-// Handlers must be idempotent: a job can run again after a crash or a timeout. A business job's
-// handler receives its business id and does its work inside `withBusiness()`.
-import { assertUuid } from '@platform/db';
+// Handlers must be idempotent: a job can run again after a crash or a timeout. When a job times
+// out, pg-boss fails it and aborts `signal`, but cannot stop the handler: a handler stops its work
+// when `signal` aborts, or a retry may run beside it. A business job's handler receives its
+// business id (taken by the relay from the outbox row, which RLS bound to that business) and does
+// its work inside `withBusiness()`.
+//
+// A handler's error is reported (name and message, to the worker's log) and stored by pg-boss on
+// the job row as its name and code only: job rows are not under RLS and are kept for days, so an
+// error's message, details and stack (which may quote data) never reach them.
+import { assertUuid, type Database } from '@platform/db';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import pg from 'pg';
 import { PgBoss, type Job } from 'pg-boss';
 import { PGBOSS_SCHEMA } from './construction.js';
-import type { BusinessJobData } from './producer.js';
-import type { QueueDefinition, Queues } from './queues.js';
+import { DEAD_LETTER_RETENTION_SECONDS, type QueueDefinition, type Queues } from './queues.js';
+import { relayOutbox } from './relay.js';
 import type { Schedule } from './schedules.js';
+
+/** The data of a business job in pg-boss: its business, and the queue's payload. */
+export interface BusinessJobData<P = unknown> {
+  readonly businessId: string;
+  readonly payload: P;
+}
 
 export interface BusinessJob<P> {
   readonly id: string;
@@ -22,12 +41,15 @@ export interface BusinessJob<P> {
   readonly payload: P;
   /** 0 on the first attempt. */
   readonly retryCount: number;
+  /** Aborts when the job times out or the worker stops: stop the work. */
+  readonly signal: AbortSignal;
 }
 
 export interface PlatformJob<P> {
   readonly id: string;
   readonly payload: P;
   readonly retryCount: number;
+  readonly signal: AbortSignal;
 }
 
 export type HandlerFor<Q> =
@@ -44,7 +66,7 @@ export type Registry = Readonly<Record<string, QueueDefinition>>;
 export type Handlers<R extends Registry = Queues> = { readonly [K in keyof R]: HandlerFor<R[K]> };
 
 export interface WorkerOptions<R extends Registry = Queues> {
-  /** An app_platform connection string: pg-boss's own tables. */
+  /** An app_platform connection string: pg-boss's tables, and the outbox relay. */
   readonly connectionString: string;
   /** The registry (the app passes QUEUES). */
   readonly queues: R;
@@ -58,8 +80,12 @@ export interface WorkerOptions<R extends Registry = Queues> {
    * tests lower it so a schedule registered after start is evaluated at once.
    */
   readonly cronMonitorIntervalSeconds?: number;
-  /** pg-boss 'error' events (connection errors, failed maintenance). Never carries job data. */
+  /** How often the outbox is relayed. Default 1000 ms. */
+  readonly relayIntervalMs?: number;
+  /** pg-boss 'error' events and relay failures. Never carries job data. */
   readonly onError: (error: Error) => void;
+  /** A handler failed (the job retries or goes to its dead-letter queue). */
+  readonly onJobFailed: (queue: string, error: Error) => void;
 }
 
 export interface RunningWorker {
@@ -91,6 +117,25 @@ function assertHandlersMatch(queues: Registry, handlers: Readonly<Record<string,
   }
 }
 
+/** What pg-boss stores on the job row for a failure: a name and a code, nothing the error carried. */
+export class JobFailedError extends Error {
+  constructor(name: string, code: string | undefined) {
+    super(code === undefined ? name : `${name} ${code}`);
+    this.name = 'JobFailedError';
+    this.stack = `${this.name}: ${this.message}`;
+  }
+}
+
+const SAFE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const SAFE_CODE = /^[A-Za-z0-9_]{1,32}$/;
+
+function sanitized(error: unknown): JobFailedError {
+  const e = error as { name?: unknown; code?: unknown } | null;
+  const name = typeof e?.name === 'string' && SAFE_NAME.test(e.name) ? e.name : 'Error';
+  const code = typeof e?.code === 'string' && SAFE_CODE.test(e.code) ? e.code : undefined;
+  return new JobFailedError(name, code);
+}
+
 /** The handler call for one pg-boss job of `queue`, after checking its data. */
 function dispatch(
   queue: QueueDefinition,
@@ -98,15 +143,15 @@ function dispatch(
   job: Job<unknown>,
 ): Promise<void> {
   const call = handler as (job: BusinessJob<unknown> | PlatformJob<unknown>) => Promise<void>;
+  const common = { id: job.id, retryCount: job.retryCount, signal: job.signal };
   if (queue.scope === 'platform') {
-    return call({ id: job.id, payload: queue.parse(job.data), retryCount: job.retryCount });
+    return call({ ...common, payload: queue.parse(job.data) });
   }
   const data = job.data as Partial<BusinessJobData> | null;
   return call({
-    id: job.id,
+    ...common,
     businessId: assertUuid(data?.businessId, 'job businessId'),
     payload: queue.parse(data?.payload),
-    retryCount: job.retryCount,
   });
 }
 
@@ -131,22 +176,54 @@ export async function startJobWorker<R extends Registry>(
   boss.on('error', (error: Error) => {
     options.onError(error);
   });
+  const relayPool = new pg.Pool({ connectionString: options.connectionString, max: 2 });
+  relayPool.on('error', options.onError);
+  const relayDb = drizzle({ client: relayPool }) as unknown as Database;
+  let relayTimer: NodeJS.Timeout | undefined;
+  let relaying: Promise<unknown> = Promise.resolve();
+  let stopped = false;
+  const queueList = Object.values(options.queues);
+
   await boss.start();
   try {
     for (const [key, queue] of Object.entries(options.queues)) {
-      await boss.createQueue(queue.deadLetter);
-      await boss.createQueue(queue.name, { ...queueOptions(queue), deadLetter: queue.deadLetter });
-      // A changed policy reaches a queue that already exists (deadLetter cannot change).
-      await boss.updateQueue(queue.name, queueOptions(queue));
+      if (queue.deadLetter !== null) {
+        await boss.createQueue(queue.deadLetter, {
+          retentionSeconds: DEAD_LETTER_RETENTION_SECONDS,
+        });
+        await boss.updateQueue(queue.deadLetter, {
+          retentionSeconds: DEAD_LETTER_RETENTION_SECONDS,
+        });
+      }
+      const policy = {
+        ...queueOptions(queue),
+        ...(queue.deadLetter === null ? {} : { deadLetter: queue.deadLetter }),
+      };
+      await boss.createQueue(queue.name, policy);
+      // A changed policy reaches a queue that already exists.
+      await boss.updateQueue(queue.name, policy);
       const handler = handlers[key];
       if (handler === undefined) throw new Error(`worker handler for ${key} is missing`);
       await boss.work<unknown>(
         queue.name,
         { pollingIntervalSeconds: options.pollingIntervalSeconds ?? 2, batchSize: 1 },
         async ([job]) => {
-          if (job !== undefined) await dispatch(queue, handler, job);
+          if (job === undefined) return;
+          try {
+            await dispatch(queue, handler, job);
+          } catch (error) {
+            options.onJobFailed(
+              queue.name,
+              error instanceof Error ? error : new Error(String(error)),
+            );
+            throw sanitized(error);
+          }
         },
       );
+    }
+    const wanted = new Set(options.schedules.map((s) => s.queue.name));
+    for (const existing of await boss.getSchedules()) {
+      if (!wanted.has(existing.name)) await boss.unschedule(existing.name, existing.key);
     }
     for (const s of options.schedules) {
       await boss.schedule(
@@ -158,11 +235,32 @@ export async function startJobWorker<R extends Registry>(
     }
   } catch (error) {
     await boss.stop({ graceful: false });
+    await relayPool.end();
     throw error;
   }
+
+  const relayLoop = () => {
+    if (stopped) return;
+    relaying = relayOutbox(boss, relayDb, queueList, options.onError)
+      .catch((error: unknown) => {
+        options.onError(error instanceof Error ? error : new Error(String(error)));
+      })
+      .finally(() => {
+        if (!stopped) relayTimer = setTimeout(relayLoop, options.relayIntervalMs ?? 1000);
+      });
+  };
+  relayLoop();
+
   return {
     async stop(timeoutMs = 30_000) {
-      await boss.stop({ graceful: true, timeout: timeoutMs });
+      stopped = true;
+      clearTimeout(relayTimer);
+      await relaying;
+      try {
+        await boss.stop({ graceful: true, timeout: timeoutMs });
+      } finally {
+        await relayPool.end();
+      }
     },
   };
 }

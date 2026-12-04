@@ -26,6 +26,15 @@ export function repoRoot(from: string = import.meta.dirname): string {
  * (`.git`, `.turbo`, `.next`, editor and agent folders).
  */
 export function listSourceFiles(root: string): string[] {
+  return listFiles(root, (name) => CODE_FILE.test(name));
+}
+
+/** Every package.json under `root` (the root's own included), skipping what listSourceFiles skips. */
+export function listPackageManifests(root: string): string[] {
+  return listFiles(root, (name) => name === 'package.json');
+}
+
+function listFiles(root: string, wanted: (name: string) => boolean): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
     const packageRoot = existsSync(path.join(dir, 'package.json'));
@@ -36,7 +45,7 @@ export function listSourceFiles(root: string): string[] {
           SKIPPED_DIRS.has(entry.name) ||
           (packageRoot && BUILD_DIRS.has(entry.name));
         if (!skipped) walk(path.join(dir, entry.name));
-      } else if (entry.isFile() && CODE_FILE.test(entry.name)) {
+      } else if (entry.isFile() && wanted(entry.name)) {
         out.push(path.relative(root, path.join(dir, entry.name)).split(path.sep).join('/'));
       }
     }

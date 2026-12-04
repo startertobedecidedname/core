@@ -6,6 +6,7 @@ import pg from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
 import { pgBossSchemaVersion } from '../src/construction.js';
 import {
+  DEFAULT_MAX_HEARTBEAT_AGE_SECONDS,
   recordHeartbeat,
   schedulerReadiness,
   schedulerState,
@@ -42,6 +43,7 @@ async function heartbeatWorker(errors: Error[]): Promise<RunningWorker> {
     // Claim a pass every second, so the schedule registered after start() is evaluated at once.
     cronMonitorIntervalSeconds: 1,
     onError: (e) => errors.push(e),
+    onJobFailed: (_q, e) => errors.push(e),
     handlers: { heartbeat: () => recordHeartbeat(platform) },
   });
   running.push(worker);
@@ -68,10 +70,11 @@ describe('scheduler readiness (what /ready reads)', () => {
     await expect(schedulerReadiness(user)()).rejects.toThrow(/last heartbeat is 18\d s old/);
   });
 
-  it('passes on a recent beat, within the limit', async () => {
+  it('passes on a beat up to 180 s old (three missed one-minute beats)', async () => {
+    expect(DEFAULT_MAX_HEARTBEAT_AGE_SECONDS).toBe(180);
     await reset();
     await pool('app_owner').query(
-      `insert into worker_heartbeats (name, beat_at) values ('scheduler', now() - interval '170 seconds')`,
+      `insert into worker_heartbeats (name, beat_at) values ('scheduler', now() - interval '179 seconds')`,
     );
     await expect(schedulerReadiness(pool('app_user'))()).resolves.toBeUndefined();
   });
@@ -103,6 +106,8 @@ describe('schedules', () => {
   it('two workers send each occurrence once (singleton schedules)', async () => {
     const errors: Error[] = [];
     const platform = pool('app_platform');
+    // A schedule left by an earlier test would send its missed occurrences in a burst.
+    await platform.query('delete from pgboss.schedule');
     const since = (await platform.query<{ t: string }>('select now()::text as t')).rows[0]?.t;
     await heartbeatWorker(errors);
     await heartbeatWorker(errors);
@@ -113,12 +118,14 @@ describe('schedules', () => {
     // Let several occurrences pass. The schedule's cursor (sent_on) is the last occurrence sent;
     // every-second occurrences since `since` number at most the whole seconds between them, plus one.
     // Each occurrence sent by both workers would make about twice that.
+    // Counted from the first job sent, so start-up time cannot hide a second sender.
     const count = () =>
       platform.query<{ jobs: number; occurrences: number }>(
-        `select (select count(*)::int from pgboss.job
-                 where name = 'platform.heartbeat' and created_on >= $1::timestamptz) as jobs,
-                (select floor(extract(epoch from sent_on - $1::timestamptz))::int + 1
-                 from pgboss.schedule where name = 'platform.heartbeat') as occurrences`,
+        `with sent as (select created_on from pgboss.job
+                       where name = 'platform.heartbeat' and created_on >= $1::timestamptz)
+         select (select count(*)::int from sent) as jobs,
+                (select floor(extract(epoch from s.sent_on - (select date_trunc('second', min(created_on)) from sent)))::int + 1
+                 from pgboss.schedule s where s.name = 'platform.heartbeat') as occurrences`,
         [since],
       );
     const seen = await waitFor(async () => {
@@ -150,9 +157,10 @@ describe('the pg-boss schema (migration 0002)', () => {
           queues: QUEUES,
           schedules: [],
           onError: () => undefined,
+          onJobFailed: () => undefined,
           handlers: { heartbeat: () => Promise.resolve() },
         }),
-      ).rejects.toThrow();
+      ).rejects.toThrow('pg-boss database requires migrations');
     } finally {
       await owner.query('update pgboss.version set version = $1', [version]);
     }
@@ -165,8 +173,58 @@ describe('the pg-boss schema (migration 0002)', () => {
         queues: QUEUES,
         schedules: [],
         onError: () => undefined,
+        onJobFailed: () => undefined,
         handlers: {} as never,
       }),
     ).rejects.toThrow('worker handlers must match the queue registry');
+  });
+
+  it('removes a schedule that is no longer in the list', async () => {
+    const platform = pool('app_platform');
+    await platform.query(
+      `insert into pgboss.schedule (name, key, cron, timezone, data, options)
+       values ('platform.heartbeat', 'stale', '0 0 * * *', 'UTC', '{}', '{}')`,
+    );
+    const worker = await startJobWorker({
+      connectionString: urlFor(testDb, 'app_platform'),
+      queues: QUEUES,
+      schedules: [],
+      onError: () => undefined,
+      onJobFailed: () => undefined,
+      handlers: { heartbeat: () => Promise.resolve() },
+    });
+    running.push(worker);
+    const { rows } = await platform.query('select name from pgboss.schedule');
+    expect(rows).toEqual([]);
+  });
+
+  it('a changed policy reaches a queue that already exists; the heartbeat keeps no dead letters', async () => {
+    const platform = pool('app_platform');
+    const start = () =>
+      startJobWorker({
+        connectionString: urlFor(testDb, 'app_platform'),
+        queues: QUEUES,
+        schedules: [],
+        onError: () => undefined,
+        onJobFailed: () => undefined,
+        handlers: { heartbeat: () => Promise.resolve() },
+      });
+    running.push(await start());
+    await platform.query(
+      `update pgboss.queue set retry_limit = 9, expire_seconds = 999 where name = 'platform.heartbeat'`,
+    );
+    running.push(await start());
+    const { rows } = await platform.query<{
+      retry_limit: number;
+      expire_seconds: number;
+      dead_letter: string | null;
+    }>(
+      `select retry_limit, expire_seconds, dead_letter from pgboss.queue where name = 'platform.heartbeat'`,
+    );
+    expect(rows).toEqual([{ retry_limit: 0, expire_seconds: 30, dead_letter: null }]);
+    const dead = await platform.query(
+      `select 1 from pgboss.queue where name = 'platform.heartbeat.dead'`,
+    );
+    expect(dead.rows).toEqual([]);
   });
 });

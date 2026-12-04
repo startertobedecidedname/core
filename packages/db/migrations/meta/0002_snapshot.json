@@ -1,5 +1,5 @@
 {
-  "id": "36b44bbb-1948-4759-8216-338726e40364",
+  "id": "28f61cdb-7f89-4824-87cf-2ca511c5b451",
   "prevId": "b37fd2bc-59a2-47f2-971c-330ad7c254bf",
   "version": "7",
   "dialect": "postgresql",
@@ -96,6 +96,157 @@
         "businesses_locale_format": {
           "name": "businesses_locale_format",
           "value": "locale ~ '^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$' and char_length(locale) <= 35"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.job_outbox": {
+      "name": "job_outbox",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "business_id": {
+          "name": "business_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "queue": {
+          "name": "queue",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "relayed_at": {
+          "name": "relayed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rejected_at": {
+          "name": "rejected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reject_code": {
+          "name": "reject_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "job_outbox_pending": {
+          "name": "job_outbox_pending",
+          "columns": [
+            {
+              "expression": "business_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "relayed_at is null and rejected_at is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "job_outbox_business_id_businesses_id_fk": {
+          "name": "job_outbox_business_id_businesses_id_fk",
+          "tableFrom": "job_outbox",
+          "tableTo": "businesses",
+          "columnsFrom": [
+            "business_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "job_outbox_business_queue_key": {
+          "name": "job_outbox_business_queue_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "business_id",
+            "queue",
+            "key"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
+        },
+        "job_outbox_relay_scan": {
+          "name": "job_outbox_relay_scan",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "app_platform"
+          ],
+          "using": "relayed_at is null and rejected_at is null"
+        }
+      },
+      "checkConstraints": {
+        "job_outbox_queue_format": {
+          "name": "job_outbox_queue_format",
+          "value": "queue ~ '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$' and queue !~ '^platform\\.' and queue !~ '\\.dead$' and length(queue) <= 100"
+        },
+        "job_outbox_key_format": {
+          "name": "job_outbox_key_format",
+          "value": "key ~ '^[A-Za-z0-9_.:-]{1,200}$'"
+        },
+        "job_outbox_payload_object": {
+          "name": "job_outbox_payload_object",
+          "value": "jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 4096"
+        },
+        "job_outbox_one_outcome": {
+          "name": "job_outbox_one_outcome",
+          "value": "(relayed_at is null or rejected_at is null) and ((rejected_at is null) = (reject_code is null))"
+        },
+        "job_outbox_reject_code_format": {
+          "name": "job_outbox_reject_code_format",
+          "value": "reject_code ~ '^[a-z][a-z_]{0,63}$'"
         }
       },
       "isRLSEnabled": true

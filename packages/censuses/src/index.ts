@@ -3,10 +3,17 @@
 export { formatFinding, sortFindings, type Finding } from './finding.js';
 export {
   jsxFindings,
+  listPackageManifests,
   listSourceFiles,
   readSourceFiles,
   repoRoot,
   type SourceFile,
 } from './source-files.js';
 export { checkI18nKeys, loadI18nAllowlist, loadRepoCatalogues } from './i18n-keys.js';
-export { checkQueueHandlers, QUEUE_REGISTRY_FILE, SCHEDULES_FILE } from './queue-handlers.js';
+export {
+  checkPgBossManifests,
+  checkQueueHandlers,
+  HANDLERS_FILE,
+  QUEUE_REGISTRY_FILE,
+  SCHEDULES_FILE,
+} from './queue-handlers.js';

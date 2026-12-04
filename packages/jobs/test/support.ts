@@ -1,8 +1,10 @@
-// Shared test helpers: role connection strings for this file's database, a small queue registry,
-// and pollers that wait on database state (never on wall-clock sleeps alone).
+// Shared test helpers: role connection strings for this file's database, a small queue registry, a
+// bare pg-boss client as app_platform, and a poller that waits on database state.
 import { roleUrl, type DbRole } from '@platform/db';
 import type { TestDatabase } from '@platform/db/testing';
+import { PgBoss } from 'pg-boss';
 import { inject } from 'vitest';
+import { PGBOSS_SCHEMA } from '../src/construction.js';
 import { defineQueue, emptyPayload, QUEUES } from '../src/queues.js';
 
 export function urlFor(testDb: TestDatabase, role: DbRole): string {
@@ -27,7 +29,7 @@ export function notePayload(payload: unknown): NotePayload {
   return { orderId: p.orderId };
 }
 
-/** A registry for tests: two business queues and the real heartbeat. */
+/** A registry for tests: two business queues, the real heartbeat, and a platform queue. */
 export const TEST_QUEUES = Object.freeze({
   note: defineQueue('test.note', { scope: 'business', parse: notePayload }),
   flaky: defineQueue('test.flaky', {
@@ -36,8 +38,23 @@ export const TEST_QUEUES = Object.freeze({
     retry: { retryLimit: 2, retryDelaySeconds: 1, retryDelayMaxSeconds: 4, expireInSeconds: 30 },
   }),
   heartbeat: QUEUES.heartbeat,
-  idle: defineQueue('test.idle', { scope: 'platform', parse: emptyPayload }),
+  idle: defineQueue('platform.test_idle', { scope: 'platform', parse: emptyPayload }),
 });
+
+/** A pg-boss client as app_platform that only sends (no maintenance, no schedules). */
+export async function bareBoss(testDb: TestDatabase): Promise<PgBoss> {
+  const boss = new PgBoss({
+    connectionString: urlFor(testDb, 'app_platform'),
+    schema: PGBOSS_SCHEMA,
+    migrate: false,
+    createSchema: false,
+    supervise: false,
+    schedule: false,
+    registerInstance: false,
+  });
+  await boss.start();
+  return boss;
+}
 
 /** Polls `probe` until it returns a value that is not undefined, or fails after `timeoutMs`. */
 export async function waitFor<T>(

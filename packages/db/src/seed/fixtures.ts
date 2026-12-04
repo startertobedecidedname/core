@@ -3,7 +3,8 @@
 // hold a value the product would refuse (a fixed-offset zone, a price with a fraction, overlapping
 // hours, a currency that is not the country's).
 //
-// Everything is fictional (GUARDRAILS §5.4). The loader refuses unknown fields, so contact details
+// Everything is fictional (GUARDRAILS §5.4). The loader refuses unknown fields at every level (the
+// hours included) and returns only the fields it checked, so contact details
 // cannot be added without changing this file and its review: when users arrive (P0-10) their
 // addresses are example.com, and phone numbers are reserved test numbers.
 import { readFileSync } from 'node:fs';
@@ -80,6 +81,10 @@ const BUSINESS_FIELDS = [
 ] as const;
 const STAFF_FIELDS = ['userId', 'role'] as const;
 const ITEM_FIELDS = ['name', 'priceMinor', 'durationMinutes'] as const;
+const HOURS_FIELDS = ['weekly', 'exceptions'] as const;
+const WEEKLY_FIELDS = ['day', 'opens', 'closes'] as const;
+const EXCEPTION_FIELDS = ['date', 'closed', 'intervals'] as const;
+const INTERVAL_FIELDS = ['opens', 'closes'] as const;
 
 type Raw = Record<string, unknown>;
 
@@ -106,8 +111,9 @@ function text(value: unknown, field: string): string {
 function check<T>(field: string, reason: string, fn: () => T): T {
   try {
     return fn();
-  } catch {
-    throw new SeedDataError(field, reason);
+  } catch (cause) {
+    const detail = cause instanceof Error ? ` (${cause.message})` : '';
+    throw new SeedDataError(field, `${reason}${detail}`);
   }
 }
 
@@ -134,7 +140,45 @@ function parseStaff(value: unknown, field: string): SeedStaff[] {
   return staff;
 }
 
-function parseCatalogue(value: unknown, field: string, currency: CurrencyCode) {
+/**
+ * A copy of the hours with only the fields the opening-hours model knows: parseOpeningHours()
+ * ignores unknown keys, so they are refused here, at every level.
+ */
+function hoursShape(value: unknown, field: string): OpeningHoursRules {
+  const hours = record(value, field, HOURS_FIELDS);
+  const interval = (raw: unknown, f: string) => {
+    const r = record(raw, f, INTERVAL_FIELDS);
+    return { opens: text(r.opens, `${f}.opens`), closes: text(r.closes, `${f}.closes`) };
+  };
+  const weekly = list(hours.weekly, `${field}.weekly`).map((raw, i) => {
+    const f = `${field}.weekly[${String(i)}]`;
+    const r = record(raw, f, WEEKLY_FIELDS);
+    if (typeof r.day !== 'number') throw new SeedDataError(`${f}.day`, 'must be a number');
+    return { day: r.day, ...interval({ opens: r.opens, closes: r.closes }, f) };
+  });
+  if (hours.exceptions === undefined) return { weekly };
+  const exceptions = list(hours.exceptions, `${field}.exceptions`).map((raw, i) => {
+    const f = `${field}.exceptions[${String(i)}]`;
+    const r = record(raw, f, EXCEPTION_FIELDS);
+    const date = text(r.date, `${f}.date`);
+    if (r.closed === true && r.intervals === undefined) return { date, closed: true as const };
+    if (r.closed !== undefined) {
+      throw new SeedDataError(f, 'is either { date, closed: true } or { date, intervals }');
+    }
+    const intervals = list(r.intervals, `${f}.intervals`).map((x, j) =>
+      interval(x, `${f}.intervals[${String(j)}]`),
+    );
+    return { date, intervals };
+  });
+  return { weekly, exceptions };
+}
+
+function parseCatalogue(
+  value: unknown,
+  field: string,
+  currency: CurrencyCode,
+  kind: SeedBusinessKind,
+) {
   const items = list(value, field).map((raw, i) => {
     const f = `${field}[${String(i)}]`;
     const item = record(raw, f, ITEM_FIELDS);
@@ -143,7 +187,13 @@ function parseCatalogue(value: unknown, field: string, currency: CurrencyCode) {
     );
     const priceMinor = positiveInteger(item.priceMinor, `${f}.priceMinor`);
     check(`${f}.priceMinor`, `is not an amount in ${currency}`, () => money(priceMinor, currency));
-    if (item.durationMinutes === undefined) return { name, priceMinor };
+    // A booking is for a length of time; an ordered or sold item has none.
+    if (kind !== 'booking') {
+      if (item.durationMinutes !== undefined) {
+        throw new SeedDataError(`${f}.durationMinutes`, `has no place in a ${kind} catalogue`);
+      }
+      return { name, priceMinor };
+    }
     return {
       name,
       priceMinor,
@@ -163,9 +213,11 @@ function parseBusiness(raw: unknown, field: string): SeedBusiness {
   const name = check(`${field}.name`, 'must be 1 to 200 characters', () =>
     checkName(text(b.name, `${field}.name`)),
   );
-  const kind = text(b.kind, `${field}.kind`);
-  if (!KINDS.has(kind))
+  const kindText = text(b.kind, `${field}.kind`);
+  if (!KINDS.has(kindText)) {
     throw new SeedDataError(`${field}.kind`, 'must be ordering, booking or selling');
+  }
+  const kind = kindText as SeedBusinessKind;
 
   const country = text(b.country, `${field}.country`);
   if (!isCountryCode(country)) throw new SeedDataError(`${field}.country`, 'is not ISO 3166-1');
@@ -183,20 +235,24 @@ function parseBusiness(raw: unknown, field: string): SeedBusiness {
   check(`${field}.locale`, 'must be a canonical BCP 47 tag', () => {
     if (checkLocale(locale) !== locale) throw new Error('not canonical');
   });
-  check(`${field}.hours`, 'are not valid opening hours', () => parseOpeningHours(b.hours, zone));
+  if (new Intl.Locale(locale).region !== country) {
+    throw new SeedDataError(`${field}.locale`, `must name the region ${country}`);
+  }
+  const hours = hoursShape(b.hours, `${field}.hours`);
+  check(`${field}.hours`, 'are not valid opening hours', () => parseOpeningHours(hours, zone));
 
   return {
     key,
     id,
     name,
-    kind: kind as SeedBusinessKind,
+    kind,
     country,
     currency,
     timezone: zone,
     locale,
-    hours: b.hours as OpeningHoursRules,
+    hours,
     staff: parseStaff(b.staff, `${field}.staff`),
-    catalogue: parseCatalogue(b.catalogue, `${field}.catalogue`, currency),
+    catalogue: parseCatalogue(b.catalogue, `${field}.catalogue`, currency, kind),
   };
 }
 

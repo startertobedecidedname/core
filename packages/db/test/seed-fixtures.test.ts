@@ -198,6 +198,52 @@ describe('loadSeedBusinesses()', () => {
     refuses(staff, '[0].staff[0].phone');
   });
 
+  it('refuses an unknown field inside the hours, at every level', () => {
+    const top = valid();
+    first(top).hours = { ...(first(top).hours as object), contact: 'x' };
+    refuses(top, '[0].hours.contact');
+    const weekly = valid();
+    const rules = first(weekly).hours as { weekly: Record<string, unknown>[] };
+    nth(rules.weekly).manager = 'x';
+    refuses(weekly, '[0].hours.weekly[0].manager');
+    const exception = valid();
+    const ex = first(exception).hours as { exceptions: Record<string, unknown>[] };
+    nth(ex.exceptions).note = 'x';
+    refuses(exception, '[0].hours.exceptions[0].note');
+  });
+
+  it('returns only the fields it checked', () => {
+    const data = valid();
+    const loaded = loadSeedBusinesses(data);
+    expect(loaded).toEqual(SEED_BUSINESSES);
+    expect(nth(loaded).hours).not.toBe(first(data).hours);
+  });
+
+  it('requires a duration on booking items and refuses one elsewhere', () => {
+    const booking = valid();
+    const bloom = nth(booking, 2);
+    expect(bloom.kind).toBe('booking');
+    delete (bloom.catalogue as Record<string, unknown>[])[0]?.durationMinutes;
+    refuses(booking, '[2].catalogue[0].durationMinutes');
+    const ordering = valid();
+    nth(first(ordering).catalogue as Record<string, unknown>[]).durationMinutes = 30;
+    refuses(ordering, '[0].catalogue[0].durationMinutes');
+  });
+
+  it('refuses a locale for another region than the country', () => {
+    const data = valid();
+    first(data).locale = 'pt-BR';
+    refuses(data, '[0].locale');
+  });
+
+  it('names the cause when the hours are invalid', () => {
+    const data = valid();
+    first(data).hours = { weekly: [{ day: 9, opens: '08:00', closes: '12:00' }] };
+    expect(() => loadSeedBusinesses(data)).toThrow(
+      /\[0\]\.hours: are not valid opening hours \(.+\)/,
+    );
+  });
+
   it('refuses a business with no owner, or two', () => {
     const none = valid();
     first(none).staff = [];

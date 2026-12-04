@@ -9,6 +9,7 @@ import * as repositories from '../src/tenancy/repositories.js';
 import {
   assertMatrixCovers,
   createTestBusiness,
+  createTestUser,
   describeIsolation,
   isolationCase,
   trackCalls,
@@ -31,10 +32,12 @@ beforeAll(async () => {
 const reach = (found: boolean): Reach => (found ? 'ok' : 'not_found');
 
 // Fixtures and checks use the untracked repositories; only `act` calls through `api`.
-const addMember = (owner: Fixture, role: repositories.BusinessRole = 'staff') =>
-  withBusiness(testDb.db, owner.id, (ctx) =>
-    repositories.addMembership(ctx, { userId: randomUUID(), role }),
+const addMember = async (owner: Fixture, role: repositories.BusinessRole = 'cashier') => {
+  const user = await createTestUser(testDb.db);
+  return withBusiness(testDb.db, owner.id, (ctx) =>
+    repositories.addMembership(ctx, { userId: user.id, role }),
   );
+};
 
 const readMember = (owner: Fixture, id: string) =>
   withBusiness(testDb.db, owner.id, (ctx) => repositories.getMembership(ctx, id));
@@ -106,8 +109,9 @@ const cases = [
       ).map((m) => m.id),
     }),
     act: async (actor, target) => {
+      const user = await createTestUser(testDb.db);
       const added = await withBusiness(testDb.db, actor.id, (ctx) =>
-        api.addMembership(ctx, { userId: randomUUID(), role: 'staff' }),
+        api.addMembership(ctx, { userId: user.id, role: 'cashier' }),
       );
       return reach(added.businessId === target.business.id);
     },
@@ -120,7 +124,7 @@ const cases = [
   }),
   isolationCase<Fixture, repositories.Membership>({
     name: 'updateMembershipRole',
-    prepare: (owner) => addMember(owner, 'staff'),
+    prepare: (owner) => addMember(owner, 'cashier'),
     act: async (actor, target) =>
       reach(
         (await withBusiness(testDb.db, actor.id, (ctx) =>

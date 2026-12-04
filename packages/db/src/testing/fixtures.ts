@@ -3,6 +3,7 @@
 import type { Database } from '../tenancy/context.js';
 import { createBusiness, type Business, type NewBusiness } from '../tenancy/businesses.js';
 import { randomId } from '../admin.js';
+import { users } from '../schema/auth.js';
 
 /** Creates an inactive fictional business through the repository (so, under its own context). */
 export function createTestBusiness(
@@ -17,4 +18,14 @@ export function createTestBusiness(
     locale: 'pt-PT',
     ...overrides,
   });
+}
+
+/** Creates a fictional account (an `example.invalid` address, which can never receive mail). */
+export async function createTestUser(db: Database): Promise<{ id: string; email: string }> {
+  const [user] = await db
+    .insert(users)
+    .values({ email: `user-${randomId(6)}@example.invalid` })
+    .returning({ id: users.id, email: users.email });
+  if (!user) throw new Error('createTestUser(): the insert returned no row');
+  return user;
 }

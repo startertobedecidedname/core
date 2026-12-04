@@ -11,7 +11,7 @@ import { createDatabase, dropDatabase, randomId, withAdmin } from '../admin.js';
 import { closePool, createPool } from '../pool.js';
 import { roleUrl, type DbRole } from '../roles.js';
 
-export { createTestBusiness } from './fixtures.js';
+export { createTestBusiness, createTestUser } from './fixtures.js';
 export {
   assertMatrixCovers,
   checkCrossReach,

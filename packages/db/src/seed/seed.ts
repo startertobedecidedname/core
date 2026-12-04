@@ -7,6 +7,7 @@
 // Hours and catalogues are validated fixtures today; their tables arrive with P1-05 and P1-02,
 // which extend this function (ROADMAP P0-21).
 import { sql } from 'drizzle-orm';
+import { users } from '../schema/auth.js';
 import { businesses, memberships } from '../schema/tenancy.js';
 import { withBusiness, type Database } from '../tenancy/context.js';
 import { SEED_BUSINESSES, type SeedBusiness } from './fixtures.js';
@@ -54,6 +55,13 @@ export async function seedDatabase(
         })
         .onConflictDoNothing({ target: businesses.id })
         .returning({ id: businesses.id });
+      // Each member's fictional account first (an example.invalid address, which receives no mail).
+      if (b.staff.length > 0) {
+        await ctx.tx
+          .insert(users)
+          .values(b.staff.map((s) => ({ id: s.userId, email: seedEmail(s.userId) })))
+          .onConflictDoNothing({ target: users.id });
+      }
       const staff =
         b.staff.length === 0
           ? []
@@ -72,4 +80,9 @@ export async function seedDatabase(
     counts.memberships.present += b.staff.length - added.staff;
   }
   return counts;
+}
+
+/** A seed member's fictional address, derived from its fixed id. */
+export function seedEmail(userId: string): string {
+  return `seed-${userId}@example.invalid`;
 }

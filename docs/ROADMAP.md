@@ -115,11 +115,13 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 
 **P0-10 Auth and roles.**
 - Better Auth with email magic link, passkeys, and Google and Apple sign-in. Sessions live in Postgres.
-- Business roles `owner`, `manager` and `staff` with a permission map. Staff invites.
+- Business roles `owner`, `manager`, `cashier`, `kitchen` and `driver` (product-lead ruling, 2026-12-03) with a permission map (`packages/auth`, `can(role, permission)`). Staff invites.
+- Organisations are businesses: one account can be a customer and a member of several businesses, in a different role in each. The identity tables (accounts, sessions, sign-in methods, verifications, passkeys) are global and hold no device data, provider tokens or passwords.
+- Built in two PRs: the identity tables, roles and permission map first; then sign-in (Better Auth), sessions and route guards.
 - Every route declares its auth.
 - *Accept:*
   - A route without an auth declaration fails a test.
-  - A `staff` user cannot open billing or payments routes; each refusal is its own test.
+  - A `cashier`, `kitchen` or `driver` member cannot open billing or payments routes; each refusal is its own test.
   - Sessions can be revoked.
   - The login and magic-link routes are rate-limited.
   - Sign-ins and other events with no business are audited in the platform chain (ARCHITECTURE §12), never held until a business is known.

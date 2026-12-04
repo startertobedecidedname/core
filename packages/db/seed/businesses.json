@@ -22,7 +22,7 @@
     },
     "staff": [
       { "userId": "5eed0001-0000-4000-8000-000000000101", "role": "owner" },
-      { "userId": "5eed0001-0000-4000-8000-000000000102", "role": "staff" }
+      { "userId": "5eed0001-0000-4000-8000-000000000102", "role": "cashier" }
     ],
     "catalogue": [
       { "name": "Espresso", "priceMinor": 120 },
@@ -57,7 +57,7 @@
     "staff": [
       { "userId": "5eed0002-0000-4000-8000-000000000101", "role": "owner" },
       { "userId": "5eed0002-0000-4000-8000-000000000102", "role": "manager" },
-      { "userId": "5eed0002-0000-4000-8000-000000000103", "role": "staff" }
+      { "userId": "5eed0002-0000-4000-8000-000000000103", "role": "kitchen" }
     ],
     "catalogue": [
       { "name": "醤油ラーメン", "priceMinor": 980 },
@@ -86,8 +86,8 @@
     },
     "staff": [
       { "userId": "5eed0003-0000-4000-8000-000000000101", "role": "owner" },
-      { "userId": "5eed0003-0000-4000-8000-000000000102", "role": "staff" },
-      { "userId": "5eed0003-0000-4000-8000-000000000103", "role": "staff" }
+      { "userId": "5eed0003-0000-4000-8000-000000000102", "role": "driver" },
+      { "userId": "5eed0003-0000-4000-8000-000000000103", "role": "cashier" }
     ],
     "catalogue": [
       { "name": "Haircut and style", "priceMinor": 150000, "durationMinutes": 45 },
@@ -151,7 +151,7 @@
     },
     "staff": [
       { "userId": "5eed0005-0000-4000-8000-000000000101", "role": "owner" },
-      { "userId": "5eed0005-0000-4000-8000-000000000102", "role": "staff" }
+      { "userId": "5eed0005-0000-4000-8000-000000000102", "role": "kitchen" }
     ],
     "catalogue": [
       { "name": "تغيير الزيت", "priceMinor": 12500, "durationMinutes": 30 },
@@ -186,7 +186,7 @@
     },
     "staff": [
       { "userId": "5eed0006-0000-4000-8000-000000000101", "role": "owner" },
-      { "userId": "5eed0006-0000-4000-8000-000000000102", "role": "staff" }
+      { "userId": "5eed0006-0000-4000-8000-000000000102", "role": "driver" }
     ],
     "catalogue": [
       { "name": "गणित कक्षा", "priceMinor": 150000, "durationMinutes": 60 },

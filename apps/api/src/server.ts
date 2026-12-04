@@ -4,7 +4,7 @@ import { databaseRoleViolations, pingDatabase } from '@platform/db';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from './app.js';
-import { assertBootable, loadConfig } from './config.js';
+import { assertBootable, databasePoolOptions, loadConfig } from './config.js';
 
 export interface RunningServer {
   readonly app: FastifyInstance;
@@ -21,7 +21,7 @@ export async function startServer(env: Record<string, string | undefined>): Prom
   const config = loadConfig(env);
   assertBootable(config);
 
-  const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
+  const pool = new pg.Pool(databasePoolOptions(config));
   let app: FastifyInstance | undefined;
   // An idle connection the database closes (a restart, a failover, an admin) is reported here.
   // Without a listener, pg's 'error' event would crash the process. The pool replaces the

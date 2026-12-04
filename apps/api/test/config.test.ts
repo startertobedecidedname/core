@@ -1,6 +1,12 @@
 // The env config schema and the production boot guards (ARCHITECTURE §13, GUARDRAILS §2.6).
 import { describe, expect, it } from 'vitest';
-import { assertBootable, bootGuardViolations, ConfigError, loadConfig } from '../src/config.js';
+import {
+  assertBootable,
+  bootGuardViolations,
+  ConfigError,
+  databasePoolOptions,
+  loadConfig,
+} from '../src/config.js';
 
 const LOCAL_DB = 'postgres://app_user@127.0.0.1:5433/platform';
 const PROD_DB = 'postgres://app_user@db.example.invalid:5432/platform?sslmode=verify-full';
@@ -196,6 +202,12 @@ describe('production boot guards', () => {
     ]);
   });
 
+  it('refuses LOG_LEVEL=silent in production: no error would ever be logged', () => {
+    expect(bootGuardViolations(prod({ LOG_LEVEL: 'silent' }))).toEqual([
+      'LOG_LEVEL silent would hide every error in production',
+    ]);
+  });
+
   it('refuses debug and trace logging', () => {
     for (const level of ['debug', 'trace']) {
       expect(bootGuardViolations(prod({ LOG_LEVEL: level }))).toEqual([
@@ -233,5 +245,18 @@ describe('production boot guards', () => {
         ),
       ).toEqual([]);
     }
+  });
+});
+
+describe('databasePoolOptions()', () => {
+  it('bounds every wait: connecting, each statement, and an idle open transaction', () => {
+    const config = loadConfig({ NODE_ENV: 'development', DATABASE_URL: LOCAL_DB });
+    expect(databasePoolOptions(config)).toEqual({
+      connectionString: LOCAL_DB,
+      max: 10,
+      connectionTimeoutMillis: 5_000,
+      statement_timeout: 30_000,
+      idle_in_transaction_session_timeout: 60_000,
+    });
   });
 });

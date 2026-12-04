@@ -2,7 +2,6 @@
 // the error model, rate-limit wiring, /health and /ready, and a webhook scope that hands handlers the
 // raw body. buildApp() does no I/O of its own: startServer() wires the database and listens.
 import { randomUUID } from 'node:crypto';
-import type { IncomingMessage } from 'node:http';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import { API_VERSION, ErrorBody, HealthResponse, ReadyResponse } from '@platform/contracts';
@@ -46,13 +45,16 @@ export const WEBHOOK_RATE_LIMIT = { max: 600, timeWindow: 60_000 } as const;
 /** The largest request body accepted, in bytes. */
 export const BODY_LIMIT = 1024 * 1024;
 
-// A caller's id is kept only if it is plainly an id: no spaces, no control or separator characters,
-// so it can never forge a log line or a header.
-const REQUEST_ID = /^[A-Za-z0-9._:-]{16,128}$/;
+/**
+ * How long a request may take to arrive in full, in ms. Without it, a client that sends its
+ * headers or body slowly holds a connection open for ever.
+ */
+export const REQUEST_TIMEOUT_MS = 30_000;
 
-function requestId(req: IncomingMessage): string {
-  const incoming = req.headers['x-request-id'];
-  return typeof incoming === 'string' && REQUEST_ID.test(incoming) ? incoming : randomUUID();
+// Request ids are always the server's own: a caller-chosen id could forge or collide with another
+// request's log lines. Tracing across services uses the trace context headers (P0-18).
+function requestId(): string {
+  return randomUUID();
 }
 
 function withTimeout(check: ReadinessCheck, ms: number): Promise<void> {
@@ -78,6 +80,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
     trustProxy: options.config.trustProxy.length > 0 ? [...options.config.trustProxy] : false,
     bodyLimit: BODY_LIMIT,
+    requestTimeout: REQUEST_TIMEOUT_MS,
     requestIdHeader: false,
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
     genReqId: requestId,
@@ -130,6 +133,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   // checkout, OTP and webhook routes). The count is per client address (req.ip, see TRUST_PROXY).
   await app.register(rateLimit, {
     global: false,
+    // An IPv6 client is counted by its /64 (one host usually holds a whole /64), so it cannot
+    // escape its limit by rotating addresses. Set explicitly so a change of the default shows.
+    ipv6Subnet: 64,
     errorResponseBuilder: (_request, context) => ({
       statusCode: context.statusCode,
       ...errorBody('rate_limited'),

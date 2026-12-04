@@ -23,6 +23,34 @@ describe('OpenAPI snapshot', () => {
     expect(doc.components?.schemas).toHaveProperty('Error');
   });
 
+  it('resolves every $ref in the document', async () => {
+    const doc = await generateOpenApi();
+    const refs: string[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) node.forEach(walk);
+      else if (node !== null && typeof node === 'object') {
+        for (const [key, value] of Object.entries(node)) {
+          if (key === '$ref' && typeof value === 'string') refs.push(value);
+          else walk(value);
+        }
+      }
+    };
+    walk(doc);
+    expect(refs.length).toBeGreaterThan(0);
+    for (const ref of refs) {
+      expect(ref, ref).toMatch(/^#\//);
+      let target: unknown = doc;
+      for (const part of ref.slice(2).split('/')) {
+        const key = part.replaceAll('~1', '/').replaceAll('~0', '~');
+        target =
+          target !== null && typeof target === 'object'
+            ? (target as Record<string, unknown>)[key]
+            : undefined;
+      }
+      expect(target, ref).toBeTypeOf('object');
+    }
+  });
+
   it('lists only component schemas that something references', async () => {
     const doc = await generateOpenApi();
     const schemas = Object.keys(doc.components?.schemas ?? {});

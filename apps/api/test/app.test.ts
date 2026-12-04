@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { buildApp, type AppOptions } from '../src/app.js';
+import { buildApp, REQUEST_TIMEOUT_MS, type AppOptions } from '../src/app.js';
 
 const apps: FastifyInstance[] = [];
 afterEach(async () => {
@@ -97,18 +97,14 @@ describe('request ids', () => {
     expect(b.headers['x-request-id']).not.toBe(a.headers['x-request-id']);
   });
 
-  it('keeps a well-formed incoming x-request-id', async () => {
-    const app = await make();
-    const res = await app.inject({
-      method: 'GET',
-      url: '/health',
-      headers: { 'x-request-id': 'edge-0123456789abcdef' },
-    });
-    expect(res.headers['x-request-id']).toBe('edge-0123456789abcdef');
-  });
-
-  it.each(['short', 'has spaces in it ok', 'x'.repeat(129), 'line break-0123456789'])(
-    'replaces a malformed incoming x-request-id (%s)',
+  it.each([
+    'edge-0123456789abcdef',
+    'short',
+    'has spaces in it ok',
+    'x'.repeat(129),
+    'line break-0123456789',
+  ])(
+    'never takes the request id from the client (%s): a caller cannot forge or collide log ids',
     async (incoming) => {
       const app = await make();
       const res = await app.inject({
@@ -116,9 +112,21 @@ describe('request ids', () => {
         url: '/health',
         headers: { 'x-request-id': incoming },
       });
-      expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.headers['x-request-id']).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+      expect(res.headers['x-request-id']).not.toBe(incoming);
     },
   );
+});
+
+describe('timeouts', () => {
+  it('ends a request that has not arrived in full within the request timeout', async () => {
+    const app = await make();
+    expect(app.server.requestTimeout).toBe(REQUEST_TIMEOUT_MS);
+    expect(REQUEST_TIMEOUT_MS).toBeGreaterThan(0);
+  });
 });
 
 describe('error model', () => {
@@ -271,7 +279,9 @@ describe('logs', () => {
       expect(log).not.toContain(leaked);
     }
     const entries = lines.map((l) => JSON.parse(l) as Record<string, unknown>);
-    expect(entries.every((e) => e.requestId === 'edge-0123456789abcdef')).toBe(true);
+    const id = res.headers['x-request-id'];
+    expect(id).not.toBe('edge-0123456789abcdef');
+    expect(entries.every((e) => e.requestId === id)).toBe(true);
     expect(entries).toContainEqual(
       expect.objectContaining({ req: { method: 'POST', route: '/test/items/:secretId' } }),
     );
@@ -343,6 +353,30 @@ describe('rate limiting', () => {
       app.inject({ method: 'GET', url: '/test/ip', headers: { 'x-forwarded-for': ip } });
     expect((await from('203.0.113.1')).json()).toEqual({ ip: '127.0.0.1' });
     expect((await from('203.0.113.2')).statusCode).toBe(429);
+  });
+
+  it('counts an IPv6 client by its /64, so one host cannot rotate addresses inside its prefix', async () => {
+    const app = await make();
+    app.get('/test/ip6', { config: { rateLimit: { max: 1, timeWindow: 60_000 } } }, () => ({
+      ok: true,
+    }));
+    const from = (remoteAddress: string) =>
+      app.inject({ method: 'GET', url: '/test/ip6', remoteAddress });
+    expect((await from('2001:db8:1:2::1')).statusCode).toBe(200);
+    expect((await from('2001:db8:1:2:ffff:ffff:ffff:ffff')).statusCode).toBe(429);
+    expect((await from('2001:db8:1:3::1')).statusCode).toBe(200);
+  });
+
+  it('counts an IPv4 client, also in IPv4-mapped form, by its full address', async () => {
+    const app = await make();
+    app.get('/test/ip4', { config: { rateLimit: { max: 1, timeWindow: 60_000 } } }, () => ({
+      ok: true,
+    }));
+    const from = (remoteAddress: string) =>
+      app.inject({ method: 'GET', url: '/test/ip4', remoteAddress });
+    expect((await from('203.0.113.1')).statusCode).toBe(200);
+    expect((await from('::ffff:203.0.113.1')).statusCode).toBe(429);
+    expect((await from('203.0.113.2')).statusCode).toBe(200);
   });
 });
 

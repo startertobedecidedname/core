@@ -4,6 +4,7 @@ import { roleUrl } from '@platform/db';
 import { useTestDatabase } from '@platform/db/testing';
 import pg from 'pg';
 import { afterEach, describe, expect, inject, it } from 'vitest';
+import { databasePoolOptions, loadConfig } from '../src/config.js';
 import { startServer, type RunningServer } from '../src/server.js';
 
 const testDb = useTestDatabase();
@@ -114,5 +115,20 @@ describe('startServer()', () => {
 
   it('refuses an invalid config', async () => {
     await expect(startServer(env({ PORT: 'x' }))).rejects.toThrow(/PORT/);
+  });
+});
+
+describe('database pool options', () => {
+  it('sets the statement and idle-transaction timeouts on every connection', async () => {
+    const pool = new pg.Pool(databasePoolOptions(loadConfig(env({}))));
+    try {
+      const { rows } = await pool.query<{ s: string; i: string }>(
+        `select current_setting('statement_timeout') as s,
+                current_setting('idle_in_transaction_session_timeout') as i`,
+      );
+      expect(rows[0]).toEqual({ s: '30s', i: '1min' });
+    } finally {
+      await pool.end();
+    }
   });
 });

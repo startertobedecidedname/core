@@ -6,6 +6,7 @@
 // guard needs a connection, so it runs in startServer().
 import { BlockList, isIP } from 'node:net';
 import { parse as parseConnectionString } from 'pg-connection-string';
+import type pg from 'pg';
 import { z } from 'zod';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -181,6 +182,9 @@ export function bootGuardViolations(config: Config): string[] {
   if (config.logLevel === 'debug' || config.logLevel === 'trace') {
     violations.push('LOG_LEVEL debug and trace are for development only');
   }
+  if (config.logLevel === 'silent') {
+    violations.push('LOG_LEVEL silent would hide every error in production');
+  }
   if (config.brandName === undefined) {
     violations.push('BRAND_NAME is required in production');
   } else if (config.brandName === PLACEHOLDER_BRAND) {
@@ -197,4 +201,19 @@ export function assertBootable(config: Config): void {
       `production boot guard refused to start:\n${violations.map((v) => `- ${v}`).join('\n')}`,
     );
   }
+}
+
+/**
+ * The API's database pool. Every wait is bounded, so a stuck database or a leaked transaction cannot
+ * hold a request, or a connection, for ever: connecting (5 s), each statement (30 s, enforced by
+ * the server), and a transaction left idle while open (60 s; the server ends the session).
+ */
+export function databasePoolOptions(config: Pick<Config, 'databaseUrl'>): pg.PoolConfig {
+  return {
+    connectionString: config.databaseUrl,
+    max: 10,
+    connectionTimeoutMillis: 5_000,
+    statement_timeout: 30_000,
+    idle_in_transaction_session_timeout: 60_000,
+  };
 }

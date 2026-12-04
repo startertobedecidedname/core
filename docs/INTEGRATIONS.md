@@ -276,7 +276,7 @@ Outages are on a status page; partner incidents are linked.
 - **The customer is in another zone:** times show in the business's zone with a note (J2); reminders are sent at instants computed from the booking's instant, so "24 h before" is exactly 24 hours.
 - **Future bookings and tz-database changes:** governments change DST rules with little notice. A future booking stores its **instant, the wall-clock time and the zone**. When a tz-data update changes the wall-clock meaning of stored instants, a job recomputes affected future bookings, keeps the wall-clock time the customer chose, and tells the business and customer if anything moved.
 - **The business changes its time zone** (it moved, or the setting was wrong): future bookings keep their instants, staff schedules (wall-clock rules) are re-read in the new zone, and bookings that now fall outside hours are flagged to the business rather than moved silently.
-- **Hours across midnight** (for example 18:00-02:00) belong to the day they start on.
+- **Hours across midnight** (for example 18:00-02:00) belong to the day they start on. So a date marked closed blocks only the hours that start on it: Friday 20:00-02:00 still runs until 02:00 on a closed Saturday (product-lead ruling, 2026-12-03; ARCHITECTURE §5).
 - **Integrations:** Google availability feeds (INT-09) and calendar exports send instants with offsets, never naive local times. The feed is tested across a DST change for each seed booking business.
 
 ### 5.11 Multi-location chains (P5-10)

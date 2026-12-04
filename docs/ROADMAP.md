@@ -454,7 +454,7 @@ These build `docs/STOREFRONT-STANDARD.md` on top of the P1-08 shell. Each PR cit
 - *Accept:* reorder of an order with one sold-out line and one changed price lists both before opening the cart; tokens never leave the device except to fetch their own order; an expired token is skipped silently.
 
 **P1-39 Scheduled orders.**
-- Business settings (on/off, max days ahead default 7, minimum lead time), 15-minute slots from ordering windows in the business time zone, device-zone note, `.ics`, "Scheduled" labels everywhere. Standard §4.7.
+- Business settings (on/off, max days ahead default 7, minimum lead time), 15-minute slots from ordering windows in the business time zone, aligned to :00/:15/:30/:45 (ARCHITECTURE §5), device-zone note, `.ics`, "Scheduled" labels everywhere. Standard §4.7.
 - *Accept:* no slot inside a spring-forward gap and no duplicate in a fall-back overlap (Lisbon, Austin); a slot outside the windows is refused by the API; the order stores the slot as instants; the confirmation and tracking page show the same slot.
 
 **P1-40 Tracking page v2.**

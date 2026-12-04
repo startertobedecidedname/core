@@ -112,7 +112,9 @@ function constraintBreaks(b: Schema, h: Schema, where: string, mode: Mode, out: 
   if (to.uniqueItems === true && from.uniqueItems !== true) {
     out.push(`${where} ${verb} uniqueItems`);
   }
-  if (mode === 'request' && h.additionalProperties === false && b.additionalProperties !== false) {
+  const nowClosed = h.additionalProperties === false;
+  const wasClosed = b.additionalProperties === false;
+  if (mode === 'request' && nowClosed && !wasClosed) {
     out.push(`${where} no longer accepts unknown fields`);
   }
 }

@@ -174,4 +174,46 @@ describe('databaseRoleViolations()', () => {
       await asAdmin((c) => c.query('drop schema boot_side cascade'));
     }
   });
+
+  it.each(['pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files'])(
+    'refuses a role that is a member of %s (it reads data past RLS)',
+    async (builtin) => {
+      const role = `pt_files_${String(Date.now())}`;
+      await asNewRole(
+        role,
+        [`create role ${role} login`, `grant ${builtin} to ${role}`],
+        async (client) => {
+          expect(await databaseRoleViolations(client)).toContain(
+            'the database role can reach server files or programs',
+          );
+        },
+        [`revoke ${builtin} from ${role}`],
+      );
+    },
+  );
+
+  it('refuses a role with REPLICATION (it can copy the whole database)', async () => {
+    const role = `pt_repl_${String(Date.now())}`;
+    await asNewRole(role, [`create role ${role} login replication`], async (client) => {
+      expect(await databaseRoleViolations(client)).toContain(
+        'the database role can replicate the database',
+      );
+    });
+  });
+
+  it('refuses a role that owns a function (dropping it can drop a guard trigger)', async () => {
+    const role = `pt_fn_${String(Date.now())}`;
+    await asNewRole(
+      role,
+      [
+        `create role ${role} login`,
+        `create function public.pt_owned_fn() returns int language sql as 'select 1'`,
+        `alter function public.pt_owned_fn() owner to ${role}`,
+      ],
+      async (client) => {
+        expect(await databaseRoleViolations(client)).toContain('the database role owns functions');
+      },
+      ['drop function public.pt_owned_fn()'],
+    );
+  });
 });

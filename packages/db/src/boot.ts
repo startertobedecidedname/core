@@ -26,6 +26,9 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
     owns_public: boolean;
     owns_other_schema: boolean;
     owns_tables: boolean;
+    server_files: boolean;
+    replication: boolean;
+    owns_functions: boolean;
   }>(`
     select
       exists (select 1 from pg_roles r
@@ -42,7 +45,16 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
                 and pg_has_role(current_user, n.nspowner, 'MEMBER')) as owns_other_schema,
       exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
               where ${USER_SCHEMA}
-                and pg_has_role(current_user, c.relowner, 'MEMBER')) as owns_tables
+                and pg_has_role(current_user, c.relowner, 'MEMBER')) as owns_tables,
+      (pg_has_role(current_user, 'pg_execute_server_program', 'MEMBER')
+        or pg_has_role(current_user, 'pg_read_server_files', 'MEMBER')
+        or pg_has_role(current_user, 'pg_write_server_files', 'MEMBER')) as server_files,
+      exists (select 1 from pg_roles r
+              where r.rolreplication and pg_has_role(current_user, r.oid, 'MEMBER'))
+        as replication,
+      exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where ${USER_SCHEMA} and pg_has_role(current_user, p.proowner, 'MEMBER'))
+        as owns_functions
   `);
   const r = rows[0];
   if (!r) throw new Error('the database role check returned no row');
@@ -55,5 +67,9 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
     violations.push('the database role owns a schema other than the system ones');
   }
   if (r.owns_tables) violations.push('the database role owns tables (or other relations)');
+  // Dropping an owned function with CASCADE drops the triggers that use it (append-only guards).
+  if (r.owns_functions) violations.push('the database role owns functions');
+  if (r.server_files) violations.push('the database role can reach server files or programs');
+  if (r.replication) violations.push('the database role can replicate the database');
   return violations;
 }

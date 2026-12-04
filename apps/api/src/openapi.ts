@@ -78,7 +78,17 @@ function requiredParams(doc: OpenAPIV3.Document, op: OpenAPIV3.OperationObject):
 type Schema = OpenAPIV3.SchemaObject;
 type Mode = 'request' | 'response';
 
-/** Breaks between two schemas at `where` (`body.items[].qty`), as seen by a client. */
+/** A schema with a lone `allOf` member (what zod emits for an optional named schema) unwrapped. */
+function unwrap(doc: OpenAPIV3.Document, raw: Schema | Ref | undefined): Schema | undefined {
+  let s = resolve<Schema>(doc, raw);
+  for (let i = 0; s?.allOf?.length === 1 && i < 8; i++) s = resolve<Schema>(doc, s.allOf[0]);
+  return s;
+}
+
+/**
+ * Breaks between two schemas at `where` (`body.items[].qty`), as seen by a client. `seen` holds the
+ * pairs of named schemas already being compared, so a recursive schema is walked once.
+ */
 function schemaBreaks(
   baseDoc: OpenAPIV3.Document,
   headDoc: OpenAPIV3.Document,
@@ -87,14 +97,29 @@ function schemaBreaks(
   where: string,
   mode: Mode,
   out: string[],
+  seen: Set<string> = new Set(),
 ): void {
-  const b = resolve<Schema>(baseDoc, baseRaw);
-  const h = resolve<Schema>(headDoc, headRaw);
+  if (isRef(baseRaw) && isRef(headRaw)) {
+    const pair = `${mode}|${baseRaw.$ref}|${headRaw.$ref}`;
+    if (seen.has(pair)) return;
+    seen = new Set(seen).add(pair);
+  }
+  const b = unwrap(baseDoc, baseRaw);
+  const h = unwrap(headDoc, headRaw);
   if (!b || !h) return;
   if (b.anyOf || b.oneOf || b.allOf || h.anyOf || h.oneOf || h.allOf) return;
   if (b.type !== undefined && h.type !== undefined && b.type !== h.type) {
     out.push(`${where} changed type (${b.type} -> ${h.type})`);
     return;
+  }
+  if (mode === 'request' && b.type === undefined && h.type !== undefined) {
+    out.push(`${where} now has a type (${h.type})`);
+  }
+  if (mode === 'request' && b.nullable === true && h.nullable !== true) {
+    out.push(`${where} no longer accepts null`);
+  }
+  if (mode === 'response' && b.nullable !== true && h.nullable === true) {
+    out.push(`${where} may now be null`);
   }
   if (mode === 'request' && h.enum) {
     if (!b.enum) out.push(`${where} is now limited to listed values`);
@@ -121,12 +146,17 @@ function schemaBreaks(
     if (mode === 'response' && baseRequired.has(name) && !headRequired.has(name)) {
       out.push(`${where}.${name} is no longer always present`);
     }
-    schemaBreaks(baseDoc, headDoc, baseProp, headProp, `${where}.${name}`, mode, out);
+    schemaBreaks(baseDoc, headDoc, baseProp, headProp, `${where}.${name}`, mode, out, seen);
+  }
+  const baseValues = b.additionalProperties;
+  const headValues = h.additionalProperties;
+  if (typeof baseValues === 'object' && typeof headValues === 'object') {
+    schemaBreaks(baseDoc, headDoc, baseValues, headValues, `${where}{}`, mode, out, seen);
   }
   const baseItems = (b as Partial<OpenAPIV3.ArraySchemaObject>).items;
   const headItems = (h as Partial<OpenAPIV3.ArraySchemaObject>).items;
   if (baseItems && headItems) {
-    schemaBreaks(baseDoc, headDoc, baseItems, headItems, `${where}[]`, mode, out);
+    schemaBreaks(baseDoc, headDoc, baseItems, headItems, `${where}[]`, mode, out, seen);
   }
 }
 

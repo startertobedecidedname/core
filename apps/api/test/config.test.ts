@@ -85,6 +85,10 @@ describe('loadConfig()', () => {
     '2001:db8::/15',
     '10.0.0.1/08',
     'fe80::1%eth0',
+    '::ffff:0.0.0.0/96',
+    '::ffff:0:0/96',
+    '::ffff:10.0.0.0/100',
+    '::ffff:10.0.0.1',
   ])(
     'refuses TRUST_PROXY=%s (only addresses, CIDR ranges and named ranges are trusted)',
     (value) => {

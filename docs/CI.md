@@ -58,10 +58,10 @@ Gates 7, 11, 12 and 14 are added by their roadmap items (P0-17, P0-15, P1-30 and
 - **Breaking** means, for a client built against the base:
   - a removed operation, response status or content type;
   - a new required parameter, a request body that becomes required, or a request field that becomes required at any depth;
-  - a changed type anywhere (parameter, request or response);
+  - a changed type anywhere (parameter, request or response, record values included), a request field that gains a type, a request field that no longer accepts `null`, or a response field that may now be `null`;
   - a request enum value removed, or an enum added where any value was accepted;
   - a response field removed, or no longer always present, at any depth.
-- Additions are compatible, including new response enum values: clients must handle unknown values (error codes grow). Schemas built with `anyOf`, `oneOf` or `allOf` are left to the snapshot diff in the PR.
+- Additions are compatible, including new response enum values: clients must handle unknown values (error codes grow). A lone `allOf` member (an optional named schema) is compared as that schema, and recursive schemas are walked once. Other `anyOf`, `oneOf` or `allOf` schemas are left to the snapshot diff in the PR.
 - A base whose contract file exists but cannot be read or parsed fails the check; it never passes as "no base".
 
 ### Mutation-residue scan

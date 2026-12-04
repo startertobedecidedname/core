@@ -250,6 +250,83 @@ describe('breaking-change detection', () => {
     ]);
   });
 
+  it('handles a recursive schema without overflowing, and still finds a break inside it', () => {
+    const withTree = (leafType: 'string' | 'integer'): OpenAPIV3.Document => {
+      const d = shaped(request, { $ref: '#/components/schemas/Tree' } as OpenAPIV3.SchemaObject);
+      d.components = {
+        schemas: {
+          Tree: {
+            type: 'object',
+            required: ['label'],
+            properties: {
+              label: { type: leafType },
+              children: { type: 'array', items: { $ref: '#/components/schemas/Tree' } },
+            },
+          },
+        },
+      };
+      return d;
+    };
+    expect(contractBreaks(withTree('string'), withTree('string'))).toEqual([]);
+    expect(contractBreaks(withTree('string'), withTree('integer'))).toEqual([
+      'POST /orders: response 200 body.label changed type (string -> integer)',
+    ]);
+  });
+
+  it('flags nullability, record value and lone-allOf changes, and untyped-to-typed requests', () => {
+    expect(
+      edit((req, res) => {
+        prop(res, 'id').nullable = true;
+        req.properties = { ...req.properties, any: { type: 'string' } };
+      }),
+    ).toEqual(['POST /orders: response 200 body.id may now be null']); // the new request field is fine
+    const base = shaped(
+      {
+        type: 'object',
+        properties: { anything: {}, n: { type: 'string', nullable: true } },
+      },
+      {
+        type: 'object',
+        required: ['m', 'ref'],
+        properties: {
+          m: { type: 'object', additionalProperties: { type: 'string' } },
+          ref: { allOf: [{ $ref: '#/components/schemas/Item' }] },
+          id: { type: 'string' },
+        },
+      },
+    );
+    base.components = {
+      schemas: {
+        Item: { type: 'object', required: ['sku'], properties: { sku: { type: 'string' } } },
+      },
+    };
+    const head = structuredClone(base);
+    const post = head.paths['/orders']?.post as OpenAPIV3.OperationObject;
+    const reqSchema = (post.requestBody as OpenAPIV3.RequestBodyObject).content['application/json']
+      ?.schema as OpenAPIV3.SchemaObject;
+    const resSchema = (post.responses['200'] as OpenAPIV3.ResponseObject).content?.[
+      'application/json'
+    ]?.schema as OpenAPIV3.SchemaObject;
+    (reqSchema.properties as Record<string, OpenAPIV3.SchemaObject>).anything = { type: 'integer' };
+    (reqSchema.properties as Record<string, OpenAPIV3.SchemaObject>).n = { type: 'string' };
+    (resSchema.properties as Record<string, OpenAPIV3.SchemaObject>).m = {
+      type: 'object',
+      additionalProperties: { type: 'integer' },
+    };
+    (resSchema.properties as Record<string, OpenAPIV3.SchemaObject>).id = {
+      type: 'string',
+      nullable: true,
+    };
+    (head.components?.schemas?.Item as OpenAPIV3.SchemaObject).required = [];
+    expect(contractBreaks(base, head)).toEqual([
+      'POST /orders: request body.anything now has a type (integer)',
+      'POST /orders: request body.n no longer accepts null',
+      'POST /orders: response 200 body.m{} changed type (string -> integer)',
+      'POST /orders: response 200 body.ref.sku is no longer always present',
+      'POST /orders: response 200 body.id may now be null',
+    ]);
+  });
+
   it('passes when there is no base contract yet', () => {
     expect(contractProblems(undefined, base)).toEqual([]);
   });

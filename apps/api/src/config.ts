@@ -57,6 +57,9 @@ function isProxyAddress(entry: string): boolean {
   const [address = '', bits, extra] = entry.split('/');
   const family = isIP(address);
   if ((family !== 4 && family !== 6) || extra !== undefined || address.includes('%')) return false;
+  // IPv4-mapped IPv6 (::ffff:a.b.c.d): proxy-addr applies such a range to IPv4 clients, so
+  // ::ffff:0:0/96 would trust every IPv4 address. Write IPv4 proxies as IPv4.
+  if (family === 6 && new URL(`http://[${address}]`).hostname.startsWith('[::ffff:')) return false;
   if (bits === undefined) return true;
   if (!/^(0|[1-9][0-9]{0,2})$/.test(bits)) return false;
   const n = Number(bits);

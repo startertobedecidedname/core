@@ -43,21 +43,25 @@ const dateArb = (zone: (typeof ZONES)[number]) =>
       return (second ?? transition).toPlainDate();
     });
 
-/** The same interval on every day: opens at `opensMinute`, lasts `lengthMinutes` (< 24 h). */
+/**
+ * The same interval on every day: opens at `opensMinute` (any minute, so most openings are off the
+ * slot grid), lasts `lengthMinutes` (< 24 h).
+ */
 const hoursArb = fc.record({
-  opensMinute: fc.integer({ min: 0, max: 95 }).map((n) => n * 15),
-  lengthMinutes: fc.integer({ min: 1, max: 95 }).map((n) => n * 15),
+  opensMinute: fc.integer({ min: 0, max: 1439 }),
+  lengthMinutes: fc.integer({ min: 1, max: 1439 }),
 });
 
+// Steps that divide 1440, including some that do not divide 60.
 const optionsArb = fc
-  .tuple(fc.constantFrom(5, 10, 15, 20, 30, 60), fc.integer({ min: 1, max: 4 }))
+  .tuple(fc.constantFrom(5, 10, 15, 20, 30, 45, 60, 90), fc.integer({ min: 1, max: 4 }))
   .map(([stepMinutes, multiple]) => ({ stepMinutes, durationMinutes: stepMinutes * multiple }));
 
 const hhmm = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 describe('slot properties', () => {
-  it('slots are sorted, unique, on the wall-clock grid, and inside opening hours', () => {
+  it('slots are sorted, unique, on the midnight-aligned grid, and inside opening hours', () => {
     fc.assert(
       fc.property(
         zoneArb.chain((zone) => fc.tuple(fc.constant(zone), dateArb(zone))),
@@ -73,7 +77,7 @@ describe('slot properties', () => {
             })),
           });
           const slots = slotsForDate(hours, date, options);
-          const opens = date.toPlainDateTime(Temporal.PlainTime.from(hhmm(opensMinute)));
+          const midnight = date.toPlainDateTime();
 
           const labels = new Set<string>();
           let previous: Temporal.Instant | undefined;
@@ -86,12 +90,13 @@ describe('slot properties', () => {
             const wall = slot.toZonedDateTimeISO(zone).toPlainDateTime();
             expect(labels.has(wall.toString())).toBe(false);
             labels.add(wall.toString());
-            // The slot lies on the wall-clock grid from the opening time: a gap time moved forward
+            // The slot lies on the wall-clock grid counted from local midnight (product-lead
+            // ruling, 2026-12-03), inside the interval's wall-clock span. A gap time moved forward
             // would land off the grid whenever the step does not divide the gap.
-            const offset = opens.until(wall, { largestUnit: 'minutes' }).minutes;
-            expect(offset % options.stepMinutes).toBe(0);
-            expect(offset).toBeGreaterThanOrEqual(0);
-            expect(offset).toBeLessThan(lengthMinutes);
+            const minute = midnight.until(wall, { largestUnit: 'minutes' }).minutes;
+            expect(minute % options.stepMinutes).toBe(0);
+            expect(minute).toBeGreaterThanOrEqual(opensMinute);
+            expect(minute).toBeLessThan(opensMinute + lengthMinutes);
 
             expect(isOpenAt(hours, slot)).toBe(true);
             const lastMoment = slot.add({ minutes: options.durationMinutes }).subtract({
@@ -105,7 +110,7 @@ describe('slot properties', () => {
     );
   }, 60_000);
 
-  it('a slot in a zone without transitions on that day is offered for every grid time that fits', () => {
+  it('in a zone without transitions every aligned grid time that fits is offered', () => {
     fc.assert(
       fc.property(hoursArb, optionsArb, fc.integer({ min: 0, max: 3000 }), (h, options, n) => {
         const zone = parseTimeZone('Asia/Kathmandu');
@@ -118,10 +123,11 @@ describe('slot properties', () => {
             closes: closesMinute === 0 ? '24:00' : hhmm(closesMinute),
           })),
         });
-        const expected =
-          h.lengthMinutes >= options.durationMinutes
-            ? Math.floor((h.lengthMinutes - options.durationMinutes) / options.stepMinutes) + 1
-            : 0;
+        // Grid times are the multiples of the step from local midnight.
+        const step = options.stepMinutes;
+        const first = Math.ceil(h.opensMinute / step) * step;
+        const lastStart = h.opensMinute + h.lengthMinutes - options.durationMinutes;
+        const expected = lastStart >= first ? Math.floor((lastStart - first) / step) + 1 : 0;
         expect(slotsForDate(hours, date, options)).toHaveLength(expected);
       }),
       { numRuns: 200 },

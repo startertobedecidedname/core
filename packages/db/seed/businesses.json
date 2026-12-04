@@ -1,0 +1,196 @@
+[
+  {
+    "key": "lumen-cafe",
+    "id": "5eed0001-0000-4000-8000-000000000000",
+    "name": "Lumen Café",
+    "kind": "ordering",
+    "country": "PT",
+    "currency": "EUR",
+    "timezone": "Europe/Lisbon",
+    "locale": "pt-PT",
+    "hours": {
+      "weekly": [
+        { "day": 1, "opens": "07:30", "closes": "19:00" },
+        { "day": 2, "opens": "07:30", "closes": "19:00" },
+        { "day": 3, "opens": "07:30", "closes": "19:00" },
+        { "day": 4, "opens": "07:30", "closes": "19:00" },
+        { "day": 5, "opens": "07:30", "closes": "19:00" },
+        { "day": 6, "opens": "08:00", "closes": "19:00" },
+        { "day": 7, "opens": "08:00", "closes": "14:00" }
+      ],
+      "exceptions": [{ "date": "2026-12-25", "closed": true }]
+    },
+    "staff": [
+      { "userId": "5eed0001-0000-4000-8000-000000000101", "role": "owner" },
+      { "userId": "5eed0001-0000-4000-8000-000000000102", "role": "staff" }
+    ],
+    "catalogue": [
+      { "name": "Espresso", "priceMinor": 120 },
+      { "name": "Pastel de nata", "priceMinor": 150 },
+      { "name": "Tosta mista", "priceMinor": 450 }
+    ]
+  },
+  {
+    "key": "kumo-noodle-bar",
+    "id": "5eed0002-0000-4000-8000-000000000000",
+    "name": "Kumo Noodle Bar",
+    "kind": "ordering",
+    "country": "JP",
+    "currency": "JPY",
+    "timezone": "Asia/Tokyo",
+    "locale": "ja-JP",
+    "hours": {
+      "weekly": [
+        { "day": 2, "opens": "11:30", "closes": "14:30" },
+        { "day": 2, "opens": "17:30", "closes": "23:00" },
+        { "day": 3, "opens": "11:30", "closes": "14:30" },
+        { "day": 3, "opens": "17:30", "closes": "23:00" },
+        { "day": 4, "opens": "11:30", "closes": "14:30" },
+        { "day": 4, "opens": "17:30", "closes": "23:00" },
+        { "day": 5, "opens": "11:30", "closes": "14:30" },
+        { "day": 5, "opens": "17:30", "closes": "01:00" },
+        { "day": 6, "opens": "11:30", "closes": "14:30" },
+        { "day": 6, "opens": "17:30", "closes": "01:00" },
+        { "day": 7, "opens": "11:30", "closes": "21:00" }
+      ]
+    },
+    "staff": [
+      { "userId": "5eed0002-0000-4000-8000-000000000101", "role": "owner" },
+      { "userId": "5eed0002-0000-4000-8000-000000000102", "role": "manager" },
+      { "userId": "5eed0002-0000-4000-8000-000000000103", "role": "staff" }
+    ],
+    "catalogue": [
+      { "name": "醤油ラーメン", "priceMinor": 980 },
+      { "name": "味噌ラーメン", "priceMinor": 1050 },
+      { "name": "餃子", "priceMinor": 450 }
+    ]
+  },
+  {
+    "key": "bloom-studio",
+    "id": "5eed0003-0000-4000-8000-000000000000",
+    "name": "Bloom Studio",
+    "kind": "booking",
+    "country": "KE",
+    "currency": "KES",
+    "timezone": "Africa/Nairobi",
+    "locale": "en-KE",
+    "hours": {
+      "weekly": [
+        { "day": 1, "opens": "09:00", "closes": "18:00" },
+        { "day": 2, "opens": "09:00", "closes": "18:00" },
+        { "day": 3, "opens": "09:00", "closes": "18:00" },
+        { "day": 4, "opens": "09:00", "closes": "18:00" },
+        { "day": 5, "opens": "09:00", "closes": "18:00" },
+        { "day": 6, "opens": "09:00", "closes": "16:00" }
+      ]
+    },
+    "staff": [
+      { "userId": "5eed0003-0000-4000-8000-000000000101", "role": "owner" },
+      { "userId": "5eed0003-0000-4000-8000-000000000102", "role": "staff" },
+      { "userId": "5eed0003-0000-4000-8000-000000000103", "role": "staff" }
+    ],
+    "catalogue": [
+      { "name": "Haircut and style", "priceMinor": 150000, "durationMinutes": 45 },
+      { "name": "Braiding", "priceMinor": 350000, "durationMinutes": 180 },
+      { "name": "Manicure", "priceMinor": 120000, "durationMinutes": 60 }
+    ]
+  },
+  {
+    "key": "harbor-tools",
+    "id": "5eed0004-0000-4000-8000-000000000000",
+    "name": "Harbor Tools",
+    "kind": "selling",
+    "country": "US",
+    "currency": "USD",
+    "timezone": "America/Chicago",
+    "locale": "en-US",
+    "hours": {
+      "weekly": [
+        { "day": 1, "opens": "08:00", "closes": "18:00" },
+        { "day": 2, "opens": "08:00", "closes": "18:00" },
+        { "day": 3, "opens": "08:00", "closes": "18:00" },
+        { "day": 4, "opens": "08:00", "closes": "18:00" },
+        { "day": 5, "opens": "08:00", "closes": "18:00" },
+        { "day": 6, "opens": "09:00", "closes": "16:00" }
+      ]
+    },
+    "staff": [
+      { "userId": "5eed0004-0000-4000-8000-000000000101", "role": "owner" },
+      { "userId": "5eed0004-0000-4000-8000-000000000102", "role": "manager" }
+    ],
+    "catalogue": [
+      { "name": "Claw hammer", "priceMinor": 2499 },
+      { "name": "Tape measure, 25 ft", "priceMinor": 1299 },
+      { "name": "Cordless drill", "priceMinor": 8999 }
+    ]
+  },
+  {
+    "key": "al-noor-auto",
+    "id": "5eed0005-0000-4000-8000-000000000000",
+    "name": "Al-Noor Auto",
+    "kind": "booking",
+    "country": "KW",
+    "currency": "KWD",
+    "timezone": "Asia/Kuwait",
+    "locale": "ar-KW",
+    "hours": {
+      "weekly": [
+        { "day": 1, "opens": "08:00", "closes": "13:00" },
+        { "day": 1, "opens": "16:00", "closes": "21:00" },
+        { "day": 2, "opens": "08:00", "closes": "13:00" },
+        { "day": 2, "opens": "16:00", "closes": "21:00" },
+        { "day": 3, "opens": "08:00", "closes": "13:00" },
+        { "day": 3, "opens": "16:00", "closes": "21:00" },
+        { "day": 4, "opens": "08:00", "closes": "13:00" },
+        { "day": 4, "opens": "16:00", "closes": "21:00" },
+        { "day": 6, "opens": "08:00", "closes": "13:00" },
+        { "day": 6, "opens": "16:00", "closes": "21:00" },
+        { "day": 7, "opens": "08:00", "closes": "13:00" },
+        { "day": 7, "opens": "16:00", "closes": "21:00" }
+      ]
+    },
+    "staff": [
+      { "userId": "5eed0005-0000-4000-8000-000000000101", "role": "owner" },
+      { "userId": "5eed0005-0000-4000-8000-000000000102", "role": "staff" }
+    ],
+    "catalogue": [
+      { "name": "تغيير الزيت", "priceMinor": 12500, "durationMinutes": 30 },
+      { "name": "تدوير الإطارات", "priceMinor": 7755, "durationMinutes": 45 },
+      { "name": "فحص شامل", "priceMinor": 25000, "durationMinutes": 90 }
+    ]
+  },
+  {
+    "key": "ridge-tutors",
+    "id": "5eed0006-0000-4000-8000-000000000000",
+    "name": "Ridge Tutors",
+    "kind": "booking",
+    "country": "NP",
+    "currency": "NPR",
+    "timezone": "Asia/Kathmandu",
+    "locale": "ne-NP",
+    "hours": {
+      "weekly": [
+        { "day": 1, "opens": "06:00", "closes": "09:00" },
+        { "day": 1, "opens": "15:00", "closes": "20:00" },
+        { "day": 2, "opens": "06:00", "closes": "09:00" },
+        { "day": 2, "opens": "15:00", "closes": "20:00" },
+        { "day": 3, "opens": "06:00", "closes": "09:00" },
+        { "day": 3, "opens": "15:00", "closes": "20:00" },
+        { "day": 4, "opens": "06:00", "closes": "09:00" },
+        { "day": 4, "opens": "15:00", "closes": "20:00" },
+        { "day": 5, "opens": "06:00", "closes": "09:00" },
+        { "day": 5, "opens": "15:00", "closes": "20:00" },
+        { "day": 7, "opens": "06:00", "closes": "09:00" },
+        { "day": 7, "opens": "15:00", "closes": "20:00" }
+      ]
+    },
+    "staff": [
+      { "userId": "5eed0006-0000-4000-8000-000000000101", "role": "owner" },
+      { "userId": "5eed0006-0000-4000-8000-000000000102", "role": "staff" }
+    ],
+    "catalogue": [
+      { "name": "गणित कक्षा", "priceMinor": 150000, "durationMinutes": 60 },
+      { "name": "अङ्ग्रेजी कक्षा", "priceMinor": 120000, "durationMinutes": 60 }
+    ]
+  }
+]

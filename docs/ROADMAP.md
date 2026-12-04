@@ -274,7 +274,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 - Lines with options, business discounts, the delivery or shipping charge, tax, the fee (`fee.bps` over the base from PRODUCT §3), an optional tip and the grand total. The whole quote is returned with its components.
 - *Accept:*
   - Property tests: the total equals the sum of its components.
-  - The fee base excludes tax and tip.
+  - The fee base excludes tax and tip, including tax inside tax-inclusive prices and a taxed delivery charge (PRODUCT §3).
   - JPY and KWD rounding is correct.
   - The quote computed on the server is the only one trusted; a tampered client total is refused.
 

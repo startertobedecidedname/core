@@ -162,7 +162,8 @@ Package rules:
 - **Direction:** `dir` follows the locale's script (`isRtl()`), so right-to-left locales need no code change.
 - Business content (item names) is stored in the business's language. Optional translations come later.
 - **Phones:** E.164 in storage, parsed and validated with `libphonenumber-js`, with the business's country as the default region. No country allow-list in the core.
-  - Validation uses the full metadata, which checks each country's number ranges, not only lengths. The whole input must be the number: surrounding text, letters and extensions are refused.
+  - The server validates with the full ("max") metadata, which checks each country's number ranges, not only lengths, through `@platform/intl-data/phone`. Only that check decides what is stored. Web and app bundles use `@platform/intl-data/phone-client` (the small "min" metadata, lengths only) for feedback while typing; it never refuses a number the server accepts. (Product-lead ruling, 2026-12-03.)
+  - The whole input must be the number: surrounding text, letters and extensions are refused.
 - **Addresses** are stored as:
   ```
   { lines: string[1..4], locality?, region?, postalCode?, countryCode (ISO 3166-1 alpha-2), geo? }
@@ -171,7 +172,9 @@ Package rules:
   - Display follows a per-country format table; addresses are never re-ordered on save.
   - A country with a Latin-script format uses it when the address has no letters from another script.
   - A filled field that the country's format has no place for is still shown, after the rest.
-- **Country defaults** (`packages/intl-data`) cover all 249 ISO 3166-1 codes: currency, locale and first day of the week from Unicode CLDR, plus a tax mode. They are starting values in onboarding, never a restriction.
+- **Country defaults** (`packages/intl-data`) cover all 249 ISO 3166-1 codes: currency, locale and first day of the week from Unicode CLDR, plus a tax mode. They are starting values in onboarding, never a restriction. (Product-lead rulings, 2026-12-03.)
+  - The default locale is CLDR's likely language for the country (likely subtags).
+  - The default tax mode is exclusive in the US and Canada and inclusive everywhere else. The business can override it.
 - **Tax:**
   - Each business defines tax rates (name, rate in ppm as in §4, inclusive or exclusive) and assigns them per item or category, with a business default.
   - Tax is computed per line with the formulas and rounding of §4, with the rounding mode set per business.

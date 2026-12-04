@@ -1,5 +1,7 @@
-// International data (ARCHITECTURE §6): countries and their defaults, E.164 phone numbers, and
-// the free-form international address model. No I/O.
+// International data (ARCHITECTURE §6): countries and their defaults, and the free-form
+// international address model. No I/O. Phone numbers have their own entry points, so that the
+// metadata is chosen deliberately: `@platform/intl-data/phone` on the server (full metadata) and
+// `@platform/intl-data/phone-client` in browser and app bundles (small metadata).
 export {
   COUNTRY_CODES,
   UnknownCountryError,
@@ -11,15 +13,7 @@ export {
   type IsoWeekday,
   type TaxMode,
 } from './countries.js';
-export {
-  formatPhone,
-  isE164,
-  parsePhone,
-  type E164,
-  type PhoneFormat,
-  type PhoneParseError,
-  type PhoneParseResult,
-} from './phone.js';
+export type { E164, PhoneFormat, PhoneParseError, PhoneParseResult } from './phone-core.js';
 export {
   AddressError,
   MAX_ADDRESS_LINES,

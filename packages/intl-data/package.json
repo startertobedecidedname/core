@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Countries, phone numbers, the address model and tax modes.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./phone": "./src/phone.ts",
+    "./phone-client": "./src/phone-client.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

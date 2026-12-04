@@ -2,6 +2,7 @@
 // platform staff, the billing system) in one platform-level chain, append-only and verifiable like a
 // business's log (GUARDRAILS §4). app_user may only add entries; app_platform reads and verifies.
 import { randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { describe, expect, inject, it } from 'vitest';
@@ -247,6 +248,25 @@ describe('the database keeps the platform log append-only', () => {
     }
   });
 
+  it("leaves a caller's transaction as it found it: search_path restored, usable after", async () => {
+    await platformAudit(testDb.db, entry());
+    const seen = await platformDb().transaction(async (tx) => {
+      const path = async () =>
+        (await tx.execute<{ p: string }>(sql`select current_setting('search_path') as p`)).rows[0]
+          ?.p;
+      // A transaction passed where a handle is expected: what a caller already in one would do.
+      const joined = tx as unknown as Database;
+      const before = await path();
+      const result = await verifyPlatformAuditChain(joined);
+      const after = await path();
+      const listed = await listPlatformAuditLog(joined, { limit: 1 });
+      return { before, after, result, listed: listed.length };
+    });
+    expect(seen.after).toBe(seen.before);
+    expect(seen.result).toMatchObject({ ok: true });
+    expect(seen.listed).toBe(1);
+  });
+
   it('has row-level security on and forced, for the table owner too', async () => {
     const flags = await asAdmin(async (c) => {
       const r = await c.query<{ on: boolean; forced: boolean }>(
@@ -430,7 +450,7 @@ describe('verifyPlatformAuditChain()', () => {
     expect(await verify()).toMatchObject({ ok: true });
   }
 
-  it('does not trust the database digest function: an owner who replaces it is still caught', async () => {
+  it('does not trust the database digest function: an owner who replaces it is caught (schema)', async () => {
     const owner = testDb.pool('app_owner');
     const original = (
       await owner.query<{ def: string }>(
@@ -450,6 +470,8 @@ describe('verifyPlatformAuditChain()', () => {
         (seq) => `update platform_audit_logs set meta = '{"count": 99}' where seq = ${String(seq)}`,
         async (seq) => {
           await replace();
+          expect(await verify()).toMatchObject({ ok: false, reason: 'schema' });
+          if (original) await owner.query(original);
           expect(await verify()).toMatchObject({ ok: false, brokenAt: seq, reason: 'hash' });
         },
       );

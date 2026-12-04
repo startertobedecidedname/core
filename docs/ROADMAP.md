@@ -1063,6 +1063,7 @@ Rules for these IDs:
 
 **API-04 Resource coverage v1.**
 - Read and write for catalogue, inventory, locations; read and status changes for orders and bookings; read for fulfilment. No endpoint creates, captures or refunds money in this item.
+- Adds the `app` (or key) actor type to both audit logs (a reviewed migration of the enum and the verifiers' expected catalog facts).
 - *Accept:* every route is in the isolation matrix (A's token cannot touch B; 404). Every write is audited with the app or key as the actor.
 
 **API-05 Sandbox businesses.**

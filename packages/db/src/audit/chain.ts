@@ -184,7 +184,19 @@ export interface TableFacts {
   readonly policies: string | null;
   readonly casts: boolean;
   readonly labels: string | null;
+  /** CHECK constraints: what a new row may hold. */
+  readonly checks: string | null;
+  /** Triggers, each with its function's fingerprint: how a new row is numbered and hashed. */
+  readonly triggers: string | null;
+  /** The fingerprints of the functions the checks and triggers call. */
+  readonly functions: string | null;
 }
+
+/** A function's fingerprint: its body's md5, security, settings, owner and volatility. */
+const fingerprint = (p: string) =>
+  `pg_catalog.md5(${p}.prosrc) || ' ' || ${p}.prosecdef::text || ' ' ||
+   coalesce(${p}.proconfig::text, '-') || ' ' || ${p}.proowner::pg_catalog.regrole::text || ' ' ||
+   ${p}.provolatile::text`;
 
 /**
  * The statements that prepare a verifier's transaction and read `table`'s facts: run in order, in
@@ -197,6 +209,10 @@ export function factStatements(table: 'audit_logs' | 'platform_audit_logs'): {
 } {
   const t = `'public.${table}'::pg_catalog.regclass`;
   const enumType = `'public.audit_actor_type'::pg_catalog.regtype`;
+  const called =
+    table === 'audit_logs'
+      ? `'public.audit_meta_ok'::pg_catalog.regproc, 'public.audit_log_digest'::pg_catalog.regproc`
+      : `'public.audit_meta_ok'::pg_catalog.regproc, 'public.platform_audit_log_digest'::pg_catalog.regproc`;
   return {
     // ACCESS SHARE (what SELECT takes) blocks every ALTER, CREATE POLICY, CREATE RULE and DROP on
     // the table until this transaction ends.
@@ -224,7 +240,19 @@ export function factStatements(table: 'audit_logs' | 'platform_audit_logs'): {
       exists (select 1 from pg_catalog.pg_cast c
                where c.castsource = ${enumType} or c.casttarget = ${enumType}) as casts,
       (select pg_catalog.string_agg(e.enumlabel::text, ',' order by e.enumsortorder)
-         from pg_catalog.pg_enum e where e.enumtypid = ${enumType}) as labels`,
+         from pg_catalog.pg_enum e where e.enumtypid = ${enumType}) as labels,
+      (select pg_catalog.string_agg(k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid),
+              ' | ' order by k.conname)
+         from pg_catalog.pg_constraint k
+        where k.conrelid = ${t} and k.contype = 'c') as checks,
+      (select pg_catalog.string_agg(g.tgname || ' ' || g.tgenabled::text || ' ' ||
+              g.tgtype::text || ' ' || p.oid::pg_catalog.regprocedure::text || ' ' ||
+              ${fingerprint('p')}, ' | ' order by g.tgname)
+         from pg_catalog.pg_trigger g join pg_catalog.pg_proc p on p.oid = g.tgfoid
+        where g.tgrelid = ${t} and not g.tgisinternal) as triggers,
+      (select pg_catalog.string_agg(p.oid::pg_catalog.regprocedure::text || ' ' ||
+              ${fingerprint('p')}, ' | ' order by p.proname)
+         from pg_catalog.pg_proc p where p.oid in (${called})) as functions`,
   };
 }
 

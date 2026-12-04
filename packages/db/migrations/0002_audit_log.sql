@@ -1,22 +1,26 @@
 CREATE TYPE "public"."audit_actor_type" AS ENUM('user', 'system', 'platform');--> statement-breakpoint
 -- Hand-written (the meta check below needs it before the table exists). What an audit entry's meta
--- may hold: a flat object of at most 32 entries; each key is a registered one (META_KEYS in
--- src/audit/index.ts, which also fixes each key's value format; a test keeps the two lists equal);
--- values are short codes or ids (no spaces, no @), integers up to 15 digits, or booleans. An entry
--- can never be changed or erased, so nothing personal may enter it (GUARDRAILS §3). Adding a key
--- is a reviewed change to both lists.
+-- may hold: an object whose keys are registered ones, each value in its key's format. The list is
+-- META_KEYS in src/audit/index.ts (a test keeps the two equal); a key not listed is refused. An
+-- entry can never be changed or erased, so nothing personal may enter it (GUARDRAILS §3). Adding a
+-- key is a reviewed change to both lists.
 CREATE FUNCTION audit_meta_ok(m jsonb) RETURNS boolean
   LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
   SELECT CASE WHEN jsonb_typeof(m) IS DISTINCT FROM 'object' THEN false ELSE
-    (SELECT count(*) <= 32 AND bool_and(
-       e.key ~ '^[a-z][a-z0-9_]{0,63}$'
-       AND e.key = ANY (ARRAY['field', 'method', 'role', 'previous_role', 'reason', 'count', 'enabled', 'reference']::text[])
-       AND (
-         (jsonb_typeof(e.value) = 'string' AND (e.value #>> '{}') ~ '^[A-Za-z0-9_.:-]{0,128}$')
-         OR (jsonb_typeof(e.value) = 'number' AND (e.value #>> '{}') ~ '^-?[0-9]{1,15}$')
-         OR jsonb_typeof(e.value) = 'boolean'))
-       IS NOT FALSE
-     FROM jsonb_each(m) e)
+    (SELECT bool_and(CASE k.format
+       WHEN 'code' THEN jsonb_typeof(e.value) = 'string'
+         AND (e.value #>> '{}') ~ '^[a-z][a-z0-9_]{0,63}$'
+       WHEN 'reference' THEN jsonb_typeof(e.value) = 'string'
+         AND (e.value #>> '{}') ~ '^[A-Za-z0-9_.:-]{1,128}$'
+       WHEN 'integer' THEN jsonb_typeof(e.value) = 'number'
+         AND (e.value #>> '{}') ~ '^-?[0-9]{1,15}$'
+       WHEN 'boolean' THEN jsonb_typeof(e.value) = 'boolean'
+       ELSE false END) IS NOT FALSE
+     FROM jsonb_each(m) e
+     LEFT JOIN (VALUES
+       ('field', 'code'), ('method', 'code'), ('role', 'code'), ('previous_role', 'code'),
+       ('reason', 'code'), ('count', 'integer'), ('enabled', 'boolean'), ('reference', 'reference')
+     ) AS k(key, format) ON k.key = e.key)
   END
 $$;--> statement-breakpoint
 GRANT EXECUTE ON FUNCTION audit_meta_ok(jsonb) TO app_user;--> statement-breakpoint

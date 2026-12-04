@@ -12,7 +12,7 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --config vitest.config.ts",
     "test:db": "vitest run --config vitest.db.config.ts",
-    "start": "tsx src/server.ts",
+    "start": "tsx src/main.ts",
     "openapi:write": "tsx src/cli/write-openapi.ts",
     "openapi:check": "tsx src/cli/check-openapi.ts"
   },
@@ -25,6 +25,7 @@
     "fastify-type-provider-zod": "catalog:",
     "openapi-types": "catalog:",
     "pg": "catalog:",
+    "pg-connection-string": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -83,6 +83,13 @@ describe('openapi:check CLI', () => {
     expect(r.status).toBe(1);
   }, 60_000);
 
+  it('fails loudly on a base whose contract file is not valid JSON, never as "no base"', () => {
+    const { repo, sha } = fixtureRepo('{ "openapi": "3.0.3", ');
+    const r = check(sha, repo);
+    expect(r.output).not.toContain('API contract check passed');
+    expect(r.status).not.toBe(0);
+  }, 60_000);
+
   it('fails loudly on a base that git cannot resolve', () => {
     const { repo } = fixtureRepo(undefined);
     const r = check('no-such-ref', repo);

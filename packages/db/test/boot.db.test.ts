@@ -35,7 +35,7 @@ describe('databaseRoleViolations()', () => {
     await owner.query('create table boot_probe (id int)');
     try {
       expect(await databaseRoleViolations(owner)).toContain(
-        'the database role owns tables in the public schema',
+        'the database role owns tables (or other relations)',
       );
     } finally {
       await owner.query('drop table boot_probe');
@@ -96,6 +96,82 @@ describe('databaseRoleViolations()', () => {
         await c.query(`revoke connect on database "${testDb.name}" from ${role}`);
         await c.query(`drop role ${role}`);
       });
+    }
+  });
+
+  /** Creates login role `name` (with `extra` SQL run after it), runs fn connected as it, drops it. */
+  async function asNewRole(
+    name: string,
+    setup: string[],
+    fn: (client: pg.Client) => Promise<void>,
+    teardown: string[] = [],
+  ): Promise<void> {
+    await asAdmin(async (c) => {
+      for (const statement of setup) await c.query(statement);
+      await c.query(`grant connect on database "${testDb.name}" to ${name}`);
+    });
+    try {
+      const url = new URL(inject('platformDb').adminUrl);
+      url.username = name;
+      url.password = '';
+      url.pathname = `/${testDb.name}`;
+      const client = new pg.Client({ connectionString: url.toString() });
+      await client.connect();
+      try {
+        await fn(client);
+      } finally {
+        await client.end();
+      }
+    } finally {
+      await asAdmin(async (c) => {
+        for (const statement of teardown) await c.query(statement);
+        await c.query(`revoke connect on database "${testDb.name}" from ${name}`);
+        await c.query(`drop role ${name}`);
+      });
+    }
+  }
+
+  it('refuses a role that is a member of a BYPASSRLS role', async () => {
+    const stamp = String(Date.now());
+    const parent = `pt_bypass_parent_${stamp}`;
+    const child = `pt_bypass_child_${stamp}`;
+    await asNewRole(
+      child,
+      [`create role ${parent} nologin bypassrls`, `create role ${child} login in role ${parent}`],
+      async (client) => {
+        expect(await databaseRoleViolations(client)).toEqual([
+          'the database role can bypass row-level security',
+        ]);
+      },
+      [`revoke ${parent} from ${child}`, `drop role ${parent}`],
+    );
+  });
+
+  it('refuses a role that is a member of a superuser role', async () => {
+    const stamp = String(Date.now());
+    const parent = `pt_su_parent_${stamp}`;
+    const child = `pt_su_child_${stamp}`;
+    await asNewRole(
+      child,
+      [`create role ${parent} nologin superuser`, `create role ${child} login in role ${parent}`],
+      async (client) => {
+        expect(await databaseRoleViolations(client)).toContain(
+          'the database role is (or can become) a superuser',
+        );
+      },
+      [`revoke ${parent} from ${child}`, `drop role ${parent}`],
+    );
+  });
+
+  it('refuses a role that owns a schema or a table outside public', async () => {
+    const owner = testDb.pool('app_owner');
+    await asAdmin((c) => c.query('create schema boot_side authorization app_owner'));
+    try {
+      expect(await databaseRoleViolations(owner)).toContain(
+        'the database role owns a schema other than the system ones',
+      );
+    } finally {
+      await asAdmin((c) => c.query('drop schema boot_side cascade'));
     }
   });
 });

@@ -7,7 +7,6 @@ import { z } from 'zod';
 export const ERROR_CODES = [
   'invalid_request',
   'not_found',
-  'method_not_allowed',
   'payload_too_large',
   'unsupported_media_type',
   'rate_limited',

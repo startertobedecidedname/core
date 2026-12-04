@@ -7,7 +7,7 @@ const PROD_DB = 'postgres://app_user@db.example.invalid:5432/platform?sslmode=ve
 
 describe('loadConfig()', () => {
   it('reads a minimal development config, with defaults', () => {
-    expect(loadConfig({ DATABASE_URL: LOCAL_DB })).toEqual({
+    expect(loadConfig({ NODE_ENV: 'development', DATABASE_URL: LOCAL_DB })).toEqual({
       env: 'development',
       host: '127.0.0.1',
       port: 3000,
@@ -54,12 +54,21 @@ describe('loadConfig()', () => {
   });
 
   it('requires DATABASE_URL', () => {
-    expect(() => loadConfig({})).toThrow(/DATABASE_URL/);
+    expect(() => loadConfig({ NODE_ENV: 'development' })).toThrow(/DATABASE_URL/);
   });
 
-  it.each(['-1', '65536', '1.5', 'x'])('refuses PORT=%s', (port) => {
-    expect(() => loadConfig({ DATABASE_URL: LOCAL_DB, PORT: port })).toThrow(/PORT/);
+  it('requires NODE_ENV: a missing one must never mean "not production"', () => {
+    expect(() => loadConfig({ DATABASE_URL: LOCAL_DB })).toThrow(/NODE_ENV/);
   });
+
+  it.each(['-1', '65536', '1.5', 'x', '', ' 80 ', '0x50', '1e3', '80.0'])(
+    'refuses PORT=%j',
+    (port) => {
+      expect(() =>
+        loadConfig({ NODE_ENV: 'development', DATABASE_URL: LOCAL_DB, PORT: port }),
+      ).toThrow(/PORT/);
+    },
+  );
 
   it.each([
     'true',
@@ -70,12 +79,18 @@ describe('loadConfig()', () => {
     '10.0.0.0/33',
     '10.0.0.0/8/1',
     '::1/129',
+    '0.0.0.0/0',
+    '::/0',
+    '10.0.0.0/7',
+    '2001:db8::/15',
+    '10.0.0.1/08',
+    'fe80::1%eth0',
   ])(
     'refuses TRUST_PROXY=%s (only addresses, CIDR ranges and named ranges are trusted)',
     (value) => {
-      expect(() => loadConfig({ DATABASE_URL: LOCAL_DB, TRUST_PROXY: value })).toThrow(
-        /TRUST_PROXY/,
-      );
+      expect(() =>
+        loadConfig({ NODE_ENV: 'development', DATABASE_URL: LOCAL_DB, TRUST_PROXY: value }),
+      ).toThrow(/TRUST_PROXY/);
     },
   );
 });
@@ -108,13 +123,48 @@ describe('production boot guards', () => {
     }
   });
 
-  it('refuses the local development database', () => {
-    for (const host of ['127.0.0.1', 'localhost', '[::1]']) {
-      const url = `postgres://app_user@${host}:5433/platform?sslmode=verify-full`;
-      expect(bootGuardViolations(prod({ DATABASE_URL: url })), host).toEqual([
+  it('refuses the local development database, judged by the host the driver will use', () => {
+    for (const url of [
+      'postgres://app_user@127.0.0.1:5433/platform?sslmode=verify-full',
+      'postgres://app_user@127.1:5433/platform?sslmode=verify-full',
+      'postgres://app_user@localhost:5433/platform?sslmode=verify-full',
+      'postgres://app_user@localhost.:5433/platform?sslmode=verify-full',
+      'postgres://app_user@0.0.0.0:5433/platform?sslmode=verify-full',
+      'postgres://app_user@[::1]:5433/platform?sslmode=verify-full',
+      'postgres://app_user@[::ffff:127.0.0.1]:5433/platform?sslmode=verify-full',
+      'postgres:///platform?sslmode=verify-full',
+      'postgres://app_user@db.example.invalid/platform?sslmode=verify-full&host=localhost',
+      'postgres://app_user@db.example.invalid/platform?sslmode=verify-full&host=/var/run/postgresql',
+    ]) {
+      expect(bootGuardViolations(prod({ DATABASE_URL: url })), url).toContain(
         'DATABASE_URL points at a local development database',
-      ]);
+      );
     }
+  });
+
+  it('refuses a URL that repeats a setting or sets ssl directly (the driver reads the last one)', () => {
+    for (const url of [
+      `${PROD_DB}&sslmode=disable`,
+      `${PROD_DB}&sslmode=no-verify`,
+      `${PROD_DB}&ssl=false`,
+      `${PROD_DB}&host=db.example.invalid&host=db.example.invalid`,
+    ]) {
+      expect(bootGuardViolations(prod({ DATABASE_URL: url })), url).toContain(
+        'DATABASE_URL must give each setting once and must not set ssl directly',
+      );
+    }
+  });
+
+  it('refuses PORT=0 (a random port) in production', () => {
+    expect(bootGuardViolations(prod({ PORT: '0' }))).toEqual([
+      'PORT 0 (a random port) is for tests only',
+    ]);
+  });
+
+  it('refuses the development placeholder brand name', () => {
+    expect(bootGuardViolations(prod({ BRAND_NAME: 'Platform' }))).toEqual([
+      'BRAND_NAME is the development placeholder',
+    ]);
   });
 
   it('refuses debug and trace logging', () => {

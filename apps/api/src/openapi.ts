@@ -2,10 +2,17 @@
 // schemas and committed as packages/contracts/openapi.json. A breaking change against the base
 // branch's document needs a new major version (`API_VERSION`).
 //
-// What counts as breaking here (the checks a client is most likely to trip on): a removed
-// operation, a removed response status, a new required parameter, a request body that becomes
-// required, and a body field that becomes required. Changes to response shapes and types are caught
-// by the snapshot review, not by this check.
+// What counts as breaking (QUALITY §2 gate 6), for a client built against the base document:
+// - an operation, a response status or a content type removed;
+// - a new required parameter, a request body made required, or a request field made required at
+//   any depth;
+// - a type changed anywhere, in a parameter, a request or a response;
+// - a request enum value removed (or an enum added where any value was accepted);
+// - a response field removed, or no longer always present, at any depth.
+// Additions are compatible: new operations, statuses, optional request fields, response fields and
+// request enum values. A new response enum value is compatible too: clients must handle unknown
+// values (error codes grow). Schemas combined with anyOf, oneOf or allOf are compared as a whole
+// by the snapshot review only.
 import type { OpenAPIV3 } from 'openapi-types';
 import { buildApp } from './app.js';
 
@@ -14,10 +21,38 @@ export async function generateOpenApi(): Promise<OpenAPIV3.Document> {
   const app = await buildApp({ config: { logLevel: 'silent', trustProxy: [] } });
   try {
     await app.ready();
-    return JSON.parse(JSON.stringify(app.swagger())) as OpenAPIV3.Document;
+    return withoutUnusedSchemas(JSON.parse(JSON.stringify(app.swagger())) as OpenAPIV3.Document);
   } finally {
     await app.close();
   }
+}
+
+const REF = /"#\/components\/schemas\/([^"]+)"/g;
+
+/**
+ * Drops component schemas nothing references. The zod registry emits an input twin of every named
+ * schema (`ErrorInput`), and those are noise until a request body uses one.
+ */
+function withoutUnusedSchemas(doc: OpenAPIV3.Document): OpenAPIV3.Document {
+  const schemas = doc.components?.schemas;
+  if (!schemas) return doc;
+  const { components: _components, ...rest } = doc;
+  const used = new Set<string>();
+  let frontier = [JSON.stringify(rest)];
+  while (frontier.length > 0) {
+    const next: string[] = [];
+    for (const text of frontier) {
+      for (const [, name] of text.matchAll(REF)) {
+        if (name !== undefined && !used.has(name) && schemas[name] !== undefined) {
+          used.add(name);
+          next.push(JSON.stringify(schemas[name]));
+        }
+      }
+    }
+    frontier = next;
+  }
+  const kept = Object.fromEntries(Object.entries(schemas).filter(([name]) => used.has(name)));
+  return { ...doc, components: { ...doc.components, schemas: kept } };
 }
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const;
@@ -40,10 +75,88 @@ function requiredParams(doc: OpenAPIV3.Document, op: OpenAPIV3.OperationObject):
   return out;
 }
 
-function body(doc: OpenAPIV3.Document, op: OpenAPIV3.OperationObject) {
-  const rb = resolve<OpenAPIV3.RequestBodyObject>(doc, op.requestBody);
-  const schema = resolve<OpenAPIV3.SchemaObject>(doc, rb?.content['application/json']?.schema);
-  return { required: rb?.required === true, fields: new Set(schema?.required ?? []) };
+type Schema = OpenAPIV3.SchemaObject;
+type Mode = 'request' | 'response';
+
+/** Breaks between two schemas at `where` (`body.items[].qty`), as seen by a client. */
+function schemaBreaks(
+  baseDoc: OpenAPIV3.Document,
+  headDoc: OpenAPIV3.Document,
+  baseRaw: Schema | Ref | undefined,
+  headRaw: Schema | Ref | undefined,
+  where: string,
+  mode: Mode,
+  out: string[],
+): void {
+  const b = resolve<Schema>(baseDoc, baseRaw);
+  const h = resolve<Schema>(headDoc, headRaw);
+  if (!b || !h) return;
+  if (b.anyOf || b.oneOf || b.allOf || h.anyOf || h.oneOf || h.allOf) return;
+  if (b.type !== undefined && h.type !== undefined && b.type !== h.type) {
+    out.push(`${where} changed type (${b.type} -> ${h.type})`);
+    return;
+  }
+  if (mode === 'request' && h.enum) {
+    if (!b.enum) out.push(`${where} is now limited to listed values`);
+    else {
+      for (const value of b.enum) {
+        if (!h.enum.includes(value))
+          out.push(`${where} no longer accepts ${JSON.stringify(value)}`);
+      }
+    }
+  }
+  const baseRequired = new Set(b.required ?? []);
+  const headRequired = new Set(h.required ?? []);
+  if (mode === 'request') {
+    for (const name of headRequired) {
+      if (!baseRequired.has(name)) out.push(`${where}.${name} is now required`);
+    }
+  }
+  for (const [name, baseProp] of Object.entries(b.properties ?? {})) {
+    const headProp = h.properties?.[name];
+    if (headProp === undefined) {
+      if (mode === 'response') out.push(`${where}.${name} removed`);
+      continue;
+    }
+    if (mode === 'response' && baseRequired.has(name) && !headRequired.has(name)) {
+      out.push(`${where}.${name} is no longer always present`);
+    }
+    schemaBreaks(baseDoc, headDoc, baseProp, headProp, `${where}.${name}`, mode, out);
+  }
+  const baseItems = (b as Partial<OpenAPIV3.ArraySchemaObject>).items;
+  const headItems = (h as Partial<OpenAPIV3.ArraySchemaObject>).items;
+  if (baseItems && headItems) {
+    schemaBreaks(baseDoc, headDoc, baseItems, headItems, `${where}[]`, mode, out);
+  }
+}
+
+/** Breaks between two content maps (request or response bodies), per media type. */
+function contentBreaks(
+  base: OpenAPIV3.Document,
+  head: OpenAPIV3.Document,
+  before: Record<string, OpenAPIV3.MediaTypeObject> | undefined,
+  after: Record<string, OpenAPIV3.MediaTypeObject> | undefined,
+  label: string,
+  mode: Mode,
+  out: string[],
+): void {
+  for (const [type, media] of Object.entries(before ?? {})) {
+    const next = after?.[type];
+    if (!next) {
+      out.push(`${label} content type ${type} removed`);
+      continue;
+    }
+    schemaBreaks(base, head, media.schema, next.schema, `${label} body`, mode, out);
+  }
+}
+
+function parameters(doc: OpenAPIV3.Document, op: OpenAPIV3.OperationObject) {
+  const out = new Map<string, OpenAPIV3.ParameterObject>();
+  for (const p of op.parameters ?? []) {
+    const param = resolve<OpenAPIV3.ParameterObject>(doc, p);
+    if (param) out.set(`${param.in}.${param.name}`, param);
+  }
+  return out;
 }
 
 /** Every breaking change from `base` to `head`. */
@@ -59,19 +172,50 @@ export function contractBreaks(base: OpenAPIV3.Document, head: OpenAPIV3.Documen
         breaks.push(`${name}: operation removed`);
         continue;
       }
-      for (const status of Object.keys(before.responses)) {
-        if (!(status in after.responses)) breaks.push(`${name}: response ${status} removed`);
-      }
+      const found: string[] = [];
       const wasRequired = requiredParams(base, before);
       for (const p of requiredParams(head, after)) {
-        if (!wasRequired.has(p)) breaks.push(`${name}: new required parameter ${p}`);
+        if (!wasRequired.has(p)) found.push(`new required parameter ${p}`);
       }
-      const b = body(base, before);
-      const h = body(head, after);
-      if (h.required && !b.required) breaks.push(`${name}: request body is now required`);
-      for (const field of h.fields) {
-        if (!b.fields.has(field)) breaks.push(`${name}: body field ${field} is now required`);
+      const headParams = parameters(head, after);
+      for (const [key, param] of parameters(base, before)) {
+        const next = headParams.get(key);
+        if (next)
+          schemaBreaks(base, head, param.schema, next.schema, `parameter ${key}`, 'request', found);
       }
+      const rbBefore = resolve<OpenAPIV3.RequestBodyObject>(base, before.requestBody);
+      const rbAfter = resolve<OpenAPIV3.RequestBodyObject>(head, after.requestBody);
+      if (rbAfter?.required === true && rbBefore?.required !== true) {
+        found.push('request body is now required');
+      }
+      if (rbBefore)
+        contentBreaks(
+          base,
+          head,
+          rbBefore.content,
+          rbAfter?.content ?? {},
+          'request',
+          'request',
+          found,
+        );
+      for (const [status, rawResponse] of Object.entries(before.responses)) {
+        if (!(status in after.responses)) {
+          found.push(`response ${status} removed`);
+          continue;
+        }
+        const r0 = resolve<OpenAPIV3.ResponseObject>(base, rawResponse);
+        const r1 = resolve<OpenAPIV3.ResponseObject>(head, after.responses[status]);
+        contentBreaks(
+          base,
+          head,
+          r0?.content,
+          r1?.content ?? {},
+          `response ${status}`,
+          'response',
+          found,
+        );
+      }
+      breaks.push(...found.map((f) => `${name}: ${f}`));
     }
   }
   return breaks;

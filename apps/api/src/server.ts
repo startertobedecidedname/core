@@ -1,6 +1,5 @@
-// The API process: config and boot guards, the database role guard, then listen. Run with
-// `pnpm --filter @platform/api start`.
-import { pathToFileURL } from 'node:url';
+// The API server: config and boot guards, the database role guard, then listen. The process entry
+// point is main.ts (`pnpm --filter @platform/api start`).
 import { databaseRoleViolations, pingDatabase } from '@platform/db';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
@@ -23,6 +22,13 @@ export async function startServer(env: Record<string, string | undefined>): Prom
   assertBootable(config);
 
   const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
+  let app: FastifyInstance | undefined;
+  // An idle connection the database closes (a restart, a failover, an admin) is reported here.
+  // Without a listener, pg's 'error' event would crash the process. The pool replaces the
+  // connection on next use, and /ready shows whether the database is reachable.
+  pool.on('error', (error) => {
+    app?.log.error({ err: error }, 'idle database connection failed');
+  });
   try {
     const violations = await databaseRoleViolations(pool);
     if (violations.length > 0) {
@@ -30,23 +36,16 @@ export async function startServer(env: Record<string, string | undefined>): Prom
         `database role guard refused to start:\n${violations.map((v) => `- ${v}`).join('\n')}`,
       );
     }
-    const app = await buildApp({ config, readiness: { database: () => pingDatabase(pool) } });
+    app = await buildApp({ config, readiness: { database: () => pingDatabase(pool) } });
     app.addHook('onClose', async () => {
       await pool.end();
     });
     const address = await app.listen({ host: config.host, port: config.port });
-    return { app, address, close: () => app.close() };
+    const running = app;
+    return { app: running, address, close: () => running.close() };
   } catch (error) {
-    await pool.end();
+    // Once the app exists, closing it ends the pool (its onClose hook).
+    await (app ? app.close() : pool.end());
     throw error;
-  }
-}
-
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const server = await startServer(process.env);
-  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(signal, () => {
-      void server.close().then(() => process.exit(0));
-    });
   }
 }

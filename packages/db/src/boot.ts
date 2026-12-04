@@ -1,9 +1,13 @@
 // Boot-time database checks for the API and the worker (GUARDRAILS §2.6, ARCHITECTURE §13). RLS
 // only protects tenants if the app connects as a role it applies to: never a superuser, a role with
-// BYPASSRLS, or a role that owns the database, the schema or the tables (or can become one).
+// BYPASSRLS, or a role that owns the database, a schema or a table (or can become one).
 import type pg from 'pg';
 
 type Queryable = Pick<pg.Pool, 'query'>;
+
+// A schema that is not one of Postgres's own (pg_catalog, information_schema, pg_toast, and the
+// per-session temporary schemas). Applied to pg_namespace aliased `n`.
+const USER_SCHEMA = `n.nspname <> 'information_schema' and n.nspname !~ '^pg_'`;
 
 /** Resolves when the database answers a trivial query. */
 export async function pingDatabase(db: Queryable): Promise<void> {
@@ -19,7 +23,8 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
     superuser: boolean;
     bypassrls: boolean;
     owns_database: boolean;
-    owns_schema: boolean;
+    owns_public: boolean;
+    owns_other_schema: boolean;
     owns_tables: boolean;
   }>(`
     select
@@ -29,11 +34,15 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
               where r.rolbypassrls and pg_has_role(current_user, r.oid, 'MEMBER')) as bypassrls,
       (select pg_has_role(current_user, d.datdba, 'MEMBER')
          from pg_database d where d.datname = current_database()) as owns_database,
-      (select pg_has_role(current_user, n.nspowner, 'MEMBER')
-         from pg_namespace n where n.nspname = 'public') as owns_schema,
+      exists (select 1 from pg_namespace n
+              where n.nspname = 'public' and pg_has_role(current_user, n.nspowner, 'MEMBER'))
+        as owns_public,
+      exists (select 1 from pg_namespace n
+              where n.nspname <> 'public' and ${USER_SCHEMA}
+                and pg_has_role(current_user, n.nspowner, 'MEMBER')) as owns_other_schema,
       exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-              where n.nspname = 'public' and pg_has_role(current_user, c.relowner, 'MEMBER'))
-        as owns_tables
+              where ${USER_SCHEMA}
+                and pg_has_role(current_user, c.relowner, 'MEMBER')) as owns_tables
   `);
   const r = rows[0];
   if (!r) throw new Error('the database role check returned no row');
@@ -41,7 +50,10 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
   if (r.superuser) violations.push('the database role is (or can become) a superuser');
   if (r.bypassrls) violations.push('the database role can bypass row-level security');
   if (r.owns_database) violations.push('the database role owns the database');
-  if (r.owns_schema) violations.push('the database role owns the public schema');
-  if (r.owns_tables) violations.push('the database role owns tables in the public schema');
+  if (r.owns_public) violations.push('the database role owns the public schema');
+  if (r.owns_other_schema) {
+    violations.push('the database role owns a schema other than the system ones');
+  }
+  if (r.owns_tables) violations.push('the database role owns tables (or other relations)');
   return violations;
 }

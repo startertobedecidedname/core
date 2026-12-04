@@ -2,6 +2,7 @@
 // the database-role guard refuse to start (GUARDRAILS §2.6), and a sound config serves /ready.
 import { roleUrl } from '@platform/db';
 import { useTestDatabase } from '@platform/db/testing';
+import pg from 'pg';
 import { afterEach, describe, expect, inject, it } from 'vitest';
 import { startServer, type RunningServer } from '../src/server.js';
 
@@ -22,6 +23,23 @@ const env = (overrides: Record<string, string>) => ({
   ...overrides,
 });
 
+/** How many connections app_user holds to the test database right now. */
+async function appUserConnections(): Promise<number> {
+  const url = new URL(adminUrl);
+  url.pathname = `/${testDb.name}`;
+  const admin = new pg.Client({ connectionString: url.toString() });
+  await admin.connect();
+  try {
+    const { rows } = await admin.query<{ n: number }>(
+      `select count(*)::int as n from pg_stat_activity
+       where datname = current_database() and usename = 'app_user'`,
+    );
+    return rows[0]?.n ?? 0;
+  } finally {
+    await admin.end();
+  }
+}
+
 describe('startServer()', () => {
   it('boots as app_user and serves /ready with the database check', async () => {
     const server = await startServer(env({}));
@@ -35,6 +53,49 @@ describe('startServer()', () => {
     await expect(startServer(env({ NODE_ENV: 'production' }))).rejects.toThrow(
       /boot guard[\s\S]*verify the server certificate[\s\S]*local development database/,
     );
+  });
+
+  it('runs the production guards before connecting anywhere', async () => {
+    // An unresolvable host: if startServer connected first, this would fail with a DNS error.
+    await expect(
+      startServer(
+        env({
+          NODE_ENV: 'production',
+          BRAND_NAME: 'Example',
+          DATABASE_URL: 'postgres://app_user@db.example.invalid:5432/platform',
+        }),
+      ),
+    ).rejects.toThrow(/production boot guard[\s\S]*verify the server certificate/);
+  });
+
+  it('survives the database closing an idle connection, and stays ready', async () => {
+    const server = await startServer(env({}));
+    running.push(server);
+    expect((await server.app.inject({ method: 'GET', url: '/ready' })).statusCode).toBe(200);
+    const url = new URL(adminUrl);
+    url.pathname = `/${testDb.name}`;
+    const admin = new pg.Client({ connectionString: url.toString() });
+    await admin.connect();
+    try {
+      const { rowCount } = await admin.query(
+        `select pg_terminate_backend(pid) from pg_stat_activity
+         where datname = current_database() and usename = 'app_user'`,
+      );
+      expect(rowCount).toBeGreaterThan(0);
+    } finally {
+      await admin.end();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect((await server.app.inject({ method: 'GET', url: '/ready' })).statusCode).toBe(200);
+  });
+
+  it('closes everything it opened when it cannot listen', async () => {
+    const first = await startServer(env({}));
+    running.push(first);
+    const port = new URL(first.address).port;
+    const before = await appUserConnections();
+    await expect(startServer(env({ PORT: port }))).rejects.toThrow(/EADDRINUSE/);
+    expect(await appUserConnections()).toBe(before);
   });
 
   it('refuses to boot as a role that owns the database (or its schema or tables: it could bypass RLS)', async () => {

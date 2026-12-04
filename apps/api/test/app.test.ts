@@ -63,6 +63,31 @@ describe('health and readiness', () => {
   });
 });
 
+describe('readiness check that throws synchronously', () => {
+  it('fails that check with 503, and leaves no unhandled rejection behind', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (e: unknown) => unhandled.push(e);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const app = await make({
+        readiness: {
+          sync: (): Promise<void> => {
+            throw new Error('thrown before any promise');
+          },
+        },
+        readinessTimeoutMs: 20,
+      });
+      const res = await app.inject({ method: 'GET', url: '/ready' });
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toMatchObject({ details: { checks: { sync: 'failed' } } });
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+});
+
 describe('request ids', () => {
   it('gives every response an x-request-id', async () => {
     const app = await make();
@@ -168,6 +193,53 @@ describe('error model', () => {
     expect(res.json()).toEqual(errorShape('payload_too_large'));
   });
 
+  it.each([200, 204, 302, 399, 401, 404, 600, 99])(
+    'answers 500 for an error from outside the framework that carries statusCode %i',
+    async (statusCode) => {
+      const lines: string[] = [];
+      const app = await make({
+        config: { logLevel: 'error', trustProxy: [] },
+        logStream: { write: (line) => lines.push(line) },
+      });
+      app.get('/test/provider', () => {
+        throw Object.assign(new Error('provider said no'), { statusCode });
+      });
+      const res = await app.inject({ method: 'GET', url: '/test/provider' });
+      expect(res.statusCode).toBe(500);
+      expect(res.json()).toEqual(errorShape('internal'));
+      expect(lines.join('')).toContain('request failed');
+    },
+  );
+
+  it('answers 400 in the error model for a URL that cannot be decoded, without echoing it', async () => {
+    const app = await make();
+    const res = await app.inject({ method: 'GET', url: '/test/%zz?token=query-value-5678' });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual(errorShape('invalid_request'));
+    expect(res.body).not.toContain('query-value-5678');
+    expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('does not echo client-chosen object keys in validation paths', async () => {
+    const app = await make();
+    app.post(
+      '/test/record',
+      { schema: { body: z.object({ m: z.record(z.string(), z.number()) }) } },
+      () => ({ ok: true }),
+    );
+    const res = await app.inject({
+      method: 'POST',
+      url: '/test/record',
+      payload: { m: { 'person@example.invalid': 'x' } },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).not.toContain('person@');
+    expect(res.json()).toEqual({
+      ...errorShape('invalid_request'),
+      details: { issues: [{ in: 'body', path: '/m/*', rule: 'invalid_type' }] },
+    });
+  });
+
   it('answers 500 with the error model and hides the internal message', async () => {
     const app = await withTestRoutes();
     const res = await app.inject({ method: 'GET', url: '/test/boom' });
@@ -207,6 +279,22 @@ describe('logs', () => {
       expect.objectContaining({ err: expect.objectContaining({ type: 'Error' }) as unknown }),
     );
     expect(entries).toContainEqual(expect.objectContaining({ res: { statusCode: 500 } }));
+  });
+
+  it('never logs a message line, even one that looks like a stack frame', async () => {
+    const lines: string[] = [];
+    const app = await make({
+      config: { logLevel: 'info', trustProxy: [] },
+      logStream: { write: (line) => lines.push(line) },
+    });
+    app.get('/test/multiline', () => {
+      throw new Error('first line\n    at 555-0100 person@example.invalid');
+    });
+    await app.inject({ method: 'GET', url: '/test/multiline' });
+    const log = lines.join('');
+    expect(log).not.toContain('555-0100');
+    expect(log).not.toContain('person@');
+    expect(log).toContain('"stack":["at ');
   });
 });
 
@@ -301,6 +389,23 @@ describe('webhook routes: the raw body, byte for byte', () => {
       length: payload.length,
       sha256: createHash('sha256').update(payload).digest('hex'),
     });
+  });
+
+  it('rate-limits webhook routes by default', async () => {
+    const app = await make({
+      webhookRateLimit: { max: 2, timeWindow: 60_000 },
+      webhooks: (scope) => {
+        scope.post('/test-limited', () => ({ ok: true }));
+      },
+    });
+    const statuses: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      statuses.push(
+        (await app.inject({ method: 'POST', url: '/webhooks/test-limited', payload: 'x' }))
+          .statusCode,
+      );
+    }
+    expect(statuses).toEqual([200, 200, 429]);
   });
 
   it('keeps JSON parsing on every other route', async () => {

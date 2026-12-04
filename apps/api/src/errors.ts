@@ -15,6 +15,16 @@ export function errorBody(code: ErrorCode, details?: unknown): ErrorBody {
 
 const CONTEXTS = new Set<ValidationIssue['in']>(['body', 'querystring', 'params', 'headers']);
 
+// A path segment is shown only if it is a schema-like field name or an array index. Anything else
+// is a key the client chose (a record key, which could be an email address) and shows as `*`.
+const SAFE_SEGMENT = /^([A-Za-z_][A-Za-z0-9_]{0,63}|[0-9]{1,9})$/;
+
+function safePath(instancePath: string): string {
+  const segments = instancePath.split('/').slice(1);
+  if (segments.length === 0) return '/';
+  return `/${segments.map((s) => (SAFE_SEGMENT.test(s) ? s : '*')).join('/')}`;
+}
+
 /** Where each invalid field is and which rule it broke. The value and the message are dropped. */
 export function issuesFrom(
   validation: readonly FastifySchemaValidationError[],
@@ -23,7 +33,45 @@ export function issuesFrom(
   const where = CONTEXTS.has(context as ValidationIssue['in'])
     ? (context as ValidationIssue['in'])
     : 'body';
-  return validation.map((v) => ({ in: where, path: v.instancePath || '/', rule: v.keyword }));
+  return validation.map((v) => ({ in: where, path: safePath(v.instancePath), rule: v.keyword }));
+}
+
+/**
+ * An error the app raises on purpose, with its code and a 4xx status. Route code throws this (or
+ * replies with errorBody) instead of setting statusCode on an arbitrary error.
+ */
+export class ApiError extends Error {
+  override readonly name = 'ApiError';
+  constructor(
+    readonly code: ErrorCode,
+    readonly statusCode: number,
+  ) {
+    super(code);
+  }
+}
+
+/**
+ * The 4xx status to answer with, if `error` may set one: Fastify's own errors (codes FST_*), the
+ * rate limiter's, and ApiError. Undefined means a server fault (500).
+ */
+export function clientErrorStatus(error: {
+  statusCode?: unknown;
+  code?: unknown;
+}): number | undefined {
+  const status = error.statusCode;
+  if (typeof status !== 'number' || !Number.isInteger(status) || status < 400 || status > 499) {
+    return undefined;
+  }
+  const trusted =
+    error instanceof ApiError ||
+    (typeof error.code === 'string' &&
+      (error.code.startsWith('FST_') || error.code === 'rate_limited'));
+  return trusted ? status : undefined;
+}
+
+/** The error code to send with a trusted client error. */
+export function codeFor(error: { code?: unknown }, status: number): ErrorCode {
+  return error instanceof ApiError ? error.code : statusToCode(status);
 }
 
 /** The error code for a 4xx status that Fastify or a plugin raised. */
@@ -31,8 +79,6 @@ export function statusToCode(status: number): ErrorCode {
   switch (status) {
     case 404:
       return 'not_found';
-    case 405:
-      return 'method_not_allowed';
     case 413:
       return 'payload_too_large';
     case 415:

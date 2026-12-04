@@ -4,15 +4,23 @@
 // Later items add their own guards here: the dev key provider and test provider keys (P0-13 and
 // the payment items), and missing webhook secrets (with each webhook route). The database role
 // guard needs a connection, so it runs in startServer().
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
+import { parse as parseConnectionString } from 'pg-connection-string';
 import { z } from 'zod';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 
 const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Required: an unset NODE_ENV must never quietly mean "not production" (the guards would be off).
+  NODE_ENV: z.enum(['development', 'test', 'production']),
   HOST: z.string().min(1).default('127.0.0.1'),
-  PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+  PORT: z
+    .string()
+    .default('3000')
+    .refine((s) => /^(0|[1-9][0-9]{0,4})$/.test(s) && Number(s) <= 65535, {
+      error: 'must be a whole number from 0 to 65535, in decimal',
+    })
+    .transform(Number),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   DATABASE_URL: z
     .string()
@@ -40,14 +48,19 @@ const EnvSchema = z.object({
 
 const PROXY_NAMES = new Set(['loopback', 'linklocal', 'uniquelocal']);
 
+// The widest range a proxy entry may name. A wider one (0.0.0.0/0 at the extreme) would trust
+// clients' own X-Forwarded-For headers.
+const MIN_PREFIX = { 4: 8, 6: 16 } as const;
+
 function isProxyAddress(entry: string): boolean {
   if (PROXY_NAMES.has(entry)) return true;
-  const [address, bits, extra] = entry.split('/');
-  const family = isIP(address ?? '');
-  if (family === 0 || extra !== undefined) return false;
+  const [address = '', bits, extra] = entry.split('/');
+  const family = isIP(address);
+  if ((family !== 4 && family !== 6) || extra !== undefined || address.includes('%')) return false;
   if (bits === undefined) return true;
+  if (!/^(0|[1-9][0-9]{0,2})$/.test(bits)) return false;
   const n = Number(bits);
-  return /^\d{1,3}$/.test(bits) && n <= (family === 4 ? 32 : 128);
+  return n >= MIN_PREFIX[family] && n <= (family === 4 ? 32 : 128);
 }
 
 export type LogLevel = (typeof LOG_LEVELS)[number];
@@ -89,27 +102,70 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   return e.BRAND_NAME === undefined ? config : { ...config, brandName: e.BRAND_NAME };
 }
 
-const LOCAL_HOSTS = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
+// Loopback and "this host" addresses, in both families. BlockList matches an IPv4-mapped IPv6
+// address (::ffff:127.0.0.1) against the IPv4 rules.
+const LOCAL_ADDRESSES = new BlockList();
+LOCAL_ADDRESSES.addSubnet('127.0.0.0', 8, 'ipv4');
+LOCAL_ADDRESSES.addSubnet('0.0.0.0', 8, 'ipv4');
+LOCAL_ADDRESSES.addAddress('::1', 'ipv6');
+LOCAL_ADDRESSES.addAddress('::', 'ipv6');
 
-/** Every production boot guard that `config` breaks. Development and test break none. */
+/** True if `host` (as the driver will use it) is this machine: a socket, loopback or localhost. */
+function isLocalHost(host: string | null | undefined): boolean {
+  if (!host || host.startsWith('/')) return true; // no host, or a Unix socket folder
+  let name = host
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .replace(/^\[(.*)\]$/, '$1');
+  if (name === 'localhost' || name.endsWith('.localhost')) return true;
+  if (isIP(name) === 0 && URL.canParse(`http://${name}`)) {
+    name = new URL(`http://${name}`).hostname; // shorthand such as 127.1 becomes 127.0.0.1
+  }
+  const family = isIP(name);
+  if (family === 4) return LOCAL_ADDRESSES.check(name, 'ipv4');
+  if (family === 6) return LOCAL_ADDRESSES.check(name, 'ipv6');
+  return false;
+}
+
+/** The development placeholder brand (ARCHITECTURE §14): never shipped to production. */
+export const PLACEHOLDER_BRAND = 'Platform';
+
+/**
+ * Every production boot guard that `config` breaks. Development and test break none. The database
+ * URL is judged as the driver reads it (pg-connection-string): its host, which a `host=` parameter
+ * can override, and its TLS settings, where a repeated key means the last one wins.
+ */
 export function bootGuardViolations(config: Config): string[] {
   if (config.env !== 'production') return [];
   const violations: string[] = [];
-  const db = new URL(config.databaseUrl);
-  const sslmode = db.searchParams.get('sslmode');
-  if (sslmode !== 'verify-full' && sslmode !== 'verify-ca') {
+  const keys = [...new URL(config.databaseUrl).searchParams.keys()];
+  if (new Set(keys).size !== keys.length || keys.includes('ssl')) {
+    violations.push('DATABASE_URL must give each setting once and must not set ssl directly');
+  }
+  const db = parseConnectionString(config.databaseUrl);
+  const ssl = db.ssl;
+  const verified =
+    (db.sslmode === 'verify-full' || db.sslmode === 'verify-ca') &&
+    typeof ssl === 'object' &&
+    ssl.rejectUnauthorized !== false;
+  if (!verified) {
     violations.push(
       'DATABASE_URL must verify the server certificate (sslmode=verify-full or verify-ca)',
     );
   }
-  if (LOCAL_HOSTS.test(db.hostname)) {
+  if (isLocalHost(db.host)) {
     violations.push('DATABASE_URL points at a local development database');
+  }
+  if (config.port === 0) {
+    violations.push('PORT 0 (a random port) is for tests only');
   }
   if (config.logLevel === 'debug' || config.logLevel === 'trace') {
     violations.push('LOG_LEVEL debug and trace are for development only');
   }
   if (config.brandName === undefined) {
     violations.push('BRAND_NAME is required in production');
+  } else if (config.brandName === PLACEHOLDER_BRAND) {
+    violations.push('BRAND_NAME is the development placeholder');
   }
   return violations;
 }

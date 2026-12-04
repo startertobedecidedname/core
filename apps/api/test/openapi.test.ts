@@ -22,6 +22,16 @@ describe('OpenAPI snapshot', () => {
     expect(doc.paths['/ready']?.get?.responses).toHaveProperty('503');
     expect(doc.components?.schemas).toHaveProperty('Error');
   });
+
+  it('lists only component schemas that something references', async () => {
+    const doc = await generateOpenApi();
+    const schemas = Object.keys(doc.components?.schemas ?? {});
+    const { components: _components, ...rest } = doc;
+    const text = JSON.stringify(rest) + JSON.stringify(doc.components?.schemas ?? {});
+    for (const name of schemas) {
+      expect(text, name).toContain(`"#/components/schemas/${name}"`);
+    }
+  });
 });
 
 const op = (responses: string[], extra: Partial<OpenAPIV3.OperationObject> = {}) => ({
@@ -95,7 +105,7 @@ describe('breaking-change detection', () => {
     const patch = head.paths['/items/{id}']?.patch;
     if (patch) patch.requestBody = jsonBody(['name', 'note'], ['name', 'note']);
     expect(contractBreaks(base, head)).toEqual([
-      'PATCH /items/{id}: body field note is now required',
+      'PATCH /items/{id}: request body.note is now required',
     ]);
 
     const optionalBody = structuredClone(base);
@@ -117,6 +127,127 @@ describe('breaking-change detection', () => {
     expect(contractProblems(base, head)).toHaveLength(2);
     head.info.version = '2.0.0';
     expect(contractProblems(base, head)).toEqual([]);
+  });
+
+  // A small document with one request schema and one response schema, both with nesting.
+  const shaped = (
+    request: OpenAPIV3.SchemaObject,
+    response: OpenAPIV3.SchemaObject,
+    responseType = 'application/json',
+  ): OpenAPIV3.Document =>
+    doc('1.0.0', {
+      '/orders': {
+        post: {
+          requestBody: { required: true, content: { 'application/json': { schema: request } } },
+          responses: {
+            '200': { description: 'ok', content: { [responseType]: { schema: response } } },
+          },
+        },
+      },
+    });
+  const request: OpenAPIV3.SchemaObject = {
+    type: 'object',
+    required: ['kind'],
+    properties: {
+      kind: { type: 'string', enum: ['pickup', 'delivery'] },
+      address: {
+        type: 'object',
+        required: ['line1'],
+        properties: { line1: { type: 'string' }, line2: { type: 'string' } },
+      },
+      items: { type: 'array', items: { type: 'object', properties: { qty: { type: 'integer' } } } },
+    },
+  };
+  const response: OpenAPIV3.SchemaObject = {
+    type: 'object',
+    required: ['id', 'status'],
+    properties: {
+      id: { type: 'string' },
+      status: { type: 'string', enum: ['open', 'done'] },
+      total: {
+        type: 'object',
+        required: ['amount'],
+        properties: { amount: { type: 'integer' }, note: { type: 'string' } },
+      },
+    },
+  };
+  const edit = (fn: (req: OpenAPIV3.SchemaObject, res: OpenAPIV3.SchemaObject) => void) => {
+    const req = structuredClone(request);
+    const res = structuredClone(response);
+    fn(req, res);
+    return contractBreaks(shaped(request, response), shaped(req, res));
+  };
+  const prop = (s: OpenAPIV3.SchemaObject, name: string) =>
+    s.properties?.[name] as OpenAPIV3.SchemaObject;
+
+  it('allows compatible shape changes: a new optional request field, a new response field, a wider request enum', () => {
+    expect(
+      edit((req, res) => {
+        req.properties = { ...req.properties, extra: { type: 'string' } };
+        res.properties = { ...res.properties, extra: { type: 'string' } };
+        prop(req, 'kind').enum = ['pickup', 'delivery', 'dine_in'];
+      }),
+    ).toEqual([]);
+  });
+
+  it('flags a request field made required at any depth', () => {
+    expect(
+      edit((req) => {
+        prop(req, 'address').required = ['line1', 'line2'];
+        const item = (prop(req, 'items') as OpenAPIV3.ArraySchemaObject)
+          .items as OpenAPIV3.SchemaObject;
+        item.required = ['qty'];
+      }),
+    ).toEqual([
+      'POST /orders: request body.address.line2 is now required',
+      'POST /orders: request body.items[].qty is now required',
+    ]);
+  });
+
+  it('flags a type change, in a request or a response', () => {
+    expect(
+      edit((req, res) => {
+        prop(prop(req, 'address'), 'line1').type = 'integer';
+        prop(res, 'id').type = 'integer';
+      }),
+    ).toEqual([
+      'POST /orders: request body.address.line1 changed type (string -> integer)',
+      'POST /orders: response 200 body.id changed type (string -> integer)',
+    ]);
+  });
+
+  it('flags a request enum value removed', () => {
+    expect(
+      edit((req) => {
+        prop(req, 'kind').enum = ['pickup'];
+      }),
+    ).toEqual(['POST /orders: request body.kind no longer accepts "delivery"']);
+  });
+
+  it('flags a response field removed or made optional, at any depth', () => {
+    expect(
+      edit((_req, res) => {
+        delete res.properties?.status;
+        res.required = ['id'];
+        prop(res, 'total').required = [];
+        delete prop(res, 'total').properties?.note;
+      }),
+    ).toEqual([
+      'POST /orders: response 200 body.status removed',
+      'POST /orders: response 200 body.total.amount is no longer always present',
+      'POST /orders: response 200 body.total.note removed',
+    ]);
+  });
+
+  it('flags a content type removed from a request or a response', () => {
+    const base = shaped(request, response);
+    const head = shaped(request, response, 'text/plain');
+    const post = head.paths['/orders']?.post;
+    if (post) post.requestBody = { content: { 'application/xml': { schema: request } } };
+    expect(contractBreaks(base, head)).toEqual([
+      'POST /orders: request content type application/json removed',
+      'POST /orders: response 200 content type application/json removed',
+    ]);
   });
 
   it('passes when there is no base contract yet', () => {

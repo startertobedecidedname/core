@@ -55,7 +55,14 @@ Gates 7, 11, 12 and 14 are added by their roadmap items (P0-17, P0-15, P1-30 and
 ### API contract
 - The OpenAPI document is generated from the routes' zod schemas (`apps/api/src/openapi.ts`) and committed as `packages/contracts/openapi.json`. After changing a route, run `pnpm --filter @platform/api openapi:write` and commit the file. The snapshot test fails until you do.
 - `openapi:check <base>` fails if the committed file is not what the routes generate, or if it breaks the base's contract while `API_VERSION` (`packages/contracts`) keeps the base's major version. With no contract on the base (or the all-zero base) there is nothing to break.
-- **Breaking** means a removed operation, a removed response status, a new required parameter, a request body that becomes required, or a body field that becomes required. Changes to response shapes and types are not detected: the snapshot diff in the PR shows them to the reviewer.
+- **Breaking** means, for a client built against the base:
+  - a removed operation, response status or content type;
+  - a new required parameter, a request body that becomes required, or a request field that becomes required at any depth;
+  - a changed type anywhere (parameter, request or response);
+  - a request enum value removed, or an enum added where any value was accepted;
+  - a response field removed, or no longer always present, at any depth.
+- Additions are compatible, including new response enum values: clients must handle unknown values (error codes grow). Schemas built with `anyOf`, `oneOf` or `allOf` are left to the snapshot diff in the PR.
+- A base whose contract file exists but cannot be read or parsed fails the check; it never passes as "no base".
 
 ### Mutation-residue scan
 - Code: `tools/ci/src/residue.ts`. Allow-list: `tools/ci/residue-allowlist.json` (entries `{ file, rule, match, reason }`).

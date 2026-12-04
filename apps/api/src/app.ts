@@ -11,6 +11,7 @@ import Fastify, {
   type FastifyError,
   type FastifyInstance,
   type FastifyLoggerOptions,
+  type FastifyReply,
 } from 'fastify';
 import {
   hasZodFastifySchemaValidationErrors,
@@ -21,7 +22,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { Config } from './config.js';
-import { errorBody, issuesFrom, statusToCode } from './errors.js';
+import { clientErrorStatus, codeFor, errorBody, issuesFrom } from './errors.js';
 import { logSerializers } from './logging.js';
 
 export type ReadinessCheck = () => Promise<void>;
@@ -33,9 +34,14 @@ export interface AppOptions {
   readonly readinessTimeoutMs?: number;
   /** Registers webhook routes under /webhooks, where the body is the raw bytes (a Buffer). */
   readonly webhooks?: (scope: FastifyInstance) => void;
+  /** The default limit for every webhook route, per client address. */
+  readonly webhookRateLimit?: { readonly max: number; readonly timeWindow: number };
   /** Where log lines go (stdout by default). Tests capture them. */
   readonly logStream?: { write(line: string): void };
 }
+
+/** The default webhook limit: generous for a provider's retries, finite for anyone else. */
+export const WEBHOOK_RATE_LIMIT = { max: 600, timeWindow: 60_000 } as const;
 
 /** The largest request body accepted, in bytes. */
 export const BODY_LIMIT = 1024 * 1024;
@@ -56,7 +62,8 @@ function withTimeout(check: ReadinessCheck, ms: number): Promise<void> {
       reject(new Error('readiness check timed out'));
     }, ms);
   });
-  return Promise.race([check(), timeout]).finally(() => {
+  // Promise.resolve().then(): a check that throws synchronously fails like one that rejects.
+  return Promise.race([Promise.resolve().then(check), timeout]).finally(() => {
     clearTimeout(timer);
   });
 }
@@ -74,6 +81,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     requestIdHeader: false,
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
     genReqId: requestId,
+    // Errors raised before routing (a URL that cannot be decoded) use the error model too, and
+    // never echo the URL.
+    frameworkErrors: (_error, request, reply) => {
+      void (reply as FastifyReply)
+        .header('x-request-id', request.id)
+        .status(400)
+        .send(errorBody('invalid_request'));
+    },
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -90,12 +105,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         }),
       );
     }
-    const status = typeof error.statusCode === 'number' ? error.statusCode : 500;
-    if (status >= 500) {
+    // A client error status is trusted only from the framework, the rate limiter and the app's own
+    // ApiError. Any other error (a provider SDK's, say, with its own statusCode) is a server fault.
+    const status = clientErrorStatus(error);
+    if (status === undefined) {
       request.log.error({ err: error }, 'request failed');
       return reply.status(500).send(errorBody('internal'));
     }
-    return reply.status(status).send(errorBody(statusToCode(status)));
+    return reply.status(status).send(errorBody(codeFor(error, status)));
   });
 
   app.setNotFoundHandler((_request, reply) => reply.status(404).send(errorBody('not_found')));
@@ -154,6 +171,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     (scope, _opts, done) => {
       // Signatures are verified on the exact bytes received (GUARDRAILS §2.5), so nothing here is
       // parsed: every content type arrives as a Buffer.
+      // GUARDRAILS §2.7: webhook routes are rate-limited by default, per client address.
+      scope.addHook('onRequest', scope.rateLimit(options.webhookRateLimit ?? WEBHOOK_RATE_LIMIT));
       scope.removeAllContentTypeParsers();
       scope.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, next) => {
         next(null, body);

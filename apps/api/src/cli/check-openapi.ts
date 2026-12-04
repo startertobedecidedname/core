@@ -21,10 +21,12 @@ function baseDocument(ref: string): OpenAPIV3.Document | undefined {
   if (isZeroObjectId(ref)) return undefined;
   git(['rev-parse', '--verify', `${ref}^{commit}`]); // a bad ref fails loudly, never as "no base"
   try {
-    return JSON.parse(git(['show', `${ref}:${SNAPSHOT_REPO_PATH}`])) as OpenAPIV3.Document;
+    git(['cat-file', '-e', `${ref}:${SNAPSHOT_REPO_PATH}`]);
   } catch {
     return undefined; // the base has no contract yet
   }
+  // The file exists: a read or parse failure fails the check, never passes as "no base".
+  return JSON.parse(git(['show', `${ref}:${SNAPSHOT_REPO_PATH}`])) as OpenAPIV3.Document;
 }
 
 const head = await generateOpenApi();

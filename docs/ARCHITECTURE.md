@@ -78,7 +78,7 @@ Package rules:
   - Every table in `public` is registered in `packages/db/src/tenancy/registry.ts`: in `TENANT_TABLES` (with its tenant column) or in `GLOBAL_TABLES` (with a reason).
   - `app_user` never gets `TRUNCATE` on a tenant table: `TRUNCATE` ignores RLS.
   - **Lookups before a business context exists** (a user's memberships at sign-in, a business from its public slug) never weaken the tenant policy. A `SECURITY DEFINER` function does not help: RLS is forced on the owner too. Each such lookup gets its own narrow `SELECT` policy, keyed on its own transaction-local setting (for example `app.user_id`) and returning only the columns it needs through a repository function, or reads a global projection. Each one is added to the tenant-coverage check as a named exception with a reason, and needs two reviews.
-  - Accepted, inherent to Postgres RLS: row counts are visible through planner statistics and `EXPLAIN`, a primary-key clash reveals that a known UUID exists, and a role with write grants can `LOCK` a table. Ids are random UUIDs and are never taken from clients on insert.
+  - Accepted, inherent to Postgres RLS: row counts are visible through planner statistics and `EXPLAIN`, a primary-key clash reveals that a known UUID exists, and a role with write grants can `LOCK` a table. Ids are random UUIDs and are never taken from clients on insert. The one exception is the local development seed (`pnpm seed`, P0-21), which writes its fictional businesses under fixed ids so that it is idempotent; it runs on this machine's database only.
 - Users and connections:
   - The API connects as `app_user`, a role with **no BYPASSRLS** that does not own the tables.
   - Migrations run as `app_owner`.

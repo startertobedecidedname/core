@@ -155,7 +155,7 @@
     ],
     "catalogue": [
       { "name": "تغيير الزيت", "priceMinor": 12500, "durationMinutes": 30 },
-      { "name": "تدوير الإطارات", "priceMinor": 7750, "durationMinutes": 45 },
+      { "name": "تدوير الإطارات", "priceMinor": 7755, "durationMinutes": 45 },
       { "name": "فحص شامل", "priceMinor": 25000, "durationMinutes": 90 }
     ]
   },

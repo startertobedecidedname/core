@@ -5,7 +5,7 @@ import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { describe, expect, inject, it } from 'vitest';
-import { withAdmin, dropDatabase } from '../src/admin.js';
+import { createDatabase, dropDatabase, withAdmin } from '../src/admin.js';
 import { closePool, createPool } from '../src/pool.js';
 import { roleUrl } from '../src/roles.js';
 import { memberships } from '../src/schema/tenancy.js';
@@ -93,7 +93,9 @@ describe('seedDatabase()', () => {
   it('leaves other businesses alone', async () => {
     const other = await createTestBusiness(testDb.db);
     const result = await seedDatabase(testDb.db);
+    // The seed rows are there (present is counted from the rows, not inferred).
     expect(result.businesses.inserted + result.businesses.present).toBe(SEED_BUSINESSES.length);
+    expect((await snapshot(testDb.db)).every((r) => r.business !== undefined)).toBe(true);
     const seen = await withBusiness(testDb.db, other.id, async (ctx) => ({
       business: await getBusiness(ctx, other.id),
       members: await listMemberships(ctx),
@@ -101,10 +103,9 @@ describe('seedDatabase()', () => {
     expect(seen).toEqual({ business: other, members: [] });
   });
 
-  it('runs as app_user, the least-privileged role', async () => {
-    const { rows } = await testDb.pool().query<{ role: string }>('select current_user as role');
-    expect(rows[0]?.role).toBe('app_user');
-    await expect(seedDatabase(testDb.db)).resolves.toBeDefined();
+  it('refuses to run as any role but app_user', async () => {
+    const asOwner = drizzle({ client: testDb.pool('app_owner') });
+    await expect(seedDatabase(asOwner)).rejects.toThrow('runs as app_user only, not app_owner');
   });
 });
 
@@ -145,6 +146,41 @@ describe('pnpm seed (the CLI)', () => {
     const result = run({ PLATFORM_DEV_DATABASE: `pt_${runId}_seed_prod`, NODE_ENV: 'production' });
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('refuses to run with NODE_ENV=production');
+  });
+
+  it('refuses a server that is not on this machine, before connecting', () => {
+    // 203.0.113.0/24 is reserved for documentation (RFC 5737): nothing answers there.
+    const result = spawnSync(tsx, [cli], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH ?? '',
+        DATABASE_ADMIN_URL: 'postgres://postgres@203.0.113.7:5432/postgres',
+        NODE_ENV: 'development',
+      },
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('runs against a database on this machine only');
+  });
+
+  it('refuses an existing database that it did not create, and leaves it untouched', async () => {
+    const name = `pt_${runId}_not_seed`;
+    await withAdmin(adminUrl, (client) => createDatabase(client, name));
+    try {
+      const result = run({ PLATFORM_DEV_DATABASE: name, NODE_ENV: 'development' });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('it exists and pnpm seed did not create it');
+      const owner = createPool({ connectionString: roleUrl(adminUrl, 'app_owner', name), max: 1 });
+      try {
+        const { rows } = await owner.query<{ n: number }>(
+          `select count(*)::int as n from pg_tables where schemaname = 'public'`,
+        );
+        expect(rows[0]?.n).toBe(0);
+      } finally {
+        await closePool(owner);
+      }
+    } finally {
+      await withAdmin(adminUrl, (client) => dropDatabase(client, name));
+    }
   });
 
   it('refuses a database name outside [a-z0-9_]', () => {

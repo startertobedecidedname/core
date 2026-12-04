@@ -6,12 +6,15 @@
 // Written now: businesses (inactive, as every new business starts) and their staff memberships.
 // Hours and catalogues are validated fixtures today; their tables arrive with P1-05 and P1-02,
 // which extend this function (ROADMAP P0-21).
+import { sql } from 'drizzle-orm';
 import { businesses, memberships } from '../schema/tenancy.js';
 import { withBusiness, type Database } from '../tenancy/context.js';
 import { SEED_BUSINESSES, type SeedBusiness } from './fixtures.js';
 
 export interface SeedCounts {
+  /** Rows this run added. */
   readonly inserted: number;
+  /** Seed rows that were already there. */
   readonly present: number;
 }
 
@@ -20,17 +23,25 @@ export interface SeedResult {
   readonly memberships: SeedCounts;
 }
 
-/** Adds whichever of `seed` (default: the committed seed businesses) is missing from `db`. */
+/**
+ * Adds whichever of `seed` (default: the committed seed businesses) is missing from `db`. Refuses to
+ * run as any role but app_user, the least-privileged one (the seed must not need more).
+ */
 export async function seedDatabase(
   db: Database,
   seed: readonly SeedBusiness[] = SEED_BUSINESSES,
 ): Promise<SeedResult> {
-  let businessesInserted = 0;
-  let membershipsInserted = 0;
-  let membershipsTotal = 0;
+  const counts = {
+    businesses: { inserted: 0, present: 0 },
+    memberships: { inserted: 0, present: 0 },
+  };
   for (const b of seed) {
     // One transaction per business: its row and its staff commit together.
     const added = await withBusiness(db, b.id, async (ctx) => {
+      const [who] = (await ctx.tx.execute<{ role: string }>(sql`select current_user as role`)).rows;
+      if (who?.role !== 'app_user') {
+        throw new Error(`seedDatabase() runs as app_user only, not ${who?.role ?? 'unknown'}`);
+      }
       const business = await ctx.tx
         .insert(businesses)
         .values({
@@ -53,12 +64,12 @@ export async function seedDatabase(
               .returning({ id: memberships.id });
       return { business: business.length, staff: staff.length };
     });
-    businessesInserted += added.business;
-    membershipsInserted += added.staff;
-    membershipsTotal += b.staff.length;
+    // Exact, not a guess: ON CONFLICT DO NOTHING on the key skips a row only when that row is
+    // already there (and visible: it is the context's own business).
+    counts.businesses.inserted += added.business;
+    counts.businesses.present += 1 - added.business;
+    counts.memberships.inserted += added.staff;
+    counts.memberships.present += b.staff.length - added.staff;
   }
-  return {
-    businesses: { inserted: businessesInserted, present: seed.length - businessesInserted },
-    memberships: { inserted: membershipsInserted, present: membershipsTotal - membershipsInserted },
-  };
+  return counts;
 }

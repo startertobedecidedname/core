@@ -42,7 +42,8 @@ export async function replayMigrations<T>(
     await runMigrations(ownerUrl);
     value = await fn(drizzle({ client: owner }), owner);
   } catch (error) {
-    await cleanUp(); // fn's own error is the one that matters
+    // fn's own error is the one that matters: a close or drop failure must not replace it.
+    await cleanUp().catch(() => undefined);
     throw error;
   }
   const closeError = await cleanUp();

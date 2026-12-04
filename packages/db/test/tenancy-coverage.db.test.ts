@@ -112,11 +112,15 @@ const onlyTenantPolicy = perTenantTable(async (q, table, column) => {
 });
 
 const tenantColumnUuid = perTenantTable(async (q, table, column) => {
+  // pg_attribute, not information_schema: the latter hides tables the role holds no grant on
+  // (audit_chain_heads, which only the audit trigger writes).
   const cols = await rows<{ type: string; nullable: string }>(
     q,
-    `select data_type as type, is_nullable as nullable from information_schema.columns
-     where table_schema = 'public' and table_name = $1 and column_name = $2`,
-    [table, column],
+    `select format_type(a.atttypid, a.atttypmod) as type,
+            case when a.attnotnull then 'NO' else 'YES' end as nullable
+     from pg_attribute a
+     where a.attrelid = $1::regclass and a.attname = $2 and a.attnum > 0 and not a.attisdropped`,
+    [`public.${table}`, column],
   );
   return cols.length === 1 && cols[0]?.type === 'uuid' && cols[0].nullable === 'NO'
     ? []

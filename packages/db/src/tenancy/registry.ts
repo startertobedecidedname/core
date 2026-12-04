@@ -13,6 +13,7 @@ export const TENANT_TABLES: Readonly<Record<string, string>> = {
   businesses: 'id',
   memberships: 'business_id',
   audit_logs: 'business_id',
+  audit_chain_heads: 'business_id',
 };
 
 export const GLOBAL_TABLES: Readonly<Record<string, string>> = {};

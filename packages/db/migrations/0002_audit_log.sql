@@ -1,4 +1,29 @@
 CREATE TYPE "public"."audit_actor_type" AS ENUM('user', 'system', 'platform');--> statement-breakpoint
+-- Hand-written (the meta check below needs it before the table exists). What an audit entry's meta
+-- may hold: a flat object of at most 32 entries; keys are lower-case identifiers; values are short
+-- codes or ids (no spaces, no @), integers up to 15 digits, or booleans. An entry can never be
+-- changed or erased, so nothing that could be personal data may enter it (GUARDRAILS §3).
+CREATE FUNCTION audit_meta_ok(m jsonb) RETURNS boolean
+  LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
+  SELECT CASE WHEN jsonb_typeof(m) IS DISTINCT FROM 'object' THEN false ELSE
+    (SELECT count(*) <= 32 AND bool_and(
+       e.key ~ '^[a-z][a-z0-9_]{0,63}$' AND (
+         (jsonb_typeof(e.value) = 'string' AND (e.value #>> '{}') ~ '^[A-Za-z0-9_.:-]{0,128}$')
+         OR (jsonb_typeof(e.value) = 'number' AND (e.value #>> '{}') ~ '^-?[0-9]{1,15}$')
+         OR jsonb_typeof(e.value) = 'boolean'))
+       IS NOT FALSE
+     FROM jsonb_each(m) e)
+  END
+$$;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION audit_meta_ok(jsonb) TO app_user;--> statement-breakpoint
+CREATE TABLE "audit_chain_heads" (
+	"business_id" uuid PRIMARY KEY NOT NULL,
+	"seq" bigint NOT NULL,
+	"hash" text NOT NULL,
+	CONSTRAINT "audit_chain_heads_seq_check" CHECK ("audit_chain_heads"."seq" >= 0)
+);
+--> statement-breakpoint
+ALTER TABLE "audit_chain_heads" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "audit_logs" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"business_id" uuid NOT NULL,
@@ -13,22 +38,28 @@ CREATE TABLE "audit_logs" (
 	"prev_hash" text DEFAULT '' NOT NULL,
 	"hash" text DEFAULT '' NOT NULL,
 	CONSTRAINT "audit_logs_business_seq_key" UNIQUE("business_id","seq"),
-	CONSTRAINT "audit_logs_action_check" CHECK ("audit_logs"."action" ~ '^[a-z][a-z_]*(\.[a-z][a-z_]*)+$'),
+	CONSTRAINT "audit_logs_seq_check" CHECK ("audit_logs"."seq" >= 1),
+	CONSTRAINT "audit_logs_action_check" CHECK ("audit_logs"."action" ~ '^[a-z][a-z_]*(\.[a-z][a-z_]*)+$' and length("audit_logs"."action") <= 128),
+	CONSTRAINT "audit_logs_actor_check" CHECK (("audit_logs"."actor_type" = 'system') = ("audit_logs"."actor_id" is null)),
 	CONSTRAINT "audit_logs_subject_type_check" CHECK ("audit_logs"."subject_type" ~ '^[a-z][a-z_]*$' and length("audit_logs"."subject_type") <= 64),
-	CONSTRAINT "audit_logs_subject_id_check" CHECK (length("audit_logs"."subject_id") between 1 and 128),
-	CONSTRAINT "audit_logs_meta_check" CHECK (jsonb_typeof("audit_logs"."meta") = 'object' and octet_length("audit_logs"."meta"::text) <= 4096),
+	CONSTRAINT "audit_logs_subject_id_check" CHECK ("audit_logs"."subject_id" ~ '^[A-Za-z0-9_-]{1,128}$'),
+	CONSTRAINT "audit_logs_meta_check" CHECK (audit_meta_ok("audit_logs"."meta")),
 	CONSTRAINT "audit_logs_hash_check" CHECK ("audit_logs"."hash" ~ '^[0-9a-f]{64}$' and ("audit_logs"."prev_hash" = '' or "audit_logs"."prev_hash" ~ '^[0-9a-f]{64}$'))
 );
 --> statement-breakpoint
 ALTER TABLE "audit_logs" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "audit_chain_heads" ADD CONSTRAINT "audit_chain_heads_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_logs" ADD CONSTRAINT "audit_logs_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE POLICY "tenant_isolation" ON "audit_chain_heads" AS PERMISSIVE FOR ALL TO public USING (business_id = nullif(current_setting('app.business_id', true), '')::uuid) WITH CHECK (business_id = nullif(current_setting('app.business_id', true), '')::uuid);--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "audit_logs" AS PERMISSIVE FOR ALL TO public USING (business_id = nullif(current_setting('app.business_id', true), '')::uuid) WITH CHECK (business_id = nullif(current_setting('app.business_id', true), '')::uuid);--> statement-breakpoint
 -- Hand-written from here (replay cannot see these; audit.db.test.ts and tenancy-coverage.db.test.ts
 -- check them).
 ALTER TABLE "audit_logs" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "audit_chain_heads" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 -- A row's hash: SHA-256 over the previous row's hash and a canonical JSON rendering of every
--- column the row records (jsonb renders keys in a fixed order). The insert trigger and
--- verifyAuditChain() both use it, so the rule lives in one place.
+-- column the row records (jsonb renders keys in a fixed order; `at` in UTC with microseconds).
+-- The insert trigger and verifyAuditChain() both use it, so the rule lives in one place. `id` is
+-- not covered: refer to an entry by (business_id, seq).
 CREATE FUNCTION audit_log_digest(
   p_prev_hash text, p_business_id uuid, p_seq bigint, p_at timestamptz,
   p_actor_type audit_actor_type, p_actor_id uuid, p_action text, p_subject_type text,
@@ -48,29 +79,38 @@ CREATE FUNCTION audit_log_digest(
   )::text, 'UTF8')), 'hex')
 $$;--> statement-breakpoint
 GRANT EXECUTE ON FUNCTION audit_log_digest(text, uuid, bigint, timestamptz, audit_actor_type, uuid, text, text, text, jsonb) TO app_user;--> statement-breakpoint
--- Numbers and chains every new row, whatever the insert supplied. The advisory lock (class 1100,
--- keyed on the business) makes concurrent writers for one business take turns, so each reads the
--- committed head of the chain; different businesses do not wait for each other.
+-- Numbers and chains every new row, whatever the insert supplied. It runs as the table owner
+-- (SECURITY DEFINER, fixed search_path, schema-qualified names) because app_user has no grant on
+-- audit_chain_heads. It locks the business's head row until the transaction ends, so concurrent
+-- writers for one business take turns and each extends the committed head. Under REPEATABLE READ
+-- or SERIALIZABLE, a writer whose snapshot missed a newer head fails with 40001 (retry the
+-- transaction), never with a fork. RLS still applies to the owner (FORCE), so the head of another
+-- business cannot be touched.
 CREATE FUNCTION audit_logs_chain() RETURNS trigger
-  LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   head record;
 BEGIN
-  PERFORM pg_advisory_xact_lock(1100, hashtext(NEW.business_id::text));
-  SELECT l.seq, l.hash INTO head FROM audit_logs l
-   WHERE l.business_id = NEW.business_id ORDER BY l.seq DESC LIMIT 1;
-  NEW.seq := coalesce(head.seq, 0) + 1;
-  NEW.prev_hash := coalesce(head.hash, '');
+  INSERT INTO public.audit_chain_heads (business_id, seq, hash)
+    VALUES (NEW.business_id, 0, '') ON CONFLICT (business_id) DO NOTHING;
+  SELECT h.seq, h.hash INTO head FROM public.audit_chain_heads h
+   WHERE h.business_id = NEW.business_id FOR UPDATE;
+  NEW.seq := head.seq + 1;
+  NEW.prev_hash := head.hash;
   NEW.at := clock_timestamp();
-  NEW.hash := audit_log_digest(NEW.prev_hash, NEW.business_id, NEW.seq, NEW.at, NEW.actor_type,
-    NEW.actor_id, NEW.action, NEW.subject_type, NEW.subject_id, NEW.meta);
+  NEW.hash := public.audit_log_digest(NEW.prev_hash, NEW.business_id, NEW.seq, NEW.at,
+    NEW.actor_type, NEW.actor_id, NEW.action, NEW.subject_type, NEW.subject_id, NEW.meta);
+  UPDATE public.audit_chain_heads SET seq = NEW.seq, hash = NEW.hash
+   WHERE business_id = NEW.business_id;
   RETURN NEW;
 END
 $$;--> statement-breakpoint
 CREATE TRIGGER audit_logs_chain BEFORE INSERT ON "audit_logs"
   FOR EACH ROW EXECUTE FUNCTION audit_logs_chain();--> statement-breakpoint
--- Append-only for every role, the owner included (GUARDRAILS §4). Statement-level, so an UPDATE or
--- DELETE is refused even when RLS leaves it no rows to touch.
+-- No UPDATE, DELETE or TRUNCATE statement on audit_logs succeeds (GUARDRAILS §4), whoever runs it.
+-- Statement-level, so it is refused even when RLS leaves it no rows to touch. The table owner can
+-- still disable the triggers: the chain, checked against a head recorded elsewhere, is what shows
+-- such a change (ARCHITECTURE §12).
 CREATE FUNCTION audit_logs_append_only() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
@@ -81,5 +121,5 @@ CREATE TRIGGER audit_logs_no_update_or_delete BEFORE UPDATE OR DELETE ON "audit_
   FOR EACH STATEMENT EXECUTE FUNCTION audit_logs_append_only();--> statement-breakpoint
 CREATE TRIGGER audit_logs_no_truncate BEFORE TRUNCATE ON "audit_logs"
   FOR EACH STATEMENT EXECUTE FUNCTION audit_logs_append_only();--> statement-breakpoint
--- app_user may read and add entries, nothing else.
+-- app_user may read and add entries, nothing else; it has no grant on audit_chain_heads.
 GRANT SELECT, INSERT ON "audit_logs" TO app_user;

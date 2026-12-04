@@ -15,7 +15,7 @@ const entry = (overrides: Partial<AuditEntry> = {}): AuditEntry => ({
   actor,
   action: 'business.update',
   subject: { type: 'business', id: randomUUID() },
-  meta: { fields: ['name'] },
+  meta: { field: 'name' },
   ...overrides,
 });
 
@@ -48,6 +48,38 @@ const tamper = (statements: string | string[], params: unknown[] = []) =>
     await c.query('commit');
   });
 
+/** The SQLSTATE of a database error, looking through Drizzle's wrapper. */
+function sqlState(e: unknown): string | undefined {
+  for (let x: unknown = e; x instanceof Error; x = x.cause) {
+    if ('code' in x && typeof x.code === 'string') return x.code;
+  }
+  return undefined;
+}
+
+/** A raw insert as app_user under `businessId`: the SQLSTATE it fails with, or 'ok'. */
+async function rawInsert(businessId: string, columns: Record<string, string | null>) {
+  const names = Object.keys(columns);
+  const values = names.map((n) => (columns[n] === null ? 'null' : `'${String(columns[n])}'`));
+  return withBusiness(testDb.db, businessId, (ctx) =>
+    ctx.tx.execute(
+      sql.raw(`insert into audit_logs (business_id, ${names.join(', ')})
+               values ('${businessId}', ${values.join(', ')})`),
+    ),
+  ).then(
+    () => 'ok',
+    (e: unknown) => sqlState(e) ?? 'unknown',
+  );
+}
+
+const base = {
+  actor_type: 'system',
+  actor_id: null,
+  action: 'x.raw',
+  subject_type: 'business',
+  subject_id: 'x',
+  meta: '{}',
+} as const;
+
 async function freshBusiness(): Promise<string> {
   return (await createTestBusiness(testDb.db)).id;
 }
@@ -71,7 +103,7 @@ describe('audit()', () => {
       actorId: actor.id,
       action: 'membership.add',
       subjectType: 'business',
-      meta: { fields: ['name'] },
+      meta: { field: 'name' },
     });
     expect(first.at).toBeInstanceOf(Date);
     expect(second.seq).toBe(2);
@@ -136,8 +168,8 @@ describe('audit()', () => {
   it.each([
     ['an action that is not dotted lower-case', { action: 'Delete Everything' }],
     ['an empty subject type', { subject: { type: '', id: 'x' } }],
-    ['meta that is not a plain object', { meta: [1, 2] as unknown as Record<string, unknown> }],
-    ['meta over 4 KiB', { meta: { blob: 'x'.repeat(5000) } }],
+    ['meta that is not a plain object', { meta: [1, 2] as unknown as AuditEntry['meta'] }],
+    ['a meta string over 128 characters', { meta: { blob: 'x'.repeat(129) } }],
     ['an actor id that is not a UUID', { actor: { type: 'user', id: 'someone' } as const }],
   ])('refuses %s', async (_label, overrides) => {
     const id = await freshBusiness();
@@ -216,7 +248,7 @@ describe('isolation', () => {
            values ('${b}', 'system', 'x.cross', 'business', 'x')`),
         ),
       ),
-    ).rejects.toThrow();
+    ).rejects.toSatisfy((e: unknown) => sqlState(e) === '42501');
   });
 });
 
@@ -264,10 +296,11 @@ describe('verifyAuditChain()', () => {
 
   it('detects a deleted last row only by count, so it reports the head it was given', async () => {
     const id = await chainOf(3);
+    const head = { seq: 3, hash: (await list(id))[2]?.hash ?? '' };
     await tamper('delete from audit_logs where business_id = $1 and seq = 3', [id]);
     // Truncating the end of a chain leaves a valid shorter chain: callers that keep the last
     // known head (seq and hash) compare it, as this does.
-    expect(await withBusiness(testDb.db, id, (ctx) => verifyAuditChain(ctx, { seq: 3 }))).toEqual({
+    expect(await withBusiness(testDb.db, id, (ctx) => verifyAuditChain(ctx, head))).toEqual({
       ok: false,
       rows: 2,
       brokenAt: 3,
@@ -299,4 +332,207 @@ describe('verifyAuditChain()', () => {
     );
     expect(await verify(id)).toMatchObject({ ok: false, brokenAt: 1 });
   });
+});
+
+describe('what an entry may hold (personal data never enters the log: it can never be erased)', () => {
+  it('takes an opaque id as the subject, never free text such as an email address', async () => {
+    const id = await freshBusiness();
+    await expect(
+      write(id, entry({ subject: { type: 'customer', id: 'jane.doe@example.invalid' } })),
+    ).rejects.toThrow(TypeError);
+    expect(await rawInsert(id, { ...base, subject_id: 'jane.doe@example.invalid' })).toBe('23514');
+    expect(await rawInsert(id, { ...base, subject_id: 'a b' })).toBe('23514');
+    expect(await rawInsert(id, { ...base, subject_id: 'ord_01H8X-2' })).toBe('ok');
+  });
+
+  it('takes meta as a flat object of short codes, ids, integers and booleans', async () => {
+    const id = await freshBusiness();
+    for (const meta of [
+      { customer: { name: 'x' } },
+      { fields: ['name'] },
+      { email: 'person@example.invalid' },
+      { note: 'two words' },
+      { amount: 1.5 },
+      { ['Bad-Key']: 'x' },
+      Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`k${String(i)}`, i])),
+    ]) {
+      const bad = meta as unknown as AuditEntry['meta'];
+      await expect(write(id, entry({ meta: bad })), JSON.stringify(meta)).rejects.toThrow(
+        TypeError,
+      );
+      expect(
+        await rawInsert(id, { ...base, meta: JSON.stringify(meta) }),
+        JSON.stringify(meta),
+      ).toBe('23514');
+    }
+    const ok = { field: 'name', amount_minor: 1250, currency: 'EUR', paid: true, ref: 'pi_3N:x.y' };
+    expect((await write(id, entry({ meta: ok }))).meta).toEqual(ok);
+    expect(await rawInsert(id, { ...base, meta: JSON.stringify(ok) })).toBe('ok');
+  });
+
+  it('ties the actor id to the actor type, and caps the action length, in the database too', async () => {
+    const id = await freshBusiness();
+    expect(await rawInsert(id, { ...base, actor_id: randomUUID() })).toBe('23514');
+    expect(await rawInsert(id, { ...base, actor_type: 'user' })).toBe('23514');
+    const long = `x.${'a'.repeat(127)}`;
+    await expect(write(id, entry({ action: long }))).rejects.toThrow(TypeError);
+    expect(await rawInsert(id, { ...base, action: long })).toBe('23514');
+  });
+
+  it('never stores a seq below 1, even with the triggers off', async () => {
+    const id = await freshBusiness();
+    await expect(
+      tamper(
+        `insert into audit_logs (business_id, seq, actor_type, action, subject_type, subject_id,
+                                 hash)
+         values ($1, 0, 'system', 'x.hidden', 'business', 'x', $2)`,
+        [id, 'a'.repeat(64)],
+      ),
+    ).rejects.toSatisfy((e: unknown) => sqlState(e) === '23514');
+  });
+});
+
+describe('the hash covers every recorded column', () => {
+  it('changes when any one input changes', async () => {
+    const args = [
+      `''`,
+      `'${randomUUID()}'::uuid`,
+      '1::bigint',
+      `'2026-01-01T00:00:00Z'::timestamptz`,
+      `'user'::audit_actor_type`,
+      `'${randomUUID()}'::uuid`,
+      `'a.b'`,
+      `'business'`,
+      `'x'`,
+      `'{}'::jsonb`,
+    ];
+    const variants = [
+      `'${'0'.repeat(64)}'`,
+      `'${randomUUID()}'::uuid`,
+      '2::bigint',
+      `'2026-01-01T00:00:00.000001Z'::timestamptz`,
+      `'platform'::audit_actor_type`,
+      `'${randomUUID()}'::uuid`,
+      `'a.c'`,
+      `'membership'`,
+      `'y'`,
+      `'{"k": 1}'::jsonb`,
+    ];
+    const digest = (xs: string[]) => `audit_log_digest(${xs.join(', ')})`;
+    const selects = [digest(args)].concat(
+      variants.map((v, i) => digest(args.map((x, j) => (j === i ? v : x)))),
+    );
+    const row = await asAdmin(async (c) => {
+      const r = await c.query<Record<string, string>>(
+        `select ${selects.map((d, i) => `${d} as d${String(i)}`).join(', ')}`,
+      );
+      return r.rows[0] ?? {};
+    });
+    expect(new Set(Object.values(row)).size).toBe(selects.length);
+  });
+});
+
+describe('verifyAuditChain() against a stronger attacker', () => {
+  it('reads past its first page: a change at row 1003 is found', async () => {
+    const id = await freshBusiness();
+    await withBusiness(testDb.db, id, (ctx) =>
+      ctx.tx.execute(
+        sql.raw(`insert into audit_logs (business_id, actor_type, action, subject_type, subject_id)
+                 select '${id}', 'system', 'x.bulk', 'business', 'x' from generate_series(1, 1005)`),
+      ),
+    );
+    expect(await verify(id)).toEqual({ ok: true, rows: 1005 });
+    await tamper(`update audit_logs set subject_id = 'y' where business_id = $1 and seq = 1003`, [
+      id,
+    ]);
+    expect(await verify(id)).toMatchObject({ ok: false, brokenAt: 1003, reason: 'hash' });
+  });
+
+  it('catches a fully recomputed chain when given the head recorded earlier (seq and hash)', async () => {
+    const id = await freshBusiness();
+    for (let i = 0; i < 3; i++) await write(id, entry({ meta: { step: i } }));
+    const head = { seq: 3, hash: (await list(id))[2]?.hash ?? '' };
+    // Change row 2, then recompute every hash from there on, as the table owner could.
+    await tamper(`update audit_logs set meta = '{"step": 99}' where business_id = $1 and seq = 2`, [
+      id,
+    ]);
+    await tamper(`
+      do $do$ declare r record; prev text; begin
+        select hash into prev from audit_logs where business_id = '${id}' and seq = 1;
+        for r in select id from audit_logs where business_id = '${id}' and seq >= 2 order by seq loop
+          update audit_logs set prev_hash = prev,
+            hash = audit_log_digest(prev, business_id, seq, at, actor_type, actor_id, action,
+                                    subject_type, subject_id, meta)
+           where id = r.id returning hash into prev;
+        end loop;
+      end $do$`);
+    expect(await verify(id)).toEqual({ ok: true, rows: 3 });
+    expect(await withBusiness(testDb.db, id, (ctx) => verifyAuditChain(ctx, head))).toMatchObject({
+      ok: false,
+      brokenAt: 3,
+      reason: 'anchor',
+    });
+  });
+});
+
+describe('concurrent writers for one business', () => {
+  /** A raw app_user session inside a transaction for `businessId`, at `isolation`. */
+  async function session(businessId: string, isolation = 'read committed') {
+    const client = await testDb.pool().connect();
+    await client.query(`begin isolation level ${isolation}`);
+    await client.query(`select set_config('app.business_id', $1, true)`, [businessId]);
+    const insert = () =>
+      client.query<{ seq: string }>(
+        `insert into audit_logs (business_id, actor_type, action, subject_type, subject_id)
+         values ($1, 'system', 'x.race', 'business', 'x') returning seq`,
+        [businessId],
+      );
+    return { client, insert };
+  }
+
+  it('takes turns: the second waits for the first to commit, then follows it', async () => {
+    const id = await freshBusiness();
+    await write(id);
+    const one = await session(id);
+    const two = await session(id);
+    try {
+      expect((await one.insert()).rows[0]?.seq).toBe('2');
+      let settled = false;
+      const second = two.insert().then((r) => {
+        settled = true;
+        return r;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(settled).toBe(false); // parked behind the first writer
+      await one.client.query('commit');
+      expect((await second).rows[0]?.seq).toBe('3');
+      await two.client.query('commit');
+    } finally {
+      one.client.release();
+      two.client.release();
+    }
+    expect(await verify(id)).toEqual({ ok: true, rows: 3 });
+  });
+
+  it.each(['repeatable read', 'serializable'])(
+    'under %s, a writer whose snapshot missed the head gets a retryable 40001, never a fork',
+    async (isolation) => {
+      const id = await freshBusiness();
+      await write(id);
+      const late = await session(id, isolation);
+      try {
+        await late.client.query('select 1 from businesses limit 1'); // takes the snapshot
+        await write(id); // commits seq 2 after that snapshot
+        const failure = await late.insert().then(
+          () => 'inserted',
+          (e: unknown) => sqlState(e),
+        );
+        expect(failure).toBe('40001');
+        await late.client.query('rollback');
+      } finally {
+        late.client.release();
+      }
+      expect(await verify(id)).toEqual({ ok: true, rows: 2 });
+    },
+  );
 });

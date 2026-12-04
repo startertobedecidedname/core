@@ -5,10 +5,24 @@
 // Tests connect as app_user (no superuser, no BYPASSRLS, owns nothing) through `db` or `pool()`.
 // Other roles are available through pool(role) for fixtures that app_user may not create.
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import pg from 'pg';
+import type pg from 'pg';
 import { afterAll, beforeAll, inject } from 'vitest';
 import { createDatabase, dropDatabase, randomId, withAdmin } from '../admin.js';
+import { closePool, createPool } from '../pool.js';
 import { roleUrl, type DbRole } from '../roles.js';
+
+export { createTestBusiness } from './fixtures.js';
+export {
+  assertMatrixCovers,
+  checkCrossReach,
+  checkOwnReach,
+  describeIsolation,
+  isolationCase,
+  trackCalls,
+  type IsolationCase,
+  type Reach,
+  type TenantPair,
+} from './isolation.js';
 
 export interface TestDatabase {
   /** This file's database name. */
@@ -35,7 +49,7 @@ export function useTestDatabase(): TestDatabase {
     const all = [...pools.values()];
     pools.clear();
     db = undefined;
-    await Promise.all(all.map((p) => p.end()));
+    await Promise.all(all.map((p) => closePool(p)));
     if (name !== undefined) {
       const fileDb = name;
       name = undefined;
@@ -54,7 +68,7 @@ export function useTestDatabase(): TestDatabase {
     const database = ready();
     let p = pools.get(role);
     if (!p) {
-      p = new pg.Pool({ connectionString: roleUrl(adminUrl, role, database), max: 4 });
+      p = createPool({ connectionString: roleUrl(adminUrl, role, database), max: 4 });
       pools.set(role, p);
     }
     return p;

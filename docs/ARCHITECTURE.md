@@ -12,7 +12,7 @@ These are decisions, not options. To change one, open a PR that edits this file 
 | DB access | **Drizzle ORM + drizzle-kit SQL migrations** | Explained below. |
 | API | **Fastify 5** + `fastify-type-provider-zod`; OpenAPI generated from the zod schemas | Fast and mature. The schemas are the contract, shared with clients from `packages/contracts`. |
 | Web | **Next.js (App Router)**: storefront, marketplace and business dashboard | SSR and streaming with CDN caching for storefronts under 1 s. React Server Components keep client JS small. |
-| Business app | **Expo (React Native)** with Reanimated, Gesture Handler and FlashList | One codebase for iOS and Android with native-thread animation. Phase 3. |
+| App (customer + business) | **Expo (React Native)** with Reanimated, Gesture Handler and FlashList | One app, one codebase for iOS and Android with native-thread animation: customer mode and business mode. Ships with the public launch. |
 | Styling | Web: Tailwind CSS with our own design tokens and Radix primitives. Native: our own components on the same tokens. | Full control of the look (no template look). Primitives are accessible by default. |
 | Auth | **Better Auth** (self-hosted, Postgres sessions) mounted in the API, behind `packages/auth` | Email magic link, passkeys, Google and Apple, and organisations/members, which map to business/staff. No per-user vendor fee, and the data stays in our database. If it blocks us, we swap it behind the package boundary. |
 | Jobs | **pg-boss** (Postgres-backed queue) | Jobs are enqueued **in the same transaction** as the business write (a transactional outbox for free). No second datastore is needed for correctness. |
@@ -41,7 +41,7 @@ apps/
   api/            Fastify HTTP API (also serves webhooks)
   worker/         pg-boss job runners (same image as api, different entrypoint)
   web/            Next.js: storefront (/[slug]), marketplace (/), dashboard (/dashboard)
-  business/       Expo business app (Phase 3)
+  mobile/         Expo app: customer mode + business mode
 packages/
   db/             Drizzle schema, SQL migrations, RLS helpers, test DB harness
   contracts/      zod request/response schemas + generated OpenAPI + typed client
@@ -69,15 +69,24 @@ Package rules:
 
 ## 3. Multi-tenancy
 - **The tenant is the business** (table `businesses`). Every business-owned table has `business_id uuid not null`, with an index whose first column is `business_id`.
-- **Postgres RLS on every business-owned table** (`ENABLE` + `FORCE`). The policy is:
+- **Postgres RLS on every business-owned table** (`ENABLE` + `FORCE`). The policy (`tenantPolicy()` in `packages/db/src/schema/tenancy.ts`) is one permissive policy for all commands and all roles, with the same `USING` and `WITH CHECK`:
   ```sql
-  business_id = current_setting('app.business_id')::uuid
+  business_id = nullif(current_setting('app.business_id', true), '')::uuid
   ```
+  - Without a context the setting reads as NULL (never set) or `''` (reset at the end of a transaction), so a query without context matches **zero rows**. It neither fails nor matches everything.
+  - `businesses` is the tenant root: its policy is keyed on `id`. A new business is created inside its own new context.
+  - Every table in `public` is registered in `packages/db/src/tenancy/registry.ts`: in `TENANT_TABLES` (with its tenant column) or in `GLOBAL_TABLES` (with a reason).
+  - `app_user` never gets `TRUNCATE` on a tenant table: `TRUNCATE` ignores RLS.
+  - **Lookups before a business context exists** (a user's memberships at sign-in, a business from its public slug) never weaken the tenant policy. A `SECURITY DEFINER` function does not help: RLS is forced on the owner too. Each such lookup gets its own narrow `SELECT` policy, keyed on its own transaction-local setting (for example `app.user_id`) and returning only the columns it needs through a repository function, or reads a global projection. Each one is added to the tenant-coverage check as a named exception with a reason, and needs two reviews.
+  - Accepted, inherent to Postgres RLS: row counts are visible through planner statistics and `EXPLAIN`, a primary-key clash reveals that a known UUID exists, and a role with write grants can `LOCK` a table. Ids are random UUIDs and are never taken from clients on insert.
 - Users and connections:
   - The API connects as `app_user`, a role with **no BYPASSRLS** that does not own the tables.
   - Migrations run as `app_owner`.
   - Platform-wide jobs, such as billing close, use a separate `app_platform` role with explicit, audited policies. Even these jobs read one business at a time where possible.
-- **`withBusiness(businessId, fn)`** opens a transaction and runs `SET LOCAL app.business_id`. All tenant reads and writes go through it. A request handler never gets a raw pool connection.
+- **`withBusiness(db, businessId, fn)`** validates the id, opens a transaction and sets `app.business_id` for that transaction only (`set_config(..., true)`, the parameterised form of `SET LOCAL`). All tenant reads and writes go through it: repository functions take the `TenantContext` it hands to `fn`, never a database or a pool. A request handler never gets a raw pool connection.
+  - It takes its own pool connection and runs the transaction over a guard that refuses every query once the transaction has ended, so a kept context, a `tx` taken out of it, or a query run late can never reach the connection's next user.
+  - It refuses to nest, to run over a single client, or to start on a connection that already carries a setting. If `fn` leaves the setting changed, it rolls back and fails.
+  - Only the tenancy module may name the setting or call `set_config`; a source scan enforces this, because the after-check sees only the end state.
 - **Customer-facing reads** (storefront, tracking page) resolve the business from the slug or token first, then call `withBusiness`.
 - **The marketplace** reads only from `public_listings`, a projection table or view with published, public columns only, through role `app_marketplace`. It never reads tenant tables directly.
 - **Customers are not tenants.** A guest order stores the minimum contact details on the order row, under the business. Optional customer accounts (Phase 4) live in a global `customers` table and are linked to orders by id. They do not give a business access to the customer's other orders.
@@ -90,26 +99,47 @@ Package rules:
   - `amountMinor` is an **integer** in the currency's minor unit (USD cents, JPY yen, KWD fils).
   - It is asserted with `Number.isSafeInteger`, and stored as `bigint` with a `char(3)` currency column next to it.
 - **Never floats.** No `parseFloat`, `toFixed`, `* 0.08` or `Math.round(x * 100)` on money. A census enforces this.
-- Percentages are integer **basis points**: 8% = `800`. A fee is computed as:
+- Every percentage is integer **basis points** (8% = `800`), except tax rates, which are parts per million (below). A fee rate is `0 ≤ bps ≤ 10000`. A fee is computed as:
   ```
   roundHalfUp(baseMinor * bps / 10000)
   ```
   using bigint math inside `packages/money`.
-- Splitting an amount, such as a refund across lines, uses `allocate()`, which distributes the remainders deterministically so that the parts always sum to the whole.
-- **Currency table:** ISO 4217 code → minor-unit exponent (0, 2 or 3), kept in `packages/money/currencies.ts` with tests.
+- **Tax rates** are integer **parts per million** (ppm), because real rates need more precision than basis points: 8.875% = `88750` (product-lead ruling, 2026-12-03, on the unit). The points below are the v1 design on that unit; those marked Q13 are defaults that wait for the product lead (PRODUCT §6).
+  - **Range (Q13 default):** each rate is `0 ≤ ppm ≤ 1000000` (0% to 100%), enforced by a database `CHECK`, the API schema and P1-06's tax helper (`multiplyRatio()` does not check it). A rate outside it is refused, never clamped. The sum of a line's rates is not limited.
+  - **A line** is its unit price times quantity, options included, after its share of business discounts. The delivery or shipping charge counts as a line for tax and for the fee base.
+  - **Exclusive** tax on a line: `multiplyRatio(net, ppm, 1000000, mode)`.
+  - **Inclusive** tax in a gross line price: `multiplyRatio(gross, ppm, 1000000 + ppm, mode)`. With several inclusive rates on one line, each applied to the same net amount, rate *i* is `multiplyRatio(gross, ppm_i, 1000000 + Σppm, mode)`: the denominator holds the sum of all the line's rates, never only rate *i*'s. The net is `gross − Σ rounded taxes` and is never rounded on its own, so net plus taxes is always exactly the gross.
+  - A line's rates are all inclusive or all exclusive, and compound tax (tax on tax) is not supported (Q13).
+  - **Rounding:** each rate on each line is rounded with the business's rounding mode (half up by default); the order's tax is the sum of the rounded amounts. A receipt shows each amount as computed; it is never recomputed from the net, which can differ (JPY 1000 at 8.875% inclusive: tax 82, net 918, but 918 × 8.875% rounds to 81).
+  - **Units in names:** columns and fields carry their unit (`rate_ppm`/`ratePpm`, `fee_bps`/`feeBps`), and P1-06 adds branded types and named helpers so that a basis-point value cannot be passed where ppm is expected.
+  - **Input and display without floats:** the API takes and stores the integer ppm. A form takes a percent and parses it with the viewer's locale: digits and the locale's decimal separator only, so any group separator is refused ("8,875" in `en-US` is refused, never read as 8875). At most 4 decimals (1 ppm = 0.0001%); more are refused, never rounded. A rate is displayed from the integer (`88750` → `8.875%`) with the viewer's separators.
+  - **Refunds:** tax on partial refunds is reversed cumulatively per line and rate, in the form of the `multiplyRatio()` docs: `multiplyRatio(lineTax, refundedSoFar, lineTotal) − alreadyReversed`, where `refundedSoFar` and `lineTotal` are both what the customer paid for the line, tax included, so the reversals always end at exactly the line's tax.
+- Splitting an amount, such as a refund across lines, uses `allocate()`, which distributes the remainders deterministically so that the parts always sum to the whole. The method is largest remainder: each part gets the floor of its exact share, and the leftover units go to the largest fractional remainders, ties to the earlier position.
+- **Rounding** is always explicit: `halfUp` (a tie goes away from zero; the default for fees and tax), `halfDown`, `halfEven`, `up`, `down`, `ceil` and `floor`. Proportional amounts (a fee reversed in proportion to a refund, tax included in a gross price) use `multiplyRatio()`.
+- **Currency table:** ISO 4217 code → minor-unit exponent (0, 2 or 3), kept in `packages/money/src/currencies.ts` with tests. It lists the active currencies of ISO 4217 List One; fund codes, metals and testing codes are excluded.
   - Provider quirks are translated **only inside the adapter**. For example, a provider may want a zero-decimal currency in a different unit, or require some amounts to be multiples of 100.
 - **One currency per business** in v1 (`businesses.currency`). Every order, line, fee and invoice line repeats its currency. Arithmetic on mixed currencies throws.
 - **Totals are frozen at order time.** Prices, options, tax rates, fee bps and rounding are snapshotted on the order. Later edits never change a placed order.
 - **Display:** `Intl.NumberFormat(locale, { style: 'currency', currency })`. The locale comes from the viewer and the currency from the business.
-- **Input:** a locale-aware parser converts the typed text to minor units and refuses more decimals than the currency allows.
+- **Input:** a locale-aware parser converts the typed text to minor units and refuses more decimals than the currency allows. It also refuses grouping that the locale would not write ("1,5" in `en-US` is refused, never read as 15), mixed digit sets, and look-alike separators that could be misread (an ASCII comma is never taken as the Arabic group separator). Some locales write currency amounts with different separators from plain numbers (`en-DE`: `1.234,5` but `KWD 1,234.500`); the parser reads both, and refuses text that the two would read as different amounts. Too many decimals in the convention the viewer sees is always refused, never read the other way as thousands. It never reads an amount that `format()` displays as a different amount. An invalid viewer locale is a typed error, never a crash.
 
 ## 5. Time
-- Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`.
-- Every business has `timezone` (IANA, e.g. `Europe/London`). Opening hours, staff schedules and recurring rules are stored as **local wall-clock rules plus the time zone**, never as UTC offsets.
-- Wall-clock times are converted to instants with `disambiguation: 'compatible'`:
-  - A time in a spring-forward gap moves forward. A slot that starts inside the gap is not offered.
-  - A time in a fall-back overlap takes the earlier instant. Duplicate slots are suppressed.
-- **Clock injection:** code asks a `Clock` for "now"; there is no bare `Date.now()` in domain code (a census enforces this). Tests use a fixed clock.
+- Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`. Only `packages/time/src/temporal.ts` imports the polyfill (lint enforces this); everything else imports `Temporal` from `@platform/time`.
+- **Server-side only, for now.** The polyfill costs about 48 KB gzipped, more than half the storefront's 80 KB budget (QUALITY §6). So the storefront computes open/closed status and slots on the server and sends labels, and `@platform/time` does not enter a client bundle until browsers ship native Temporal. For the Expo app (Hermes), P3-01 decides.
+- Every business has `timezone`: a geographic IANA name (e.g. `Europe/London`). Offsets, `UTC`, `Etc/*` and legacy names (`EST`, `US/Eastern`) are refused, so seed data (P0-21) uses geographic zones, and platform-level code that needs UTC (e.g. billing) uses `Temporal.Instant` or a separate UTC type, never the business-zone type. Opening hours, staff schedules and recurring rules are stored as **local wall-clock rules plus the time zone**, never as UTC offsets. The rules do not carry a zone of their own: the business record is the only source, bound when the rules are parsed.
+- Wall-clock times are converted to instants with `disambiguation: 'compatible'`: a time in a spring-forward gap moves forward by the length of the gap, and a time in a fall-back overlap takes the earlier instant. This rule applies to single points in time (`toInstant`, `addLocalDays`). There are two named exceptions:
+  - **Exception 1: opening and closing boundaries.** A boundary in a gap moves to the gap's end, the first instant that exists. So "open from 02:30" on a night that jumps from 02:00 to 03:00 opens at 03:00, because at 03:00 the clock is already past 02:30; `compatible` (and RFC 5545) would give 03:30. A boundary in an overlap takes the earlier instant, as `compatible` does.
+  - **Exception 2: slots.** A slot whose wall time is in a gap is not offered: it is dropped, never moved onto another time. A slot whose wall time is in an overlap is offered once, at the earlier instant, so duplicates never appear. As a result, slots are offered only in the first occurrence of the repeated hour, and the second hour of real time gets none. *This is a build-time default, still open for the product lead.*
+- **Slot grid:** slots sit on the wall-clock grid of multiples of the step, counted from local midnight in the business's zone. So 15-minute slots start at :00, :15, :30 and :45, and opening at 09:10 gives 09:15, 09:30, and so on (ruled, below). The duration is separate from the step: 25-minute slots on the 15-minute grid start on the quarter hours, and each is offered only if it ends, in exact time, by closing.
+  - **Other steps: a build-time default, still open for the product lead.** The same rule applies to every step: multiples from local midnight, and the step must divide the day (1440 minutes: 5, 10, 15, 20, 30, 45, 60, 90, 120…). So the grid is the same every day and continues unchanged past midnight in an overnight interval. The cost: for a step that does not divide the hour, the first slot can come after opening. Opening at 10:00 with a 45- or 90-minute step gives a first slot at 10:30; opening at 08:00 with a 90-minute step gives 09:00; opening at 09:00 with a 120-minute step gives 10:00. A 1440-minute step with a shorter duration (say 30 minutes) gives an interval from 09:00 to 02:00 a single slot, at the next day's 00:00, listed under the opening date; with the default duration (equal to the step) it gives none. And 25-, 50- or 100-minute grids are refused. The alternatives are to align steps above 60 minutes to the opening time, or to allow any step aligned to the opening time.
+- **Product-lead rulings (2026-12-03):**
+  - A time inside a DST gap moves to the gap's end. As built, this applies to opening and closing boundaries (Exception 1 above). Single points in time (`toInstant`, `addLocalDays`) keep `compatible`, which moves 02:30 to 03:30 on a 02:00→03:00 night. *That scope still needs the product lead's confirmation.*
+  - An overnight interval from the previous day continues into a date marked closed: a closed date blocks only the intervals that start on it. Open Friday 20:00 to Saturday 02:00 with Saturday closed still serves until 02:00. This extends INTEGRATIONS.md §5.10 ("hours across midnight belong to the day they start on").
+  - 15-minute slots are aligned to :00/:15/:30/:45 in the business's zone (the slot grid above). Other steps follow the default above, which is not yet ruled.
+- **Opening hours** (`packages/time`): weekly rules (ISO weekday, `opens`/`closes` as `HH:MM`; a closing time at or before the opening time runs past midnight; `24:00` closes at the end of the day) plus date exceptions (closed, or replacement intervals). An exception replaces the intervals that *start* on its date; an overnight interval from the day before follows the day it started on. No two intervals may overlap, across midnight and between weekly rules and exceptions. Opening is inclusive, closing exclusive.
+- **Clock injection:** code asks an injected `Clock` for "now"; there is no bare `Date.now()` in domain code (the P0-17 bare-clock census enforces this). The package root exports only the `Clock` type. The implementations are subpath exports:
+  - `@platform/time/system`: the real clock. Only an app entrypoint imports it and injects it. Lint refuses the import in packages (static and dynamic); the bare-clock census (QUALITY §4) extends this to app code outside the entrypoints.
+  - `@platform/time/testing`: fixed and manual clocks for tests.
 - Within one transaction, comparisons use either the database's time or the app's time, never both together.
 - **Required DST tests:**
   - `America/New_York` and `Europe/London` (both transitions);
@@ -120,23 +150,35 @@ Package rules:
 - Billing periods and "today" counters are computed in the **business's** time zone.
 
 ## 6. i18n and international data
-- **Catalogues:** ICU MessageFormat JSON, one file per locale and namespace, in `packages/i18n`.
+- **Catalogues:** ICU MessageFormat JSON, one file per locale and namespace, in `packages/i18n/messages/<locale>/<namespace>.json`.
+  - `en` is the source locale. Another locale falls back to `en` key by key for a message it has not translated.
+  - Catalogues load per locale (dynamic imports), so a client bundle holds only the locale it renders.
+  - A missing key, a formatting error, a message called without the values it needs, or an undefined or null value throws (`STRICT_ERROR_HANDLING`; next-intl is configured with the same handlers in P0-15). This throw policy is decided (product-lead ruling, 2026-12-03). Keys are type-checked against `en`; ICU arguments are checked at run time, not at compile time. The key census (QUALITY §4) keeps every used key in `en`, every `en` key used, and no locale with a key `en` lacks. A translator is a local `const` called directly; any other use of one is a census finding.
   - Web uses `next-intl`. The API (notifications, emails, PDFs) and the Expo app use `use-intl`'s `createTranslator`, which is the same message format.
-- **Literal user-facing strings in JSX or templates fail lint.** Brand text comes from `packages/brand`.
-- The pseudo-locale `en-XA` (accented and lengthened text) is used in CI screenshots to catch missing keys and overflow.
+- **Literal user-facing strings in JSX fail lint** (`platform/no-literal-ui-strings`, on for every `.tsx`). Templates (notifications, emails) are messages in the catalogues; the check that they hold no literal text arrives with P0-14. JSX is written only in `.tsx`; a `.jsx` file fails the typescript-only census. Brand text comes from `packages/brand`.
+- The pseudo-locale `en-XA` (accented, bracketed and lengthened text) is generated from `en` by `pnpm --filter @platform/i18n pseudo` and committed; a test fails when it drifts. The generator (the ICU printer and the pseudo walker) is a separate export (`@platform/i18n/pseudo`), so runtime bundles never ship it; they do ship an ICU parser, inside use-intl's formatter. `en-XA` is used in CI screenshots to catch missing keys and overflow, and is served only on an explicit user choice: never from `Accept-Language`, a business default or a fallback.
 - Layout uses CSS logical properties (`margin-inline-start`) from day one, so that right-to-left languages are a later translation job, not a rewrite.
-- **Locale:** for the customer, from `Accept-Language`, then the user's choice, then the business default. For the business user, from their own setting.
+- **Locale** (decided, product-lead ruling 2026-12-03: this order, cross-region matching, the final `en`, and `en-XA` only by explicit choice): for the customer, the user's explicit choice (language switcher or saved preference); otherwise the best `Accept-Language` entry; otherwise the business default; otherwise `en`. Each step uses the same matcher: exact, then a truncated tag in the same script, then the same language and script (`fr-CA` → `fr`, `pt-PT` → `pt-BR`, `zh-TW` → `zh-Hant` and never `zh`, `no` → `nb`). For the business user, from their own setting.
+- **Direction:** `dir` follows the locale's script (`isRtl()`), so right-to-left locales need no code change.
 - Business content (item names) is stored in the business's language. Optional translations come later.
 - **Phones:** E.164 in storage, parsed and validated with `libphonenumber-js`, with the business's country as the default region. No country allow-list in the core.
+  - The server validates with the full ("max") metadata, which checks each country's number ranges, not only lengths, through `@platform/intl-data/phone`. Only that check decides what is stored. Web and app bundles use `@platform/intl-data/phone-client` (the small "min" metadata, lengths only) for feedback while typing; it never refuses a number the server accepts. (Product-lead ruling, 2026-12-03.)
+  - Shared request schemas check only the E.164 shape. API handlers and workers validate with `/phone` before anything is stored or sent, and never import `/phone-client`.
+  - The input must be the number: leading text, letters and extensions are refused. Trailing punctuation after the number (`.`, `)`) is ignored, and the stored E.164 is unaffected.
 - **Addresses** are stored as:
   ```
   { lines: string[1..4], locality?, region?, postalCode?, countryCode (ISO 3166-1 alpha-2), geo? }
   ```
   - Strict validation applies only to `countryCode`.
   - Display follows a per-country format table; addresses are never re-ordered on save.
+  - A country with a Latin-script format uses it when the address has no letters from another script.
+  - A filled field that the country's format has no place for is still shown, after the rest.
+- **Country defaults** (`packages/intl-data`) cover all 249 ISO 3166-1 codes: currency, locale and first day of the week from Unicode CLDR, plus a tax mode. They are starting values in onboarding, never a restriction. The data's sources and licences are in `packages/intl-data/NOTICE`.
+  - The default locale is CLDR's likely language for the country (likely subtags). (Product-lead ruling, 2026-12-03.)
+  - The tax mode is the default inclusive or exclusive setting for a new business's tax rates (**Tax**, below). It is exclusive in the US and Canada and inclusive everywhere else, and the business can override it. (Product-lead ruling, 2026-12-03.)
 - **Tax:**
-  - Each business defines tax rates (name, rate in bps, inclusive or exclusive) and assigns them per item or category, with a business default.
-  - Tax is computed per line, with the rounding mode set per business.
+  - Each business defines tax rates (name, rate in ppm as in §4, inclusive or exclusive) and assigns them per item or category, with a business default.
+  - Tax is computed per line with the formulas and rounding of §4, with the rounding mode set per business.
   - The rates are snapshotted on the order.
   - The platform does not file taxes for businesses.
 

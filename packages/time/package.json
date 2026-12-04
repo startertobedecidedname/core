@@ -5,17 +5,23 @@
   "type": "module",
   "description": "Clock, zoned date-times, opening hours and slot math.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./system": "./src/system.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@js-temporal/polyfill": "catalog:"
   },
   "devDependencies": {
     "@platform/config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

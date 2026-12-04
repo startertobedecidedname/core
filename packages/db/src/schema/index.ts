@@ -1,4 +1,5 @@
 // The Drizzle schema definition. Every table is declared here (or re-exported from a file in this
 // folder) and created by a SQL migration in ../../migrations. The migration-replay gate fails when
-// the two disagree. Tables arrive with P0-04 onwards.
-export {};
+// the two disagree. Every table is also registered in ../tenancy/registry.ts as a tenant table or a
+// global one (tenancy-coverage.db.test.ts).
+export { businessRole, businessStatus, businesses, memberships } from './tenancy.js';

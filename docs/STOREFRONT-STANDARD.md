@@ -136,7 +136,7 @@ Bottom sheet (mobile) or centred dialog (desktop), deep-linkable at `/{slug}?ite
 
 ### 4.7 Scheduled orders
 - Business setting: allow scheduling, max days ahead (default 7), minimum lead time (default the current quote).
-- Slots in 15-minute windows from the ordering windows (P1-05), shown in the business time zone with a note when the device zone differs (PRODUCT J2).
+- Slots in 15-minute windows from the ordering windows (P1-05), aligned to :00/:15/:30/:45 (ARCHITECTURE §5), shown in the business time zone with a note when the device zone differs (PRODUCT J2).
 - Phase 1b: full slots disappear when kitchen capacity is reached (P1B-07). Scheduled orders fire to the kitchen at promise time minus predicted prep (P1B-08).
 - The customer sees "Scheduled · Tue 12:30–12:45" on the cart, checkout, confirmation and tracking page, with an `.ics` download.
 

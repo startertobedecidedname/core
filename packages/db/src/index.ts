@@ -1,5 +1,7 @@
-// Drizzle schema, SQL migrations and database roles. RLS helpers (withBusiness) arrive with P0-04.
-// Test harness: '@platform/db/testing'.
+// Drizzle schema, SQL migrations, database roles and tenancy (withBusiness, the table registry and
+// the tenant repositories). Test harness and isolation kit: '@platform/db/testing'.
 export * as schema from './schema/index.js';
 export { DB_ROLES, roleUrl, type DbRole } from './roles.js';
 export { MIGRATIONS_FOLDER, runMigrations } from './migrate.js';
+export { closePool, createPool } from './pool.js';
+export * from './tenancy/index.js';

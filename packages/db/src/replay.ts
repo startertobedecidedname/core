@@ -1,9 +1,10 @@
 // Migration replay (QUALITY §2 gate 5): apply every migration to an empty database, then diff the
 // result against the Drizzle schema definition. Any difference is drift.
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import pg from 'pg';
+import type pg from 'pg';
 import { createDatabase, dropDatabase, ensureRoles, randomId, withAdmin } from './admin.js';
 import { runMigrations } from './migrate.js';
+import { closePool, createPool } from './pool.js';
 import { roleUrl } from './roles.js';
 import * as appSchema from './schema/index.js';
 
@@ -21,12 +22,12 @@ export async function replayMigrations<T>(
     await createDatabase(client, name);
   });
   const ownerUrl = roleUrl(adminUrl, 'app_owner', name);
-  const owner = new pg.Pool({ connectionString: ownerUrl, max: 2 });
+  const owner = createPool({ connectionString: ownerUrl, max: 2 });
   try {
     await runMigrations(ownerUrl);
     return await fn(drizzle({ client: owner }), owner);
   } finally {
-    await owner.end();
+    await closePool(owner);
     await withAdmin(adminUrl, (client) => dropDatabase(client, name));
   }
 }

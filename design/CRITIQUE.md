@@ -297,3 +297,26 @@ Fresh critic, screenshots and pages only. Overall 7.5. "Looks AI-generated or te
 | S2 | Overlays differed. | One overlay: ink at 40 % for sheets, dialogs, the palette and the side panel. |
 | S2 | Duplicate shortcut, weak status-bar scrim, marketplace without images above the fold. | One ⌘K (search); a stronger top scrim; 60 px photos in Soonest. |
 | S3 | Prep times to the second, "Busy +10", duplicate "2 new", camera price mismatch, mixed time-of-day icons, basket badge on the glyph, sold-out tile looked selected. | Rounded to minutes; "Add 10 min to quotes"; one count; prices match; plain labels; badge offset; sold-out tile has no fill. |
+
+## Round 8
+
+Fresh critic, screenshots and pages only. Overall 8.2. FAIL: index, themes; narrow FAIL: storefront, shop-product (category templates). Best: dash-orders, signup-review, kitchen, app-biz-orders-offline, signup-account, checkout-separate, booking-slot, brand.
+
+### Fixed after round 8
+
+| Sev | Finding | Fix |
+|---|---|---|
+| S1 | Storefront matched the delivery-app store page. | Short 5:2 cover; the logo beside the name on the page surface, not over the photo; the facts as one line of text; section headings in the business's heading face; with no photos, the cover is a band of the business colour and Recommended is a plain list. |
+| S1 | Product page was the default commerce layout. | On desktop the photos run to the window edge and stack; the buy column is narrow; the kit options are a list. |
+| FAIL | Index: generic thumbnail grid. | Four journeys as storyboards (customer order, booking, owner setup and counter, owner on a phone), numbered steps with real screens; the full directory follows. The phone header is one row. |
+| FAIL | Themes: identical frames, cropped button. | Three page types (item sheet, booking, product) each in its colour, full height so the main action shows; the scale swatches are labelled; copy states the rule (colour on the main action, radios, progress and links; ink border for selected tiles). |
+| S2 | Tabular display figures read as a typewriter. | Display sizes use proportional digits; tables and totals stay tabular. |
+| S2 | Middle dots stranded at line starts. | Short tokens after a dot keep their words together, and the dot stays with the token before it; Soonest puts the time under the name on narrow phones. |
+| S2 | App icon vanished on dark. | Ink tile background and a faint ring in dark mode. |
+| S2 | Phone review had no photo. | Each line to check carries a strip of the photo with "See photo". Especialidades added in photo order; an empty price shows "—". |
+| S2 | dash-home phone actions clipped; extra ⌘K. | Two equal buttons that wrap; Quick actions removed (search is the one ⌘K). |
+| S2 | Two phone tab sets. | Home, Orders, Menu, More in both the app's business mode and the phone dashboard. |
+| S2 | Orders skeleton changed the columns. | The loading state keeps the loaded columns and the detail panel (as placeholders); bars fit their columns. |
+| S2 | Allergy tag skipped by translation. | Only the customer's name is marked not to translate. |
+| S2 | Checkout copy. | "Los precios ya incluyen la tarifa de servicio (8 %) y el IVA."; "cubre esta página de pedidos"; tracking says "Te avisamos aquí". |
+| S3 | Assorted. | Fee base on its own line with full leaders; pseudo-locale tip labels wrap; sheet ring and shadow on desktop; recommendation price under the name; booking Change links top-aligned, deposit box removed on desktop; solid quick filters; indeterminate select-all; one preparing icon and a bag on Ready; Show more rows in the app menu; neutral import icon; "Reorder" as text; suggested colour with a swatch; billing labels ("so far", plan prices in US dollars, all-in countries); brand sheet labels and spacing; non-breaking hyphen in the product name. |

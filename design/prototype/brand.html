@@ -17,7 +17,7 @@
       .sheet {
         max-width: 1240px;
         margin: 0 auto;
-        padding: 0 32px 96px;
+        padding: 0 32px 40px;
       }
       .sheet__top {
         display: flex;
@@ -376,7 +376,16 @@
         transform: scaleX(1.35);
         transform-origin: center;
       }
+      .mins img {
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px var(--hairline);
+      }
+      .no .ab__l {
+        inset-inline-end: 48px;
+      }
       h2.s {
+        font-family: var(--font-sans) !important;
+        letter-spacing: var(--track-caps) !important;
         font-size: var(--t-xs);
         font-weight: 600;
         letter-spacing: var(--track-caps);
@@ -451,7 +460,7 @@
             5 units; stems are 1 module wide; the centre is 1.6 modules square.</span
           >
         </div>
-        <div class="ab" style="place-items: start; align-content: center">
+        <div class="ab" style="align-content: center; justify-items: center">
           <span class="ab__l">Clear space and minimum size</span>
           <div class="clear">
             <span class="wordmark" role="img" aria-label="Dalo with clear space"></span>

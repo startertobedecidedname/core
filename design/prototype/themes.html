@@ -14,9 +14,9 @@
         background: var(--canvas);
       }
       .wrap {
-        max-width: 1320px;
+        max-width: 1234px;
         margin: 0 auto;
-        padding: 32px 24px 64px;
+        padding: 32px 0 64px;
         display: grid;
         gap: 28px;
       }
@@ -35,9 +35,12 @@
         font-size: var(--t-base);
         font-weight: var(--w-semibold);
         display: flex;
-        align-items: center;
+        align-items: baseline;
         gap: 8px;
-        margin-bottom: 6px;
+        margin-bottom: 10px;
+      }
+      .col h2 i {
+        align-self: center;
       }
       .col h2 i {
         width: 14px;
@@ -45,31 +48,26 @@
         border-radius: 50%;
       }
       .scale {
+        display: flex;
+        gap: 10px;
+        margin: 12px 0 6px;
+      }
+      .scale figure {
         display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 4px 10px;
+        gap: 4px;
+        justify-items: center;
         font-size: var(--t-xs);
         color: var(--text-2);
-        margin-bottom: 10px;
-        font-variant-numeric: tabular-nums;
-      }
-      .scale div {
-        display: flex;
-        gap: 3px;
-        align-items: center;
       }
       .scale b {
-        width: 16px;
-        height: 16px;
-        border-radius: 4px;
+        width: 40px;
+        height: 28px;
+        border-radius: 6px;
         box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.3);
-      }
-      .scale span {
-        margin-inline-start: 6px;
       }
       .frame {
         width: 390px;
-        height: 720px;
+        height: 844px;
         border: 1px solid var(--hairline);
         border-radius: var(--r-lg);
         overflow: hidden;
@@ -100,13 +98,13 @@
         <div>
           <span class="wordmark" role="img" aria-label="Dalo"></span>
           <h1 class="t-2xl" style="margin-top: 16px">
-            One business colour drives every control on its pages
+            One business colour, three pages, light and dark
           </h1>
           <p class="lead">
-            The same item sheet in three business colours. One colour sets the add button, the
-            selected options and the links, in light and dark, adjusted until text on it passes AA;
-            colours that cannot pass are refused. Logos, photos and status colours never change with
-            it.
+            Each business picks one colour, or takes the one suggested from its logo. It fills the
+            main action and marks radios, progress and links. Selected tiles use an ink border in
+            every colour, so choice never depends on hue. The scale is adjusted until text on it
+            passes AA, and colours that cannot pass are refused.
           </p>
         </div>
         <span class="themectl" data-theme-control></span>
@@ -116,11 +114,18 @@
     <script>
       document.addEventListener('proto:ready', function () {
         var C = [
-            ['Chile', '#A8321E'],
-            ['Ocean', '#1D5FA8'],
-            ['Saffron', '#C48709'],
+            ['Chile', '#A8321E', 'store-taqueria.html', '#open=item-pastor', 'Item sheet'],
+            ['Ocean', '#1D5FA8', 'booking.html', '#step=3', 'Booking'],
+            ['Saffron', '#C48709', 'shop-product.html', '', 'Product'],
           ],
           g = document.getElementById('g');
+        var K = [
+          ['accent', 'Button'],
+          ['accent-hover', 'Hover'],
+          ['accent-pressed', 'Pressed'],
+          ['accent-subtle', 'Tint'],
+          ['accent-text', 'Text'],
+        ];
         ['light', 'dark'].forEach(function (mode) {
           g.insertAdjacentHTML(
             'beforeend',
@@ -129,38 +134,48 @@
           C.forEach(function (c) {
             var s = Accent.scale(c[1]),
               t = s[mode];
-            var sw = ['accent', 'accent-hover', 'accent-pressed', 'accent-subtle', 'accent-text']
-              .map(function (k) {
-                return '<b style="background:' + t[k] + '" title="' + k + '"></b>';
-              })
-              .join('');
+            var sw = K.map(function (k) {
+              return (
+                '<figure><b style="background:' +
+                t[k[0]] +
+                '"></b><figcaption>' +
+                k[1] +
+                '</figcaption></figure>'
+              );
+            }).join('');
+            var aa = Accent.contrast(t.accent, t['accent-contrast']).toFixed(1),
+              lk = Accent.contrast(t['accent-text'], Accent.SURFACE[mode]).toFixed(1);
             g.insertAdjacentHTML(
               'beforeend',
               '<section class="col"><h2><i style="background:' +
                 c[1] +
                 '"></i>' +
                 c[0] +
-                ' <span class="t-sm muted num">' +
-                c[1] +
+                '<span class="t-sm muted">' +
+                c[4] +
                 '</span></h2>' +
-                '<div class="scale"><div>' +
-                sw +
-                '</div><span>Button ' +
-                t.accent +
-                ' · text ' +
-                Accent.contrast(t.accent, t['accent-contrast']).toFixed(1) +
-                ':1 · link ' +
-                Accent.contrast(t['accent-text'], Accent.SURFACE[mode]).toFixed(1) +
-                ':1</span></div>' +
-                '<div class="frame"><iframe loading="eager" title="Storefront in ' +
+                '<div class="frame"><iframe loading="eager" title="' +
+                c[4] +
+                ' in ' +
                 c[0] +
                 ', ' +
                 mode +
-                '" src="store-taqueria.html?accent=' +
+                '" src="' +
+                c[2] +
+                '?accent=' +
                 c[1].slice(1) +
                 '&theme=' +
                 mode +
-                '&shot=1#open=item-pastor"></iframe></div></section>',
+                '&shot=1' +
+                c[3] +
+                '"></iframe></div>' +
+                '<div class="scale">' +
+                sw +
+                '</div><p class="t-sm muted">Text on the button ' +
+                aa +
+                ':1, links ' +
+                lk +
+                ':1. Both pass AA.</p></section>',
             );
           });
         });

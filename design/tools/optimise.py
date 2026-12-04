@@ -14,7 +14,7 @@ ALL = SCREENS / "all"
 KEEP = [
     "index-1440",
     "store-taqueria-390", "store-taqueria-1440", "store-taqueria-item-390", "store-taqueria-dark-390",
-    "checkout-separate-390", "track-390", "booking-slot-390", "shop-product-1440",
+    "cart-390", "checkout-separate-390", "track-390", "booking-service-390", "booking-slot-390", "shop-product-1440",
     "marketplace-390", "marketplace-1440",
     "app-home-390", "app-store-390", "app-biz-orders-390", "app-biz-camera-390",
     "dash-home-1440", "dash-orders-1440", "dash-menu-edit-1440", "dash-billing-1440",

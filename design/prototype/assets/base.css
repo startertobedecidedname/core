@@ -197,8 +197,16 @@ ol {
   width: var(--s);
   height: var(--s);
   border-radius: 23%;
-  background: #c8431a url(dalo-icon.svg) center / cover;
+  background: #161614 url(dalo-icon.svg) center / cover;
   flex: none;
+}
+[data-theme='dark'] .appicon {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .appicon {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+  }
 }
 .appicon--mono {
   background-image: url(dalo-icon-mono.svg);
@@ -1941,9 +1949,13 @@ body .day[aria-pressed='true'] .day__dot {
 .tiles--fold {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.ledger__label:has(.ledger__base) {
+/* A fee line with its base: the base sits on its own line under the row, so the leader keeps its length. */
+.ledger__row:has(.ledger__base) {
   flex-wrap: wrap;
   row-gap: 0;
+}
+.ledger__row:has(.ledger__base) .ledger__label {
+  display: contents;
 }
 .ledger__base {
   flex-basis: 100%;
@@ -1951,7 +1963,6 @@ body .day[aria-pressed='true'] .day__dot {
   font-size: var(--t-sm);
   color: var(--text-2);
   font-weight: 400;
-  white-space: nowrap;
 }
 
 /* No orphans: running text and names balance their last line. */
@@ -1976,4 +1987,32 @@ dialog.palette::backdrop {
   background: rgb(14 14 12 / 0.4);
   backdrop-filter: none;
   animation: none;
+}
+
+/* Display-size figures in the platform face use its proportional digits: the tabular 1 has a foot and
+   the colon takes a full figure width, which reads as a typewriter at 32 px and up. Tables, totals and
+   running timers keep tabular figures. */
+.napp .eta__v,
+.eta__v,
+.ticket__no,
+.kpi__v,
+.plan__price,
+.onb h1,
+.ltitle,
+.pagehead h1,
+.ph1 h1 {
+  font-variant-numeric: proportional-nums;
+  font-feature-settings: 'tnum' 0;
+}
+
+.tile label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1024px) {
+  dialog.sheet {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 24px 64px rgb(0 0 0 / 0.32);
+  }
 }

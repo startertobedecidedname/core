@@ -27,6 +27,7 @@
       }
       .top .wordmark {
         font-size: 22px;
+        flex: none;
       }
       .top .grow {
         flex: 1;
@@ -36,91 +37,111 @@
         font-size: var(--t-sm);
       }
       .lede {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-        gap: 32px;
-        padding: 28px 0 24px;
-        border-bottom: 1px solid var(--hairline);
-        font-size: var(--t-md);
-        color: var(--text-2);
+        padding: 28px 0 8px;
       }
       .lede h1 {
-        font-size: var(--t-xl);
-        line-height: 1.25;
-        color: var(--text);
-        font-weight: 700;
+        font-size: var(--t-2xl);
+        line-height: 1.15;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        font-family: var(--font-platform);
       }
-      .lede dl {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 6px 16px;
-      }
-      .lede dt {
-        color: var(--text);
-        font-weight: 600;
+      .lede p {
+        margin-top: 8px;
+        color: var(--text-2);
+        font-size: var(--t-md);
+        max-width: 80ch;
       }
       h2 {
         font-size: var(--t-lg);
         font-weight: var(--w-bold);
         letter-spacing: var(--track-tight);
       }
-      .start {
-        padding-top: 28px;
+      .jr {
+        padding-top: 36px;
       }
-      .start ol {
+      .jr header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 14px;
+      }
+      .jr header p {
+        color: var(--text-2);
+        font-size: var(--t-md);
+      }
+      .strip {
         list-style: none;
         margin: 14px 0 0;
-        padding: 0;
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 24px 16px;
+        padding: 0 0 6px;
+        display: flex;
+        gap: 14px;
+        overflow-x: auto;
+        scrollbar-width: thin;
       }
-      .start li a {
-        display: grid;
-        gap: 4px;
-        align-content: start;
+      .strip li {
+        flex: none;
       }
-      .thumb {
+      .strip a {
+        display: grid;
+        gap: 8px;
+      }
+      .strip img {
         display: block;
-        aspect-ratio: 4 / 3;
-        border-radius: 6px;
-        overflow: hidden;
-        background: var(--surface-2);
-        border: 1px solid var(--hairline);
-        margin-bottom: 8px;
-      }
-      .thumb img {
-        width: 100%;
-        height: 100%;
+        height: 380px;
         object-fit: cover;
-        object-position: top left;
-        display: block;
+        object-position: top;
+        border-radius: 8px;
+        border: 1px solid var(--hairline);
+        background: var(--surface);
       }
-      .thumb img.ph {
-        width: 56%;
-        margin: 12px auto 0;
-        height: auto;
-        border-radius: 4px 4px 0 0;
-        box-shadow: 0 0 0 1px var(--hairline);
+      .strip .ph img {
+        width: 190px;
       }
-      .start li a b {
-        font-size: var(--t-base);
+      .strip .dk img {
+        width: 608px;
+        height: 380px;
       }
-      .start li a > span:last-child {
-        color: var(--text-2);
+      .cap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         font-size: var(--t-sm);
+        font-weight: 600;
       }
-      .start li a:hover b {
+      .cap i {
+        font-style: normal;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 1px solid var(--border-strong);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .strip a:hover .cap {
         text-decoration: underline;
         text-underline-offset: 3px;
       }
-      @media (max-width: 860px) {
-        .start ol {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
+      .all {
+        margin-top: 48px;
+        padding-top: 20px;
+        border-top: 1px solid var(--text);
+      }
+      @media (max-width: 599px) {
+        .top .crumb {
+          display: none;
         }
-        .lede {
-          grid-template-columns: minmax(0, 1fr);
-          gap: 12px;
+        .strip img {
+          height: 300px;
+        }
+        .strip .ph img {
+          width: 150px;
+        }
+        .strip .dk img {
+          width: 480px;
+          height: 300px;
         }
       }
       .grp {
@@ -188,102 +209,153 @@
         ><span class="themectl" data-theme-control></span>
       </div>
       <section class="lede">
-        <h1>Every screen of the first release, clickable.</h1>
-        <dl>
-          <dt>Businesses</dt>
-          <dd>
-            Taquería Tres Comales, Mexico City · Larch &amp; Lane Coffee, Toronto · Hollow Oak
-            Bakery, London · Ìrísí Hair Studio, Lagos. All fictional.
-          </dd>
-          <dt>Widths</dt>
-          <dd>Phone first; widen the window for tablet and desktop.</dd>
-          <dt>Controls</dt>
-          <dd>
-            The dark pill in the corner switches theme, fee display, brand colour and text-only
-            menu. Add <code>?lang=en-XA</code> or <code>?dir=rtl</code> to any page.
-          </dd>
-        </dl>
+        <h1>Design system v1: every screen, clickable</h1>
+        <p>
+          Four fictional businesses: Taquería Tres Comales (Mexico City), Ìrísí Hair Studio (Lagos),
+          Larch &amp; Lane Coffee (Toronto), Hollow Oak Bakery (London). The dark pill in the corner
+          of each page switches theme, fee display, brand colour and text-only menus; add
+          <code>?lang=en-XA</code> or <code>?dir=rtl</code> to any address.
+        </p>
       </section>
-      <section class="start">
-        <h2>Start here</h2>
-        <ol>
-          <li>
-            <a href="dash-orders.html"
-              ><span class="thumb"
-                ><img src="../screens/dash-orders-1440.webp" alt="" loading="lazy" /></span
-              ><b>Orders inbox</b><span>Keyboard-first table, detail panel, allergy flags.</span></a
-            >
-          </li>
-          <li>
-            <a href="signup.html#step=4"
-              ><span class="thumb"
-                ><img src="../screens/signup-review-1440.webp" alt="" loading="lazy" /></span
-              ><b>Menu import, checked</b
-              ><span>The photo beside the draft; the doubtful line outlined.</span></a
-            >
-          </li>
-          <li>
-            <a href="kitchen.html"
-              ><span class="thumb"
-                ><img src="../screens/kitchen-1440.webp" alt="" loading="lazy" /></span
-              ><b>Kitchen display</b><span>Readable at arm's length, coloured by age.</span></a
-            >
-          </li>
-          <li>
+      <section class="jr">
+        <header>
+          <h2>A customer orders from a table QR</h2>
+          <p>Taquería Tres Comales, Mexico City. Spanish, pesos, no app.</p>
+        </header>
+        <ol class="strip">
+          <li class="ph">
             <a href="store-taqueria.html"
-              ><span class="thumb"
-                ><img
-                  class="ph"
-                  src="../screens/store-taqueria-390.webp"
-                  alt=""
-                  loading="lazy" /></span
-              ><b>Taquería storefront</b
-              ><span>Opened from a QR code. Mexico City, Spanish.</span></a
+              ><img src="../screens/store-taqueria-390.webp" alt="" loading="lazy" /><span
+                class="cap"
+                ><i>1</i>Storefront</span
+              ></a
             >
           </li>
-          <li>
+          <li class="ph">
+            <a href="store-taqueria.html#open=item-pastor"
+              ><img src="../screens/store-taqueria-item-390.webp" alt="" loading="lazy" /><span
+                class="cap"
+                ><i>2</i>Options</span
+              ></a
+            >
+          </li>
+          <li class="ph">
+            <a href="cart.html"
+              ><img src="../screens/cart-390.webp" alt="" loading="lazy" /><span class="cap"
+                ><i>3</i>Order</span
+              ></a
+            >
+          </li>
+          <li class="ph">
+            <a href="checkout.html"
+              ><img src="../screens/checkout-separate-390.webp" alt="" loading="lazy" /><span
+                class="cap"
+                ><i>4</i>Pay the business</span
+              ></a
+            >
+          </li>
+          <li class="ph">
             <a href="track.html"
-              ><span class="thumb"
-                ><img class="ph" src="../screens/track-390.webp" alt="" loading="lazy" /></span
-              ><b>Order tracking</b><span>One time range and a timeline.</span></a
-            >
-          </li>
-          <li>
-            <a href="booking.html#step=3"
-              ><span class="thumb"
-                ><img
-                  class="ph"
-                  src="../screens/booking-slot-390.webp"
-                  alt=""
-                  loading="lazy" /></span
-              ><b>Booking a time</b><span>Full and closed days, the salon's time zone.</span></a
-            >
-          </li>
-          <li>
-            <a href="app.html#screen=biz-orders"
-              ><span class="thumb"
-                ><img
-                  class="ph"
-                  src="../screens/app-biz-orders-390.webp"
-                  alt=""
-                  loading="lazy" /></span
-              ><b>App · business mode</b><span>Accept with a ready time at the counter.</span></a
-            >
-          </li>
-          <li>
-            <a href="app.html#screen=biz-camera"
-              ><span class="thumb"
-                ><img
-                  class="ph"
-                  src="../screens/app-biz-camera-390.webp"
-                  alt=""
-                  loading="lazy" /></span
-              ><b>App · menu by camera</b
-              ><span>Point at a printed menu; lines are read live.</span></a
+              ><img src="../screens/track-390.webp" alt="" loading="lazy" /><span class="cap"
+                ><i>5</i>Ready 14:18–14:23</span
+              ></a
             >
           </li>
         </ol>
       </section>
+      <section class="jr">
+        <header>
+          <h2>A client books a five-hour appointment</h2>
+          <p>Ìrísí Hair Studio, Lagos, booked from London.</p>
+        </header>
+        <ol class="strip">
+          <li class="ph">
+            <a href="booking.html"
+              ><img src="../screens/booking-service-390.webp" alt="" loading="lazy" /><span
+                class="cap"
+                ><i>1</i>Service</span
+              ></a
+            >
+          </li>
+          <li class="ph">
+            <a href="booking.html#step=3"
+              ><img src="../screens/booking-slot-390.webp" alt="" loading="lazy" /><span class="cap"
+                ><i>2</i>Time, in Lagos time</span
+              ></a
+            >
+          </li>
+        </ol>
+      </section>
+      <section class="jr">
+        <header>
+          <h2>An owner sets up and runs the counter</h2>
+          <p>Larch &amp; Lane Coffee, Toronto.</p>
+        </header>
+        <ol class="strip">
+          <li class="dk">
+            <a href="signup.html"
+              ><img src="../screens/signup-account-1440.webp" alt="" loading="lazy" /><span
+                class="cap"
+                ><i>1</i>Claim the link</span
+              ></a
+            >
+          </li>
+          <li class="dk">
+            <a href="signup.html#step=4"
+              ><img src="../screens/signup-review-1440.webp" alt="" loading="lazy" /><span
+                class="cap"
+                ><i>2</i>Check the imported menu</span
+              ></a
+            >
+          </li>
+          <li class="dk">
+            <a href="dash-orders.html"
+              ><img src="../screens/dash-orders-1440.webp" alt="" loading="lazy" /><span class="cap"
+                ><i>3</i>Orders</span
+              ></a
+            >
+          </li>
+          <li class="dk">
+            <a href="kitchen.html"
+              ><img src="../screens/kitchen-1440.webp" alt="" loading="lazy" /><span class="cap"
+                ><i>4</i>Kitchen display</span
+              ></a
+            >
+          </li>
+        </ol>
+      </section>
+      <section class="jr">
+        <header>
+          <h2>The same owner, on a phone</h2>
+          <p>One app with a customer mode and a business mode.</p>
+        </header>
+        <ol class="strip">
+          <li class="ph">
+            <a href="app.html#screen=biz-orders"
+              ><img src="../screens/app-biz-orders-390.webp" alt="" loading="lazy" /><span
+                class="cap"
+                ><i>1</i>Accept with a ready time</span
+              ></a
+            >
+          </li>
+          <li class="ph">
+            <a href="app.html#screen=biz-camera"
+              ><img src="../screens/app-biz-camera-390.webp" alt="" loading="lazy" /><span
+                class="cap"
+                ><i>2</i>Menu by camera</span
+              ></a
+            >
+          </li>
+          <li class="ph">
+            <a href="app.html"
+              ><img src="../screens/app-home-390.webp" alt="" loading="lazy" /><span class="cap"
+                ><i>3</i>Customer mode</span
+              ></a
+            >
+          </li>
+        </ol>
+      </section>
+      <h2 class="all">Every screen</h2>
       <section class="grp">
         <header>
           <h2>Customers</h2>

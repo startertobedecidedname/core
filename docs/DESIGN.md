@@ -231,7 +231,7 @@ Only `transform` and `opacity` animate. Native (Phase 3): Reanimated on the UI t
 - Customer pages are single column to 1023 px; at ≥ 1024 px the storefront becomes rail · menu · cart (200 / 1fr / 360), flows become content · summary (1fr / 400), and the content max width is 1200 px.
 - Dashboard: sidebar 240 px, content max 1240 px; list-detail screens are 380 px · 1fr; editors open as a 440 px side drawer on desktop and a full-screen sheet on phones.
 - Every sticky element has a matching `scroll-padding` so focus is never hidden (WCAG 2.4.11).
-- Fixed aspect boxes for every image: cover 16:9 phone / 3:1 desktop, item 1:1, featured 4:3, product 1:1, marketplace card 16:9.
+- Fixed aspect boxes for every image: cover 5:2 phone / about 4.5:1 desktop (a short band: the business name, not the photo, leads), item 1:1, featured 4:3, product 1:1, marketplace card 16:9.
 
 ### 4.3 Component inventory and states
 Every component ships with all states below in the gallery page (P0-16) and in screenshot fixtures. "—" means the state does not apply.
@@ -260,6 +260,8 @@ Every component ships with all states below in the gallery page (P0-16) and in s
 | Empty state | Icon disc, title, one line, one action | — | — | — | — | — | — | — |
 | Skeleton | Exact size of content, shimmer 1.4 s | — | — | — | — | — | — | — |
 
+**Storefront header.** The logo sits beside the name on the page surface (never overlapping the cover), the open / ready facts read as one line of text, and section headings use the business's heading face.
+
 **Selection.** One selected state on customer pages: a 2 px ink border on a light tint, for tips, chips, days, times, product options and payment cards alike; radios fill with the business colour. The business colour fills only the main action (add, pay, book). Business logos are image files with their own colours and are never tinted by the theme accent.
 
 ### 4.4 Icons
@@ -267,9 +269,9 @@ Every component ships with all states below in the gallery page (P0-16) and in s
 
 ### 4.5 Illustration and photo rules
 - **Photos are the business's own.** No platform stock photography presented as the business's food or work, and no AI-generated food photos shown as real (STOREFRONT-STANDARD D3, §7).
-- **Crops:** item photos are landscape and must survive a 1:1 crop with the subject centred; the uploader shows the crop live. Covers are 16:9 and 3:1 with a safe centre band; no text baked into images.
+- **Crops:** item photos are landscape and must survive a 1:1 crop with the subject centred; the uploader shows the crop live. Covers are cropped from one landscape upload to 5:2 and about 4.5:1 with a safe centre band; no text baked into images.
 - **Processing:** AVIF/WebP through the image CDN, responsive `srcset`, hero ≤ 60 KB with `fetchpriority="high"` and no lazy loading, everything else lazy in a fixed box.
-- **Fallbacks:** no cover → a short neutral band (no gradient) with the logo; no logo → the business name set in its display face on its accent (a typographic lockup), never two initials; in lists, the business's own cover photo stands in for a logo; no item photo → the text-only card, never a grey "no image" box.
+- **Fallbacks:** no cover → a short band in the business colour (no gradient); no logo → the business name set in its display face on its accent (a typographic lockup), never two initials; in lists, the business's own cover photo stands in for a logo; no item photo → the text-only card, never a grey "no image" box.
 - **Illustration:** we use almost none. Empty states use a single icon on a disc. No mascots, no 3D blobs, no stock people.
 - **Prototype only:** soft out-of-focus "plate" placeholders stand in for photos so screenshots read as photographic without using real images.
 

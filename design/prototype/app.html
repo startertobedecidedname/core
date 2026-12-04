@@ -80,16 +80,12 @@
             ><span
               ><b>Little Jollof</b><span class="again__what">Jollof and suya</span
               ><span class="again__p">CA$29.50</span></span
-            ><button class="add" aria-label="Order again from Little Jollof">
-              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh" /></svg>
-            </button>
+            ><button class="add" aria-label="Reorder from Little Jollof">Reorder</button>
           </div>
           <div class="again">
             <span class="ph ph--latte"></span
             ><span><b>Larch &amp; Lane Coffee</b>Flat white · CA$5.50</span
-            ><button class="add" aria-label="Order again from Larch and Lane">
-              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh" /></svg>
-            </button>
+            ><button class="add" aria-label="Reorder from Larch and Lane">Reorder</button>
           </div>
         </div>
         <div class="hsec">
@@ -157,7 +153,7 @@
     </section>
     <section class="scr" data-screen="store" aria-label="store" hidden>
       <div class="body" style="padding-bottom: 120px">
-        <header class="cover cover--jollof" style="aspect-ratio: auto; height: 230px">
+        <header class="cover cover--jollof" style="aspect-ratio: auto; height: 200px">
           <div class="cover__img" role="img" aria-label="Little Jollof cover photo"></div>
           <div
             class="sbar sbar--onmedia"
@@ -210,24 +206,22 @@
           </div>
         </header>
         <div class="identity">
-          <img class="logo" src="assets/logos/little-jollof.svg" alt="" width="72" height="72" />
-          <h1>Little Jollof</h1>
-          <p class="identity__meta">
-            <span>West African</span><span class="sep"></span><span>Leslieville</span>
-          </p>
+          <img class="logo" src="assets/logos/little-jollof.svg" alt="" width="64" height="64" />
+          <div class="identity__t">
+            <h1>Little Jollof</h1>
+            <p class="identity__meta">
+              <span>West African</span><span class="sep"></span><span>Leslieville</span>
+            </p>
+          </div>
         </div>
         <dl class="info" aria-label="Store status">
           <div>
-            <dt class="info__k">Open</dt>
-            <dd class="info__v"><span class="ok">●</span> until 21:00</dd>
+            <dt class="info__k"><span class="ok" aria-hidden="true"></span>Open</dt>
+            <dd class="info__v">until 21:00</dd>
           </div>
           <div>
-            <dt class="info__k">Pickup</dt>
+            <dt class="info__k">Ready in</dt>
             <dd class="info__v">15–20 min</dd>
-          </div>
-          <div>
-            <dt class="info__k">Service fee</dt>
-            <dd class="info__v">8%</dd>
           </div>
         </dl>
         <div class="modebar" style="padding-top: 10px">
@@ -381,9 +375,11 @@
               ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-utensils" /></svg></span
             ><span class="tl__t">Preparing</span><span class="tl__time">11:54</span>
           </li>
-          <li>
-            <span class="tl__dot"></span><span class="tl__t">Ready for pickup</span
-            ><span class="tl__time"></span><span class="tl__sub">We'll tell you</span>
+          <li class="is-todo">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-bag" /></svg></span
+            ><span class="tl__t">Ready for pickup</span><span class="tl__time"></span
+            ><span class="tl__sub">We'll tell you</span>
           </li>
         </ol>
       </div>
@@ -490,9 +486,11 @@
               ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-utensils" /></svg></span
             ><span class="tl__t">Preparing</span><span class="tl__time">11:54</span>
           </li>
-          <li>
-            <span class="tl__dot"></span><span class="tl__t">Ready for pickup</span
-            ><span class="tl__time"></span><span class="tl__sub">We'll tell you</span>
+          <li class="is-todo">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-bag" /></svg></span
+            ><span class="tl__t">Ready for pickup</span><span class="tl__time"></span
+            ><span class="tl__sub">We'll tell you</span>
           </li>
         </ol>
       </div>
@@ -696,7 +694,7 @@
         </button>
       </div>
       <div class="body">
-        <h1 class="ltitle">Live</h1>
+        <h1 class="ltitle">Orders</h1>
 
         <div class="seg2" role="group" aria-label="Filter">
           <button aria-pressed="true">New 2</button><button aria-pressed="false">Preparing 3</button
@@ -774,12 +772,12 @@
         </article>
       </div>
       <nav class="tbar tbar--biz" aria-label="Business tabs">
-        <a href="#" aria-current="page"
-          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Live<b>2</b></a
+        <a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Home</a
+        ><a href="#" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Orders<b>2</b></a
         ><a href="#"
           ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
-        ><a href="#"
-          ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg>Kitchen</a
         ><a href="#"
           ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
         >
@@ -850,7 +848,7 @@
         </button>
       </div>
       <div class="body">
-        <h1 class="ltitle">Live</h1>
+        <h1 class="ltitle">Orders</h1>
         <div class="offline" role="status">
           <svg class="icon" aria-hidden="true"><use href="#i-wifi-off" /></svg
           ><span
@@ -940,12 +938,12 @@
         </article>
       </div>
       <nav class="tbar tbar--biz" aria-label="Business tabs">
-        <a href="#" aria-current="page"
-          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Live<b>2</b></a
+        <a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Home</a
+        ><a href="#" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Orders<b>2</b></a
         ><a href="#"
           ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
-        ><a href="#"
-          ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg>Kitchen</a
         ><a href="#"
           ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
         >
@@ -1056,6 +1054,11 @@
               ><input type="checkbox" checked aria-label="Drip coffee available" /><span></span
             ></span>
           </div>
+          <button class="mrow mrow--more" type="button">
+            <span class="noimg"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg></span
+            ><span><b>Show 4 more</b></span>
+          </button>
         </div>
         <div class="grp">Bakery · 7</div>
         <div class="list2">
@@ -1066,15 +1069,20 @@
               ><input type="checkbox" checked aria-label="Almond croissant available" /><span></span
             ></span>
           </div>
+          <button class="mrow mrow--more" type="button">
+            <span class="noimg"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg></span
+            ><span><b>Show 6 more</b></span>
+          </button>
         </div>
       </div>
       <nav class="tbar tbar--biz" aria-label="Business tabs">
         <a href="#"
-          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Live<b>2</b></a
+          ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Home</a
+        ><a href="#"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Orders<b>2</b></a
         ><a href="#" aria-current="page"
           ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
-        ><a href="#"
-          ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg>Kitchen</a
         ><a href="#"
           ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
         >
@@ -1199,7 +1207,7 @@
       <a href="index.html">All screens</a><span class="proto__sep"></span
       ><button data-go="home">Home</button><button data-go="store">Store</button
       ><button data-go="track">Track</button><button data-go="track-push">Push ask</button
-      ><button data-go="mode">Mode</button><button data-go="biz-orders">Live</button
+      ><button data-go="mode">Mode</button><button data-go="biz-orders">Orders</button
       ><button data-go="biz-orders-offline">Offline</button><button data-go="biz-menu">Menu</button
       ><button data-go="biz-camera">Camera</button><span class="proto__sep"></span
       ><span class="proto__seg" data-theme-control></span>

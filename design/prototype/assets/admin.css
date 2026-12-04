@@ -2164,3 +2164,38 @@ dialog.palette::backdrop {
   fill: var(--ink);
   opacity: 0.55;
 }
+@container (max-width: 560px) {
+  .card__acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .card__acts > .b {
+    white-space: normal;
+    min-height: 44px;
+    text-align: center;
+    line-height: 1.2;
+  }
+}
+/* Prototype states keep the loaded column set. */
+th[data-skhide] {
+  display: none;
+}
+.skpanel {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+.skpanel .sk {
+  height: 12px;
+}
+/* Quick filters are toggles (solid); only "+ Filter" is dashed, as an invitation. */
+.fchip[aria-pressed] {
+  border-style: solid;
+  border-color: var(--border);
+}
+.fchip[aria-pressed='true'] {
+  border-color: var(--text);
+  color: var(--text);
+  background: var(--surface-2);
+}

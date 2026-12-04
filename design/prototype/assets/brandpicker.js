@@ -98,9 +98,11 @@ document.addEventListener('proto:ready', function () {
     if (s.refused) {
       verdict.classList.add('notice--danger');
       verdict.innerHTML =
-        '<svg class="icon"><use href="#i-alert"/></svg><span><strong>Too light to read on white.</strong> Buttons and links would fail contrast. We suggest <span class="num">' +
+        '<svg class="icon"><use href="#i-alert"/></svg><span><strong>Too light to read on white.</strong> Buttons and links would fail contrast. We suggest <span class="bp__sugg"><i style="background:' +
         s.suggestion +
-        '</span>.<span class="bp__act"><button type="button" class="btn btn--outline btn--sm" data-hex="' +
+        '"></i><span class="num">' +
+        s.suggestion +
+        '</span></span>.<span class="bp__act"><button type="button" class="btn btn--outline btn--sm" data-hex="' +
         s.suggestion +
         '">Use suggestion</button></span></span>';
       return; // refused: the store keeps its current colour

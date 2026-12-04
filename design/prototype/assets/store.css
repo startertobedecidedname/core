@@ -2002,3 +2002,238 @@ body.store.no-bar {
 .soon__name small {
   -webkit-line-clamp: 2;
 }
+
+/* Storefront header: the business's own page, not a delivery-app listing. A short cover (5:2 on
+   phones), the logo beside the name on the page surface, the facts as one line of text, and the
+   business's heading face on section titles too. Without photos the cover is a band of its colour. */
+.store .cover {
+  aspect-ratio: 5 / 2;
+}
+.store .identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding-top: 18px;
+}
+.store .identity .logo {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+  border-radius: 14px;
+}
+.store .identity h1 {
+  margin: 0;
+  text-wrap: balance;
+}
+.store .identity__meta {
+  margin-top: 2px;
+}
+.store .info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  margin: 14px var(--gutter) 0;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--t-md);
+}
+.store .info > * {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+.store .info > * + *::before {
+  content: '·';
+  color: var(--text-2);
+  margin-inline: 8px;
+}
+.store .info__k {
+  font-size: inherit;
+  line-height: inherit;
+  color: var(--text);
+  font-weight: var(--w-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.store .info__v {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: var(--w-regular);
+  color: var(--text);
+}
+.store .info__k .ok {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  align-self: center;
+}
+.store .menu-section__head h2,
+.store .feat-head h2 {
+  font-family: var(--font-display);
+}
+.no-photos .store .cover,
+body.store.no-photos .cover,
+.no-photos body.store .cover {
+  aspect-ratio: auto;
+  height: 72px;
+}
+.no-photos .cover__img {
+  background: var(--accent) !important;
+}
+.no-photos .iconbtn--onmedia {
+  background: rgb(255 255 255 / 0.16);
+  color: var(--accent-contrast);
+}
+@media (min-width: 1024px) {
+  .store .cover {
+    aspect-ratio: auto;
+    height: 320px;
+  }
+  .store .identity {
+    padding-top: 28px;
+    gap: 20px;
+  }
+  .store .identity .logo {
+    width: 84px;
+    height: 84px;
+    border-radius: 18px;
+  }
+  .store .info {
+    margin-inline: 0;
+    margin-top: 18px;
+  }
+}
+/* Phone: the address gets its own line under the categories. */
+@media (max-width: 599px) {
+  .store .identity__meta .sep:has(+ a) {
+    display: none;
+  }
+  .store .identity__meta a {
+    flex-basis: 100%;
+  }
+}
+/* Text-only menus: the recommended rail becomes a plain list, name left, price right. */
+.no-photos .rail {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: visible;
+  padding-inline: var(--gutter);
+  gap: 0;
+}
+.no-photos .feat {
+  width: auto;
+  border-top: 1px solid var(--hairline);
+  padding: 12px 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: start;
+}
+.no-photos .feat:first-child {
+  border-top: 0;
+}
+.no-photos .feat__price {
+  margin-top: 0;
+}
+/* Product page, desktop: the photos run to the window's edge and stack like a bakery's own lookbook;
+   the buy column stays narrow beside them. The category label above the name replaces breadcrumbs. */
+@media (min-width: 1024px) {
+  .page-product .crumbs {
+    display: none;
+  }
+  .page-product .product {
+    max-width: none;
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 64px;
+    padding: 0 max(var(--gutter-lg), calc((100% - 1136px) / 2)) 96px 0;
+  }
+  [dir='rtl'] .page-product .product {
+    padding: 0 0 96px max(var(--gutter-lg), calc((100% - 1136px) / 2));
+  }
+  .page-product .product .gallery {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .page-product .product .gallery > * {
+    border-radius: 0;
+    aspect-ratio: 4 / 3;
+  }
+  .page-product .product .buybox {
+    position: static;
+    padding-top: 40px;
+  }
+}
+@media (min-width: 1024px) {
+  .page-product .variants {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .page-product .variant label {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 52px;
+    padding-inline: 16px;
+  }
+  .page-product .variant label small {
+    font-size: var(--t-md);
+  }
+}
+/* Soonest on narrow phones: the time moves under the name so names and meta keep the width. */
+@media (max-width: 479px) {
+  .soon li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: center;
+  }
+  .soon__logo {
+    grid-row: 1 / span 2;
+  }
+  .soon__when {
+    grid-column: 2;
+    font-size: var(--t-sm);
+  }
+  .soon__name small {
+    -webkit-line-clamp: 1;
+  }
+}
+.pair {
+  align-content: start;
+}
+/* Desktop booking: the summary column already states the deposit, so the form's deposit box goes. */
+@media (min-width: 1024px) {
+  .page--split .payhow__amt {
+    display: none;
+  }
+}
+.bp__sugg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.bp__sugg i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+fieldset legend.caps {
+  padding: 0;
+  margin-inline-start: 0;
+}
+.paym:has(input:checked) .paym__icon {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}

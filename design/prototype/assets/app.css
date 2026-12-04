@@ -285,12 +285,15 @@ body.napp {
 }
 .again .add {
   margin-inline-start: auto;
-  width: 32px;
   height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--surface-2);
+  padding-inline: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: var(--w-semibold);
   flex: none;
   position: relative;
 }
@@ -466,8 +469,8 @@ body.napp {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--brand-bg);
-  color: var(--brand-text);
+  background: var(--surface-2);
+  color: var(--text);
   display: grid;
   place-items: center;
   flex: none;
@@ -760,4 +763,33 @@ body.napp {
   padding-top: 19px;
   background: linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25) 60%, transparent);
   z-index: 2;
+}
+.mrow--more {
+  width: 100%;
+  border: 0;
+  text-align: start;
+  min-height: 52px;
+  color: var(--text);
+  font: inherit;
+}
+.mrow--more b {
+  font-weight: var(--w-semibold);
+}
+/* Order again: photo, then name, what, price; Reorder sits under the text so the name keeps its width. */
+.again {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+  row-gap: 8px;
+  width: 256px;
+}
+.again .ph {
+  grid-row: 1 / span 2;
+}
+.again .add {
+  grid-column: 2;
+  justify-self: start;
+  margin: 0;
+  height: 30px;
 }

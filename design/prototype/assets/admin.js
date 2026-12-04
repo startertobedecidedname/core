@@ -199,6 +199,14 @@ document.addEventListener('proto:ready', function () {
       var c = $('.cb', r);
       if (c) r.setAttribute('aria-selected', c.checked);
     });
+    var all = $('.cb-all'),
+      tot = rows.filter(function (r) {
+        return $('.cb', r);
+      }).length;
+    if (all) {
+      all.indeterminate = n > 0 && n < tot;
+      all.checked = tot > 0 && n === tot;
+    }
     var bulk = $('.bulk'),
       tb = $('.toolbar');
     if (bulk) {
@@ -410,23 +418,37 @@ document.addEventListener('proto:ready', function () {
     var tb = $('tbody', table),
       cols = $$('thead th', table).length;
     var ths = $$('thead th', table);
-    // Skeletons keep the loaded table's geometry: lay out first (without the detail panel, which has
-    // nothing to show yet), measure the real columns, then pin those widths.
-    if (panel) {
-      panel.hidden = true;
-      if (scrim) scrim.hidden = true;
+    // Skeletons keep the loaded table's geometry: measure the real columns as the loaded page lays
+    // them out (with the detail panel, where the saved view has one), then pin those widths. While
+    // loading, the panel keeps its place and shows placeholder lines; empty and error states drop it.
+    var widths = ths.map(function (th) {
+      return th.getBoundingClientRect().width;
+    });
+    ths.forEach(function (th, i) {
+      if (!widths[i]) th.dataset.skhide = '1';
+      else th.style.width = widths[i] + 'px';
+    });
+    table.style.tableLayout = 'fixed';
+    if (panel && st === 'loading')
+      panel.innerHTML =
+        '<div class="skpanel">' +
+        [70, 40, 90, 55, 80, 60, 85]
+          .map(function (w) {
+            return '<span class="sk" style="width:' + w + '%"></span>';
+          })
+          .join('') +
+        '</div>';
+    else {
+      if (panel) {
+        panel.hidden = true;
+        if (scrim) scrim.hidden = true;
+      }
+      var split0 = $('.split');
+      if (split0) split0.style.gridTemplateColumns = '1fr';
     }
-    var split0 = $('.split');
-    if (split0) split0.style.gridTemplateColumns = '1fr';
-    if (st === 'loading') {
-      var widths = ths.map(function (th) {
-        return th.getBoundingClientRect().width;
-      });
-      ths.forEach(function (th, i) {
-        th.style.width = widths[i] + 'px';
-      });
-      table.style.tableLayout = 'fixed';
-    }
+    ths = ths.filter(function (th) {
+      return !th.dataset.skhide;
+    });
     $$('.js-count').forEach(function (n) {
       if (st === 'empty') n.textContent = 'No items yet';
       else
@@ -446,13 +468,16 @@ document.addEventListener('proto:ready', function () {
                   '<td class="' +
                   th.className +
                   '"><span class="sk" style="width:' +
-                  (i === 0
-                    ? 16
-                    : th.classList.contains('pinend')
-                      ? 20
-                      : th.classList.contains('r')
-                        ? 56
-                        : 40 + ((i * 37) % 90)) +
+                  Math.min(
+                    i === 0
+                      ? 16
+                      : th.classList.contains('pinend')
+                        ? 20
+                        : th.classList.contains('r')
+                          ? 56
+                          : 40 + ((i * 37) % 90),
+                    Math.max(12, (parseFloat(th.style.width) || 80) - 32),
+                  ) +
                   'px"></span></td>'
                 );
               })

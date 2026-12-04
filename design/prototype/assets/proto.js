@@ -397,7 +397,7 @@
   // shared data slots here.
   var SKIP =
     'script, style, svg, .proto, .wordmark, code, kbd, [translate="no"], .biz__name, .appbar__title .t-xs, ' +
-    '.cline__main .strong, .cline__opts, .line__n, .line__o, .dt td:nth-child(3), .dt td.trunc, .cust, ' +
+    '.cline__main .strong, .cline__opts, .line__n, .line__o, .dt td.trunc, .cust, ' +
     '.item__name, .item__desc, .titem__n, .titem__mods, .addr';
   function pseudoText(v) {
     if (!v || !v.trim() || v.trim().charAt(0) === '[') return v;
@@ -682,6 +682,34 @@
     // Deep link: #open=<dialog id>
     var m = location.hash.match(/open=([\w-]+)/);
     if (m) P.open(m[1]);
+
+    // Middle-dot lists ("Indian · 1.2 mi · delivery £1.99") break only after a dot: each short token
+    // keeps its words together and the dot stays with the token before it. (The product does this in
+    // its text component; here it runs once over the page, and again for content added later.)
+    function bindDots(root) {
+      var w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (n) {
+          return n.nodeValue.indexOf(' · ') > -1 &&
+            !n.parentNode.closest('script,style,code,textarea,input')
+            ? 1
+            : 2;
+        },
+      });
+      var list = [];
+      while (w.nextNode()) list.push(w.currentNode);
+      list.forEach(function (n) {
+        n.nodeValue = n.nodeValue
+          .split(' \u00b7 ')
+          .map(function (s, i) {
+            if (i === 0) return s;
+            var m = s.match(/^(\S+(?: \S+){0,2})(.*)$/);
+            return m && m[1].length <= 22 ? m[1].replace(/ /g, '\u00a0') + m[2] : s;
+          })
+          .join(' · ');
+      });
+    }
+    bindDots();
+    P.bindDots = bindDots;
 
     document.dispatchEvent(new Event('proto:ready'));
   }

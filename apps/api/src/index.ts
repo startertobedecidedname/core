@@ -1,3 +1,11 @@
 // Fastify HTTP API, which also serves webhooks.
-// Empty until roadmap item P0-09 fills it in.
-export {};
+export { buildApp, BODY_LIMIT, type AppOptions, type ReadinessCheck } from './app.js';
+export {
+  assertBootable,
+  bootGuardViolations,
+  ConfigError,
+  loadConfig,
+  type Config,
+} from './config.js';
+export { contractBreaks, contractProblems, generateOpenApi } from './openapi.js';
+export { startServer, type RunningServer } from './server.js';

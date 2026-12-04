@@ -7,3 +7,5 @@ coverage/
 packages/db/migrations/meta/
 # Markdown is edited by hand. Prettier formats code and config only.
 *.md
+# Written by `openapi:write` in its exact form; the API contract check compares it byte for byte.
+packages/contracts/openapi.json

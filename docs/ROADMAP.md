@@ -124,7 +124,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
   - Two reviewers.
 
 **P0-11 Append-only audit log.**
-- An `audit_logs` table hash-chained to the previous row, with a trigger that rejects UPDATE and DELETE, no UPDATE or DELETE grant for `app_user`, and a helper `audit(tx, action, subject, meta)`.
+- An `audit_logs` table hash-chained to the previous row, with a trigger that rejects UPDATE and DELETE, no UPDATE or DELETE grant for `app_user`, and a helper `audit(ctx, { actor, action, subject, meta })`.
 - *Accept:* an update or delete by `app_user` fails, and by `app_owner` the trigger rejects it. A chain verification test detects a tampered row.
 
 **P0-12 Jobs, outbox and worker.**

@@ -11,13 +11,20 @@ export type AuditActorType = (typeof auditLogs.actorType.enumValues)[number];
 export interface AuditEntry {
   /** Who: a user (with id), the system (no id), or the platform's own staff tooling (with id). */
   readonly actor: { readonly type: AuditActorType; readonly id?: string };
-  /** What: `<area>.<verb>`, lower-case and dotted, for example `membership.add`. */
+  /** What: `<area>.<verb>`, lower-case and dotted, at most 128 characters: `membership.add`. */
   readonly action: string;
-  /** To what: a type (`business`, `membership`, ...) and that thing's id. */
+  /** To what: a type (`business`, `membership`, ...) and that thing's opaque id (letters, digits,
+   * `_` and `-`; never free text such as an email address). */
   readonly subject: { readonly type: string; readonly id: string };
-  /** Ids, codes and changed field names only. Never personal data or secrets (GUARDRAILS §3). */
-  readonly meta?: Readonly<Record<string, unknown>>;
+  /**
+   * At most 32 entries. Keys are lower-case identifiers; values are short codes or ids (letters,
+   * digits, `_ . : -`, at most 128), integers (at most 15 digits) or booleans. Never personal data
+   * or secrets (GUARDRAILS §3): an entry can never be changed or erased.
+   */
+  readonly meta?: Readonly<Record<string, AuditMetaValue>>;
 }
+
+export type AuditMetaValue = string | number | boolean;
 
 export interface AuditLogEntry {
   readonly businessId: string;
@@ -28,16 +35,27 @@ export interface AuditLogEntry {
   readonly action: string;
   readonly subjectType: string;
   readonly subjectId: string;
-  readonly meta: Record<string, unknown>;
+  readonly meta: Record<string, AuditMetaValue>;
   readonly prevHash: string;
   readonly hash: string;
 }
 
-/** The largest `meta` accepted, in bytes of JSON (the database enforces the same limit). */
-export const AUDIT_META_LIMIT = 4096;
-
+// The same rules as the database's checks (migration 0002), so a bad entry fails here, as a
+// TypeError, before it can abort the caller's transaction.
 const ACTION = /^[a-z][a-z_]*(\.[a-z][a-z_]*)+$/;
 const SUBJECT_TYPE = /^[a-z][a-z_]{0,63}$/;
+const SUBJECT_ID = /^[A-Za-z0-9_-]{1,128}$/;
+const META_KEY = /^[a-z][a-z0-9_]{0,63}$/;
+const META_STRING = /^[A-Za-z0-9_.:-]{0,128}$/;
+const META_MAX_ENTRIES = 32;
+
+function metaValueOk(value: unknown): boolean {
+  if (typeof value === 'boolean') return true;
+  if (typeof value === 'string') return META_STRING.test(value);
+  return (
+    typeof value === 'number' && Number.isInteger(value) && /^-?[0-9]{1,15}$/.test(String(value))
+  );
+}
 const ACTOR_TYPES = new Set<string>(auditLogs.actorType.enumValues);
 
 function checkEntry(e: AuditEntry): void {
@@ -47,10 +65,12 @@ function checkEntry(e: AuditEntry): void {
   } else {
     assertUuid(e.actor.id, 'audit: actor id');
   }
-  if (!ACTION.test(e.action)) throw new TypeError('audit: action must be dotted lower-case');
+  if (!ACTION.test(e.action) || e.action.length > 128) {
+    throw new TypeError('audit: action must be dotted lower-case, at most 128 characters');
+  }
   if (!SUBJECT_TYPE.test(e.subject.type)) throw new TypeError('audit: invalid subject type');
-  if (e.subject.id.length < 1 || e.subject.id.length > 128) {
-    throw new TypeError('audit: subject id must be 1 to 128 characters');
+  if (!SUBJECT_ID.test(e.subject.id)) {
+    throw new TypeError('audit: subject id must be an opaque id (letters, digits, _ and -)');
   }
   const meta: unknown = e.meta ?? {};
   if (
@@ -60,8 +80,14 @@ function checkEntry(e: AuditEntry): void {
   ) {
     throw new TypeError('audit: meta must be a plain object');
   }
-  if (Buffer.byteLength(JSON.stringify(meta)) > AUDIT_META_LIMIT) {
-    throw new TypeError(`audit: meta is over ${String(AUDIT_META_LIMIT)} bytes`);
+  const entries = Object.entries(meta);
+  if (entries.length > META_MAX_ENTRIES) {
+    throw new TypeError(`audit: meta has over ${String(META_MAX_ENTRIES)} entries`);
+  }
+  for (const [key, value] of entries) {
+    if (!META_KEY.test(key) || !metaValueOk(value)) {
+      throw new TypeError('audit: meta holds short codes, ids, integers and booleans only');
+    }
   }
 }
 
@@ -120,24 +146,30 @@ export type AuditChainResult =
       /** The first seq at which the chain does not hold. */
       readonly brokenAt: number;
       /** `gap`: a seq is missing. `link`: prev_hash is not the previous row's hash. `hash`: the
-       * row's content does not match its hash. `missing`: the chain ends before the known head. */
-      readonly reason: 'gap' | 'link' | 'hash' | 'missing';
+       * row's content does not match its hash. `missing`: the chain ends before the known head.
+       * `anchor`: the row at the known head's seq no longer has the hash recorded for it. */
+      readonly reason: 'gap' | 'link' | 'hash' | 'missing' | 'anchor';
     };
 
 const PAGE = 1000;
 
 /**
  * Checks the context business's whole chain: numbering from 1 with no gap, each row linked to the
- * one before it, and each row's hash matching its content. Deleting the newest rows leaves a valid
- * shorter chain, so a caller that recorded a head (for example in a daily anchor) passes it in.
+ * one before it, and each row's hash matching its content.
+ *
+ * On its own this proves the log was not changed by anyone who cannot also recompute the hashes
+ * (app_user, which cannot change rows at all). The table owner or a superuser can rewrite the chain
+ * consistently, or cut its tail. Against them, pass a head recorded outside the database earlier
+ * (`seq` and `hash`, for example a daily anchor): a cut tail is `missing`, a rewrite is `anchor`.
  */
 export async function verifyAuditChain(
   ctx: TenantContext,
-  knownHead?: { readonly seq: number },
+  knownHead?: { readonly seq: number; readonly hash: string },
 ): Promise<AuditChainResult> {
   let expected = 1;
   let previous = '';
   let rows = 0;
+  let hashAtHead: string | undefined;
   for (;;) {
     const page = await ctx.tx
       .select({
@@ -158,6 +190,7 @@ export async function verifyAuditChain(
       if (r.seq !== expected) return { ok: false, rows, brokenAt: expected, reason: 'gap' };
       if (r.prevHash !== previous) return { ok: false, rows, brokenAt: r.seq, reason: 'link' };
       if (!r.digestOk) return { ok: false, rows, brokenAt: r.seq, reason: 'hash' };
+      if (r.seq === knownHead?.seq) hashAtHead = r.hash;
       previous = r.hash;
       expected += 1;
     }
@@ -165,6 +198,9 @@ export async function verifyAuditChain(
   }
   if (knownHead && knownHead.seq > rows) {
     return { ok: false, rows, brokenAt: rows + 1, reason: 'missing' };
+  }
+  if (knownHead && knownHead.seq > 0 && hashAtHead !== knownHead.hash) {
+    return { ok: false, rows, brokenAt: knownHead.seq, reason: 'anchor' };
   }
   return { ok: true, rows };
 }

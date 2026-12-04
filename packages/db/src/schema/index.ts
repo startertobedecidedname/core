@@ -3,4 +3,4 @@
 // the two disagree. Every table is also registered in ../tenancy/registry.ts as a tenant table or a
 // global one (tenancy-coverage.db.test.ts).
 export { businessRole, businessStatus, businesses, memberships } from './tenancy.js';
-export { auditActorType, auditLogs } from './audit.js';
+export { auditActorType, auditChainHeads, auditLogs } from './audit.js';

@@ -1,9 +1,70 @@
 {
-  "id": "b166dd07-aeb6-4c04-870d-abdfbe9651e8",
+  "id": "a1889dc6-679d-443b-99c7-bdaecbb96d0a",
   "prevId": "b37fd2bc-59a2-47f2-971c-330ad7c254bf",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.audit_chain_heads": {
+      "name": "audit_chain_heads",
+      "schema": "",
+      "columns": {
+        "business_id": {
+          "name": "business_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "audit_chain_heads_business_id_businesses_id_fk": {
+          "name": "audit_chain_heads_business_id_businesses_id_fk",
+          "tableFrom": "audit_chain_heads",
+          "tableTo": "businesses",
+          "columnsFrom": [
+            "business_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "audit_chain_heads_seq_check": {
+          "name": "audit_chain_heads_seq_check",
+          "value": "\"audit_chain_heads\".\"seq\" >= 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "public.audit_logs": {
       "name": "audit_logs",
       "schema": "",
@@ -128,9 +189,17 @@
         }
       },
       "checkConstraints": {
+        "audit_logs_seq_check": {
+          "name": "audit_logs_seq_check",
+          "value": "\"audit_logs\".\"seq\" >= 1"
+        },
         "audit_logs_action_check": {
           "name": "audit_logs_action_check",
-          "value": "\"audit_logs\".\"action\" ~ '^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$'"
+          "value": "\"audit_logs\".\"action\" ~ '^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$' and length(\"audit_logs\".\"action\") <= 128"
+        },
+        "audit_logs_actor_check": {
+          "name": "audit_logs_actor_check",
+          "value": "(\"audit_logs\".\"actor_type\" = 'system') = (\"audit_logs\".\"actor_id\" is null)"
         },
         "audit_logs_subject_type_check": {
           "name": "audit_logs_subject_type_check",
@@ -138,11 +207,11 @@
         },
         "audit_logs_subject_id_check": {
           "name": "audit_logs_subject_id_check",
-          "value": "length(\"audit_logs\".\"subject_id\") between 1 and 128"
+          "value": "\"audit_logs\".\"subject_id\" ~ '^[A-Za-z0-9_-]{1,128}$'"
         },
         "audit_logs_meta_check": {
           "name": "audit_logs_meta_check",
-          "value": "jsonb_typeof(\"audit_logs\".\"meta\") = 'object' and octet_length(\"audit_logs\".\"meta\"::text) <= 4096"
+          "value": "audit_meta_ok(\"audit_logs\".\"meta\")"
         },
         "audit_logs_hash_check": {
           "name": "audit_logs_hash_check",

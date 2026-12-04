@@ -288,10 +288,22 @@ created → requires_action → processing → succeeded | failed | canceled
   - dunning counts.
 - **Real-user monitoring (RUM):** Core Web Vitals reported from the storefront and dashboard, by country and connection type.
 - **The audit log** (`audit_logs`) is append-only and DB-enforced: triggers reject UPDATE and DELETE, and `app_user` gets no UPDATE or DELETE grant. Each row is hash-chained to the previous one. It records who did what, to what, and when, for every money, auth, settings, payments-connection and vault action.
-  - **Writing:** `audit(ctx, { actor, action, subject, meta })` (`packages/db/src/audit`) adds an entry under the context's business, in the caller's transaction, so the entry commits or rolls back with the change it records. `meta` holds ids, codes and changed field names only, up to 4 KiB; never personal data.
-  - **One chain per business.** A tenant table under the usual RLS policy. A `BEFORE INSERT` trigger takes a per-business advisory lock, then sets `seq` (1, 2, 3, …), `at` and `prev_hash`, and computes `hash` with `audit_log_digest()`: SHA-256 over the previous hash and a canonical JSON of the row. Values supplied by the insert are overwritten.
-  - **Append-only:** statement-level triggers reject `UPDATE`, `DELETE` and `TRUNCATE` for every role, the owner included. `app_user` holds only `SELECT` and `INSERT`. The `business_id` foreign key has no cascade, so a business with entries cannot be deleted.
-  - **Verification:** `verifyAuditChain(ctx, knownHead?)` checks numbering, links and hashes. Deleting the newest rows leaves a valid shorter chain, so callers that keep a head (`seq`) pass it in. Anchoring heads outside the database is a later item.
+  - **Writing:** `audit(ctx, { actor, action, subject, meta })` (`packages/db/src/audit`) adds an entry under the context's business, in the caller's transaction, so the entry commits or rolls back with the change it records.
+  - **What an entry may hold.** An entry can never be changed or erased, so nothing personal may enter it. Both the database (check constraints, `audit_meta_ok()`) and `audit()` enforce this:
+    - the subject id is an opaque id (letters, digits, `_`, `-`), never free text;
+    - `meta` is a flat object of at most 32 short codes or ids, integers and booleans;
+    - the action is at most 128 characters;
+    - a `system` actor has no id, and every other actor has one.
+  - **One chain per business.** A tenant table under the usual RLS policy. A `BEFORE INSERT` trigger sets `seq` (1, 2, 3, …), `at` (database time, `clock_timestamp()`: a deliberate exception to the injected clock, because evidence takes the time the database recorded it) and `prev_hash`. It then computes `hash` with `audit_log_digest()`: SHA-256 over the previous hash and a canonical JSON of every recorded column (`id` excluded: refer to an entry by `(business_id, seq)`). Values supplied by the insert are overwritten.
+  - **Concurrency.** The trigger reads and advances the business's head row in `audit_chain_heads` under a row lock. It runs as the table owner, and `app_user` has no grant on that table. The lock is held until the writing transaction ends, so:
+    - writers for one business take turns;
+    - **call `audit()` as the last statement before commit**, to keep the lock short and out of deadlock cycles with other row locks;
+    - under `REPEATABLE READ` or `SERIALIZABLE`, a writer whose snapshot missed a newer head fails with `40001` (retry the transaction), never with a fork.
+  - **Append-only:** statement-level triggers reject `UPDATE`, `DELETE` and `TRUNCATE`, whoever runs them. `app_user` holds only `SELECT` and `INSERT`. The `business_id` foreign key has no cascade, so a business with entries cannot be deleted.
+  - **What the chain proves.** `app_user` cannot change or remove an entry at all. The table owner (`app_owner`, the migration role) and a superuser can disable the triggers and then rewrite the chain consistently or cut its tail. The chain alone does not show that. Recording heads outside the database closes the gap:
+    - `verifyAuditChain(ctx, knownHead?)` checks numbering, links and hashes;
+    - with a head recorded earlier (`{ seq, hash }`), it also reports a cut tail (`missing`) or a rewrite (`anchor`);
+    - anchoring heads outside the database on a schedule is a later item.
   - **Not yet covered:** events with no business (a sign-in, platform staff actions) need their own chain. P0-10 decides where they go.
 
 ## 13. Environments

@@ -53,3 +53,4 @@ at the size the prototype draws them (covers 1440 × 810, cards 720 × 405, dish
 | File | Typeface | Source | Licence |
 |---|---|---|---|
 | `fonts/schibsted.woff2` | Schibsted Grotesk (variable, weight 400–900, Latin subset) | https://github.com/schibsted/schibsted-grotesk | SIL Open Font License 1.1 (`fonts/OFL-schibsted.txt`) |
+| `fonts/fraunces-classic.woff2` | Fraunces (instanced at optical size 48, SOFT 0, WONK 0; weight 500–700; Latin subset): the "Classic" business heading style | https://github.com/google/fonts/tree/main/ofl/fraunces | SIL Open Font License 1.1 (`fonts/OFL-fraunces.txt`) |

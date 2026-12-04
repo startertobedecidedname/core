@@ -398,8 +398,6 @@ body.napp {
   min-height: 48px;
 }
 .lo--new {
-  border-color: var(--warning);
-  box-shadow: 0 0 0 1px var(--warning);
 }
 .swipehint {
   display: flex;
@@ -792,4 +790,8 @@ body.napp {
   justify-self: start;
   margin: 0;
   height: 30px;
+}
+.mrow--more {
+  justify-content: space-between;
+  color: var(--text-2);
 }

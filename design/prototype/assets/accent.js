@@ -5,13 +5,16 @@
    (design/tools/check-accents.mjs), and is the reference for packages/ui.
 
    Rules (docs/DESIGN.md §7.3):
-   1. The accent fill reaches 3:1 against the page surface (the button is visible).
+   1. The business's own colour stays as the button fill whenever text on it can pass:
+      light colours (yellow, mint, pink, sky) keep their fill with ink text. The fill only
+      moves if it is almost invisible on the page (under 1.25:1) or no text passes on it.
    2. Text on the fill reaches 4.5:1: white or ink, whichever passes with more room.
-   3. Accent used as text (links, prices in accent, selected labels) reaches 4.5:1
-      on the surface and on the subtle tint.
-   4. If a rule fails, lightness moves (darker in light mode, lighter in dark) until
-      it passes. A move larger than REFUSE_DELTA in light mode is refused with the
-      adjusted colour offered as a suggestion.
+   3. A fill under 3:1 against the page gets an edge (accent-line) that reaches 3:1, so
+      the button's shape stays visible. Accent used as text (links, selected labels)
+      reaches 4.5:1 on the surface and on the subtle tint: the hue is kept and only
+      lightness moves.
+   4. A fill move larger than REFUSE_DELTA in light mode is refused, with the adjusted
+      colour offered as a suggestion.
    5. Status colours (success, warning, danger, info) are never derived from it. */
 (function (root) {
   var SURFACE = { light: '#FFFFFF', dark: '#171716' };
@@ -106,9 +109,9 @@
     var surface = SURFACE[mode],
       dir = mode === 'light' ? -1 : 1,
       o = toOklch(input);
-    // 1. visible fill
+    // 1. keep the business's fill unless it is near-invisible on the page
     var fill = seek(o, dir, function (h) {
-      return contrast(h, surface) >= 3;
+      return contrast(h, surface) >= 1.25;
     });
     // 2. readable text on the fill
     function bestText(h) {
@@ -122,10 +125,17 @@
     var accent = f.hex,
       txt = bestText(accent)[0],
       fo = toOklch(accent);
-    // hover and pressed move away from the text colour, so text contrast only grows
-    var away = txt === WHITE ? -1 : 1;
-    var hover = withL(fo, fo.L + away * 0.04),
-      pressed = withL(fo, fo.L + away * 0.08);
+    // hover and pressed always deepen (darker in light mode, lighter in dark), by as much of the step
+    // as the text on them allows
+    function step(n) {
+      for (var d = 0.04 * n; d > 0.004; d -= 0.01) {
+        var h = withL(fo, fo.L + dir * d);
+        if (contrast(txt, h) >= 4.5) return h;
+      }
+      return accent;
+    }
+    var hover = step(1),
+      pressed = step(2);
     // 3. subtle tint and accent-as-text
     var subtle =
       mode === 'light'
@@ -134,7 +144,12 @@
     var text = seek(o, dir, function (h) {
       return contrast(h, surface) >= 4.5 && contrast(h, subtle) >= 4.5;
     }).hex;
-    var line = contrast(accent, surface) >= 3 ? accent : text;
+    var line =
+      contrast(accent, surface) >= 3
+        ? accent
+        : seek(o, dir, function (h) {
+            return contrast(h, surface) >= 3;
+          }).hex;
     return {
       accent: accent,
       'accent-hover': hover,
@@ -182,11 +197,7 @@
   ];
   var FONTS = [
     { id: 'system', name: 'Clean', display: 'var(--font-sans)' },
-    {
-      id: 'serif',
-      name: 'Classic',
-      display: 'ui-serif, "New York", "Iowan Old Style", Georgia, "Noto Serif", serif',
-    },
+    { id: 'serif', name: 'Classic', display: '"Classic Serif", Georgia, "Noto Serif", serif' },
     {
       id: 'rounded',
       name: 'Friendly',

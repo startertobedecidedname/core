@@ -1,4 +1,10 @@
 @font-face {
+  font-family: 'Classic Serif';
+  src: url('fonts/fraunces-classic.woff2') format('woff2');
+  font-weight: 500 700;
+  font-display: swap;
+} /* business heading style "Classic": Fraunces, OFL, 37 KB Latin subset, loaded only when a business picks it */
+@font-face {
   font-family: 'Schibsted Grotesk';
   src: url('fonts/schibsted.woff2') format('woff2');
   font-weight: 400 900;

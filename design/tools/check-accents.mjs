@@ -23,7 +23,12 @@ const rules = [
     (t) => A.contrast(t['accent-contrast'], t['accent-pressed']),
     4.5,
   ],
-  ['accent on surface (fill visible)', (t, m) => A.contrast(t.accent, A.SURFACE[m]), 3],
+  ['accent on surface (fill visible)', (t, m) => A.contrast(t.accent, A.SURFACE[m]), 1.25],
+  [
+    'button edge on surface (shape visible)',
+    (t, m) => A.contrast(t['accent-line'], A.SURFACE[m]),
+    3,
+  ],
   ['accent-line on surface', (t, m) => A.contrast(t['accent-line'], A.SURFACE[m]), 3],
   ['accent-text on surface', (t, m) => A.contrast(t['accent-text'], A.SURFACE[m]), 4.5],
   ['accent-text on accent-subtle', (t) => A.contrast(t['accent-text'], t['accent-subtle']), 4.5],

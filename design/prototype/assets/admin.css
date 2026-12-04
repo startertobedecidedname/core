@@ -959,7 +959,7 @@ body.admin {
   background: color-mix(in srgb, var(--surface-2) 50%, var(--surface));
 }
 .dt tbody tr[aria-selected='true'] td {
-  background: color-mix(in srgb, var(--info-bg) 55%, var(--surface));
+  background: var(--surface-2);
 }
 .dt tbody tr.is-open td {
   background: var(--surface-2);
@@ -2198,4 +2198,16 @@ th[data-skhide] {
   border-color: var(--text);
   color: var(--text);
   background: var(--surface-2);
+}
+/* The dashboard uses the platform palette: selected radios and checkboxes are ink, like the rest of its selection. */
+body.admin .choice input:checked + .choice__ctl {
+  border-color: var(--text);
+  background: var(--text);
+}
+body.admin .choice input:checked + .choice__ctl--radio {
+  background: var(--surface);
+  border-color: var(--text);
+}
+body.admin .choice input:checked + .choice__ctl--check::after {
+  border-color: var(--surface);
 }

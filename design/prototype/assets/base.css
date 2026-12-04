@@ -865,7 +865,7 @@ label.row:active {
 /* ---------- Option tiles (tip, ready time) ---------- */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(var(--cols, 4), 1fr);
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 8px;
 }
 .tile {
@@ -1751,8 +1751,8 @@ body.shot .proto {
   font-variant-numeric: lining-nums tabular-nums;
 }
 .pmenu li.blur b {
-  filter: blur(0.06em);
-  opacity: 0.8;
+  filter: blur(0.11em);
+  opacity: 0.75;
 }
 .pmenu li.f {
   background: rgb(255 211 77 / 0.42);
@@ -2007,7 +2007,7 @@ dialog.palette::backdrop {
 
 .tile label {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
 }
 @media (min-width: 1024px) {
   dialog.sheet {
@@ -2015,4 +2015,12 @@ dialog.palette::backdrop {
       0 0 0 1px rgb(255 255 255 / 0.12),
       0 24px 64px rgb(0 0 0 / 0.32);
   }
+}
+/* A pale business colour keeps its fill; the edge (accent-line, 3:1 on the page) keeps the shape visible.
+   For colours already at 3:1 the edge is the fill itself and disappears. */
+.btn--accent {
+  box-shadow: inset 0 0 0 1px var(--accent-line, var(--accent));
+}
+.cartbar {
+  box-shadow: inset 0 1px 0 var(--accent-line, var(--accent));
 }

@@ -240,9 +240,55 @@
       }
       .hdr span.s {
         flex: 1;
-        height: 32px;
-        border-radius: 16px;
+        height: 34px;
+        border-radius: 17px;
         background: var(--surface-2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-inline: 12px;
+        font-size: 13px;
+        color: var(--text-2);
+        white-space: nowrap;
+        overflow: hidden;
+        min-width: 0;
+        text-overflow: ellipsis;
+      }
+      .hdr .si {
+        flex: none;
+        height: 32px;
+        padding-inline: 12px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .sfoot {
+        width: 100%;
+        display: grid;
+        gap: 4px;
+        padding: 14px 16px;
+        border-top: 1px solid var(--hairline);
+        font-size: 13px;
+        color: var(--text-2);
+        text-align: start;
+      }
+      .sfoot b {
+        color: var(--text);
+        font-size: 14px;
+      }
+      .sfoot__l {
+        display: flex;
+        gap: 12px;
+      }
+      .sfoot__l a {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .sfoot .foot {
+        margin-top: 8px;
       }
       .foot {
         display: flex;
@@ -383,6 +429,21 @@
       .no .ab__l {
         inset-inline-end: 48px;
       }
+      .no .bad-photo .ab__l {
+        inset-inline-end: auto;
+        background: rgb(0 0 0 / 0.6);
+        padding: 4px 8px;
+        border-radius: 4px;
+        top: 10px;
+      }
+      [data-theme='dark'] .ab--paper {
+        background: var(--surface);
+        color: var(--text);
+      }
+      [data-theme='dark'] .ab--paper .ab__l,
+      [data-theme='dark'] .ab--paper .ab__n {
+        color: var(--text-2);
+      }
       h2.s {
         font-family: var(--font-sans) !important;
         letter-spacing: var(--track-caps) !important;
@@ -512,7 +573,11 @@
         <div class="ab">
           <span class="ab__l">Platform header · 22 px</span>
           <div class="hdr">
-            <span class="wordmark" role="img" aria-label="Dalo"></span><span class="s"></span>
+            <span class="wordmark" role="img" aria-label="Dalo"></span
+            ><span class="s"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-search" /></svg
+              >Search</span
+            ><span class="si">Sign in</span>
           </div>
           <span class="ab__n"
             >Marketplace and sign-in only. A business's storefront carries its own logo, not
@@ -521,8 +586,14 @@
         </div>
         <div class="ab">
           <span class="ab__l">Storefront footer · 14 px</span>
-          <div class="foot">
-            Made with <span class="wordmark" role="img" aria-label="Dalo"></span>
+          <div class="sfoot">
+            <b>Larch &amp; Lane Coffee</b><span>Queen St E, Leslieville · open until 18:00</span
+            ><span class="sfoot__l"
+              ><a href="#">Hours</a><a href="#">Allergens</a><a href="#">Terms</a
+              ><a href="#">Privacy</a></span
+            ><span class="foot"
+              >Made with <span class="wordmark" role="img" aria-label="Dalo"></span
+            ></span>
           </div>
           <span class="ab__n">Grey letters, ember centre. Pro plans can remove it.</span>
         </div>

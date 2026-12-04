@@ -426,9 +426,9 @@ document.addEventListener('proto:ready', function () {
     });
     ths.forEach(function (th, i) {
       if (!widths[i]) th.dataset.skhide = '1';
-      else th.style.width = widths[i] + 'px';
+      else if (st === 'loading') th.style.width = widths[i] + 'px';
     });
-    table.style.tableLayout = 'fixed';
+    if (st === 'loading') table.style.tableLayout = 'fixed';
     if (panel && st === 'loading')
       panel.innerHTML =
         '<div class="skpanel">' +

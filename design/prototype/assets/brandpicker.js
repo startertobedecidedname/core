@@ -71,6 +71,7 @@ document.addEventListener('proto:ready', function () {
       var b = box.querySelector('.bp__btn');
       b.style.background = t.accent;
       b.style.color = t['accent-contrast'];
+      b.style.boxShadow = 'inset 0 0 0 1px ' + t['accent-line'];
       b.title = Accent.contrast(t.accent, t['accent-contrast']).toFixed(1) + ':1';
       box.querySelector('.bp__scale').innerHTML =
         ['accent', 'accent-hover', 'accent-pressed', 'accent-subtle', 'accent-text']
@@ -107,7 +108,17 @@ document.addEventListener('proto:ready', function () {
         '">Use suggestion</button></span></span>';
       return; // refused: the store keeps its current colour
     }
-    if (s.adjusted || s.dark.accent !== s.input) {
+    var keptLight =
+      !s.adjusted && s.light['accent-contrast'] !== '#FFFFFF' && s.light['accent-text'] !== s.input;
+    if (keptLight) {
+      verdict.classList.add('notice--success');
+      verdict.innerHTML =
+        '<svg class="icon"><use href="#i-check"/></svg><span>Your colour stays on buttons, with dark text. Links use a deeper shade, <span class="bp__sugg"><i style="background:' +
+        s.light['accent-text'] +
+        '"></i><span class="num">' +
+        s.light['accent-text'] +
+        '</span></span>, so they stay readable.</span>';
+    } else if (s.adjusted || s.dark.accent !== s.input) {
       verdict.classList.add('notice--info');
       verdict.innerHTML =
         '<svg class="icon"><use href="#i-info"/></svg><span>Adjusted for contrast: light <span class="num">' +

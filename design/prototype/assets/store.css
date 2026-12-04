@@ -2057,9 +2057,7 @@ body.store.no-bar {
   line-height: inherit;
   color: var(--text);
   font-weight: var(--w-semibold);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline;
 }
 .store .info__v {
   font-size: inherit;
@@ -2068,11 +2066,13 @@ body.store.no-bar {
   color: var(--text);
 }
 .store .info__k .ok {
+  display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--success);
-  align-self: center;
+  margin-inline-end: 6px;
+  vertical-align: 0.1em;
 }
 .store .menu-section__head h2,
 .store .feat-head h2 {
@@ -2236,4 +2236,150 @@ fieldset legend.caps {
 .paym:has(input:checked) .paym__icon {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--hairline);
+}
+/* Cart upsell: a short list with an add button per row, kept smaller than the order itself. */
+.ups {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--gutter);
+}
+.ups li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.ups li + li {
+  border-top: 1px solid var(--hairline);
+}
+.ups__img {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-sm);
+  flex: none;
+}
+.ups__t {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ups__t b {
+  font-weight: var(--w-semibold);
+  font-size: var(--t-md);
+}
+.ups__t small {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ups__p {
+  font-size: var(--t-md);
+}
+.ups__add {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ups__add::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+@media (min-width: 1024px) {
+  .page--split .ups {
+    padding-inline: var(--gutter);
+  }
+}
+/* Marketplace, desktop: "Soonest" is the page, one column with the time as the headline figure;
+   "Open near you" shows each business in its own colour and heading face, two to a row. */
+@media (min-width: 1024px) {
+  .mk .soon {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+  .mk .soon li:nth-child(-n + 2) {
+    border-top: 0;
+  }
+  .mk .soon li:first-child {
+    border-top: 1px solid var(--hairline);
+  }
+  .mk .soon li {
+    min-height: 96px;
+    gap: 20px;
+  }
+  .mk .soon__logo.soon__logo--ph {
+    width: 72px;
+    height: 72px;
+  }
+  .mk .soon__name {
+    font-size: var(--t-lg);
+  }
+  .mk .soon__when {
+    font-family: var(--font-platform);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: proportional-nums;
+  }
+  .mk .mk-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .mk .biz {
+    gap: 0;
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
+  .mk .biz__img {
+    border-radius: 0;
+    aspect-ratio: 2 / 1;
+  }
+  .mk .biz > div:last-child {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    padding: 16px 20px 18px;
+    display: grid;
+    gap: 2px;
+  }
+  .mk .biz__name {
+    font-family: 'Classic Serif', Georgia, serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: inherit;
+  }
+  .mk .biz__meta {
+    color: inherit;
+    opacity: 0.86;
+  }
+  .mk .biz__fav {
+    display: none;
+  }
+}
+.store .feeline .link {
+  margin-inline-start: 4px;
+}
+@media (min-width: 1024px) {
+  .store .sf-head .modebar {
+    align-self: start;
+    padding-top: 28px;
+  }
+}
+.store #ip-title,
+.store .isheet h2:first-of-type {
+  font-family: var(--font-display);
+}
+.page-product .appbar__title {
+  font-family: 'Classic Serif', Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
 }

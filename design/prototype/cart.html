@@ -131,22 +131,33 @@
               <svg class="icon"><use href="#i-x" /></svg>
             </button>
           </h2>
-          <div class="rail flush" style="grid-auto-columns: 38%">
-            <button class="feat">
-              <div class="feat__img ph ph--horchata" style="aspect-ratio: 1"></div>
-              <span class="feat__name t-md">Horchata</span><span class="feat__price">$38.00</span>
-            </button>
-            <button class="feat">
-              <div class="feat__img ph ph--flan" style="aspect-ratio: 1"></div>
-              <span class="feat__name t-md">Flan napolitano</span
-              ><span class="feat__price">$45.00</span>
-            </button>
-            <button class="feat">
-              <div class="feat__img ph ph--gringa" style="aspect-ratio: 1"></div>
-              <span class="feat__name t-md">Gringa de pastor</span
-              ><span class="feat__price">$95.00</span>
-            </button>
-          </div>
+          <ul class="ups">
+            <li>
+              <span class="ups__img ph ph--horchata" aria-hidden="true"></span
+              ><span class="ups__t"><b>Horchata</b><small>500 ml</small></span
+              ><span class="ups__p num">$38.00</span
+              ><button class="ups__add" type="button" aria-label="Agregar Horchata">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </li>
+            <li>
+              <span class="ups__img ph ph--flan" aria-hidden="true"></span
+              ><span class="ups__t"><b>Flan napolitano</b><small>Rebanada</small></span
+              ><span class="ups__p num">$45.00</span
+              ><button class="ups__add" type="button" aria-label="Agregar Flan napolitano">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </li>
+            <li>
+              <span class="ups__img ph ph--gringa" aria-hidden="true"></span
+              ><span class="ups__t"
+                ><b>Gringa de pastor</b><small>Tortilla de harina, queso</small></span
+              ><span class="ups__p num">$95.00</span
+              ><button class="ups__add" type="button" aria-label="Agregar Gringa de pastor">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </li>
+          </ul>
         </section>
       </main>
 

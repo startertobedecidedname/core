@@ -320,3 +320,22 @@ Fresh critic, screenshots and pages only. Overall 8.2. FAIL: index, themes; narr
 | S2 | Allergy tag skipped by translation. | Only the customer's name is marked not to translate. |
 | S2 | Checkout copy. | "Los precios ya incluyen la tarifa de servicio (8 %) y el IVA."; "cubre esta página de pedidos"; tracking says "Te avisamos aquí". |
 | S3 | Assorted. | Fee base on its own line with full leaders; pseudo-locale tip labels wrap; sheet ring and shadow on desktop; recommendation price under the name; booking Change links top-aligned, deposit box removed on desktop; solid quick filters; indeterminate select-all; one preparing icon and a bag on Ready; Show more rows in the app menu; neutral import icon; "Reorder" as text; suggested colour with a swatch; billing labels ("so far", plan prices in US dollars, all-in countries); brand sheet labels and spacing; non-breaking hyphen in the product name. |
+
+## Round 9
+
+Fresh critic, screenshots and pages only. Overall 8.3. FAIL: marketplace (desktop) only. Best: dash-orders, signup-review, themes, store-taqueria (phone), shop-product, kitchen, app-biz-orders-offline, booking-slot.
+
+### Fixed after round 9
+
+| Sev | Finding | Fix |
+|---|---|---|
+| S1 | The colour picker darkened light brand colours into mud. | New rule: the business's own colour stays as the fill whenever text on it passes (light colours take ink text); a pale fill gets a 3:1 edge so the button's shape stays visible; only links and text darken, keeping the hue. Picker copy: "Your colour stays on buttons, with dark text. Links use a deeper shade". Hover and pressed always deepen. `check-accents.mjs` checks the new rules on 415 colours. DESIGN §7.2 updated. |
+| S1 | The serif business name depended on Apple's `ui-serif`. | "Classic" is now Fraunces, self-hosted (OFL, 37 KB Latin subset), loaded only by stores that pick it, with a Georgia fallback; the same on Android, Windows and Apple. |
+| FAIL | Desktop marketplace looked like a template. | "Soonest" is the page: one column, ready times as headline figures. "Open near you" shows each business in its own colour and heading face, two to a row, no hearts. |
+| S2 | Unstyled "See photo" buttons. | Outline pill buttons. |
+| S2 | "Abierto" sat below its value. | The dot is inline; the label and value share a baseline. |
+| S2 | Error-state table header too narrow. | Widths are pinned only while loading. |
+| S2 | Cart pairings had no add control. | A short list of three with a round add button each, smaller than the order. |
+| S2 | Import step mostly empty. | Larger photo thumbnails and a fuller live list grouped by category, with the missing price flagged as it is read. |
+| S2 | Brand sheet product cards looked like wireframes. | A real marketplace header and a real storefront footer. |
+| S3 | Assorted. | "Detalles" inline; storefront order column aligned to the logo; item sheet title in the business face; product header in the bakery's face; stylist availability on its own line; tip tiles fold instead of clipping; sand for bulk selection; ink radios in the dashboard; "+10 min"; the kitchen's pacing chip on phones and only the late ticket's Listo bright; no amber outline on one New card; offline hides the swipe hint; Show more rows without an add tile; index locale labels; blurrier doubtful price in the photo; brand sheet dark artboards and photo label. |

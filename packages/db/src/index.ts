@@ -7,6 +7,7 @@ export { closePool, createPool } from './pool.js';
 export * from './tenancy/index.js';
 // The platform audit log: global, not a tenant repository (no business context).
 export {
+  META_KEYS,
   listPlatformAuditLog,
   platformAudit,
   verifyPlatformAuditChain,

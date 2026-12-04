@@ -1,16 +1,16 @@
 CREATE TYPE "public"."audit_actor_type" AS ENUM('user', 'system', 'platform');--> statement-breakpoint
 -- Hand-written (the meta check below needs it before the table exists). What an audit entry's meta
--- may hold: a flat object of at most 32 entries; keys are lower-case identifiers with no part (split
--- on _) that names personal data or a secret (the list is META_DENIED_WORDS in src/audit/index.ts,
--- kept equal by a test); values are short codes or ids (no spaces, no @), integers up to 15 digits,
--- or booleans. An entry can never be changed or erased, so nothing personal may enter it
--- (GUARDRAILS §3). These rules bound the shape and the key names, not what a value means.
+-- may hold: a flat object of at most 32 entries; each key is a registered one (META_KEYS in
+-- src/audit/index.ts, which also fixes each key's value format; a test keeps the two lists equal);
+-- values are short codes or ids (no spaces, no @), integers up to 15 digits, or booleans. An entry
+-- can never be changed or erased, so nothing personal may enter it (GUARDRAILS §3). Adding a key
+-- is a reviewed change to both lists.
 CREATE FUNCTION audit_meta_ok(m jsonb) RETURNS boolean
   LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
   SELECT CASE WHEN jsonb_typeof(m) IS DISTINCT FROM 'object' THEN false ELSE
     (SELECT count(*) <= 32 AND bool_and(
        e.key ~ '^[a-z][a-z0-9_]{0,63}$'
-       AND NOT (string_to_array(e.key, '_') && ARRAY['name', 'email', 'mail', 'phone', 'mobile', 'tel', 'address', 'street', 'postcode', 'zip', 'ip', 'ipv4', 'ipv6', 'dob', 'birth', 'birthday', 'geo', 'lat', 'lng', 'lon', 'location', 'token', 'secret', 'key', 'password', 'passwd', 'otp', 'pin', 'card', 'pan', 'cvc', 'cvv', 'iban', 'ssn']::text[])
+       AND e.key = ANY (ARRAY['field', 'method', 'role', 'previous_role', 'reason', 'count', 'enabled', 'reference']::text[])
        AND (
          (jsonb_typeof(e.value) = 'string' AND (e.value #>> '{}') ~ '^[A-Za-z0-9_.:-]{0,128}$')
          OR (jsonb_typeof(e.value) = 'number' AND (e.value #>> '{}') ~ '^-?[0-9]{1,15}$')
@@ -62,14 +62,15 @@ ALTER TABLE "audit_logs" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "audit_chain_heads" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 -- A row's hash: SHA-256 over the previous row's hash and a canonical JSON rendering of every
 -- column the row records (jsonb renders keys in a fixed order; `at` in UTC with microseconds).
--- The insert trigger and verifyAuditChain() both use it, so the rule lives in one place. `id` is
--- not covered: refer to an entry by (business_id, seq).
+-- Only the insert trigger calls it (no application role may): the verifiers recompute the same
+-- digest in the application (src/audit/chain.ts). `id` is not covered: refer to an entry by
+-- (business_id, seq).
 CREATE FUNCTION audit_log_digest(
   p_prev_hash text, p_business_id uuid, p_seq bigint, p_at timestamptz,
   p_actor_type audit_actor_type, p_actor_id uuid, p_action text, p_subject_type text,
   p_subject_id text, p_meta jsonb
 ) RETURNS text
-  LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public AS $$
+  LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
   SELECT encode(sha256(convert_to(p_prev_hash || '|' || jsonb_build_object(
     'business_id', p_business_id,
     'seq', p_seq,
@@ -82,7 +83,6 @@ CREATE FUNCTION audit_log_digest(
     'meta', p_meta
   )::text, 'UTF8')), 'hex')
 $$;--> statement-breakpoint
-GRANT EXECUTE ON FUNCTION audit_log_digest(text, uuid, bigint, timestamptz, audit_actor_type, uuid, text, text, text, jsonb) TO app_user;--> statement-breakpoint
 -- Numbers and chains every new row, whatever the insert supplied. It runs as the table owner
 -- (SECURITY DEFINER, fixed search_path, schema-qualified names) because app_user has no grant on
 -- audit_chain_heads. It locks the business's head row until the transaction ends, so concurrent

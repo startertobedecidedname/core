@@ -8,12 +8,16 @@ import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { auditLogs, platformAuditLogs } from '../schema/audit.js';
 import { assertUuid, type Database, type TenantContext } from '../tenancy/context.js';
 import {
+  checkKnownHead,
+  factStatements,
+  factsMatch,
   PAGE,
   RAW_COLUMNS,
   verifyRows,
   type AuditChainResult,
   type KnownHead,
   type RawChainRow,
+  type TableFacts,
 } from './chain.js';
 
 export type { AuditChainResult, KnownHead } from './chain.js';
@@ -32,11 +36,9 @@ export interface AuditEntry {
   /** To what: a registered subject type (SUBJECT_TYPES) and that thing's id, in its format. */
   readonly subject: { readonly type: string; readonly id: string };
   /**
-   * At most 32 entries. Keys are lower-case identifiers that name no personal data or secret
-   * (META_DENIED_WORDS); values are short codes or ids (letters, digits, `_ . : -`, at most 128),
-   * integers (at most 15 digits) or booleans. Never personal data or secrets (GUARDRAILS §3): an
-   * entry can never be changed or erased. The checks bound the shape and the key names; what a
-   * value means is the caller's responsibility, and review's.
+   * Registered keys only (META_KEYS), each value in its key's format. Never personal data or secrets
+   * (GUARDRAILS §3): an entry can never be changed or erased. The registry bounds which keys exist
+   * and the shape of their values; what a value means is the caller's responsibility, and review's.
    */
   readonly meta?: Readonly<Record<string, AuditMetaValue>>;
 }
@@ -71,66 +73,53 @@ export const SUBJECT_TYPES: Readonly<Record<string, RegExp>> = {
   session: UUID,
 };
 
+/** The value formats a meta key may have. */
+export type MetaFormat = 'code' | 'reference' | 'integer' | 'boolean';
+
 /**
- * Words that may not appear in a meta key (as a whole `_`-separated part): they name personal data
- * or secrets. The same list as the database's audit_meta_ok() (migration 0002); a test keeps the two
- * equal.
+ * Every key an entry's meta may hold, with its value's format. A registry, not a deny-list: a key
+ * that is not here is refused, so personal data cannot arrive under a name nobody thought to forbid.
+ * The database's audit_meta_ok() (migration 0002) holds the same keys (a test keeps them equal), so
+ * adding a key is a reviewed change to both. Never register a key for personal data or a secret.
+ * - `code`: a lower-case code, `[a-z][a-z0-9_]*`, at most 64 (`name`, `magic_link`, `manager`).
+ * - `reference`: an opaque id or provider reference, `[A-Za-z0-9_.:-]`, 1 to 128.
+ * - `integer`: a whole number of at most 15 digits.
+ * - `boolean`.
  */
-export const META_DENIED_WORDS: readonly string[] = [
-  'name',
-  'email',
-  'mail',
-  'phone',
-  'mobile',
-  'tel',
-  'address',
-  'street',
-  'postcode',
-  'zip',
-  'ip',
-  'ipv4',
-  'ipv6',
-  'dob',
-  'birth',
-  'birthday',
-  'geo',
-  'lat',
-  'lng',
-  'lon',
-  'location',
-  'token',
-  'secret',
-  'key',
-  'password',
-  'passwd',
-  'otp',
-  'pin',
-  'card',
-  'pan',
-  'cvc',
-  'cvv',
-  'iban',
-  'ssn',
-];
+export const META_KEYS: Readonly<Record<string, MetaFormat>> = {
+  /** Which field or setting an action changed: `name`, `status`. */
+  field: 'code',
+  /** How an action was done: a sign-in method (`magic_link`, `passkey`, `google`, `apple`). */
+  method: 'code',
+  /** A business role (`owner`, `manager`, `cashier`, `kitchen`, `driver`). */
+  role: 'code',
+  /** The role before a change. */
+  previous_role: 'code',
+  /** Why, as a code: `expired`, `revoked`. */
+  reason: 'code',
+  /** How many things an action touched. */
+  count: 'integer',
+  /** A switch's new state. */
+  enabled: 'boolean',
+  /** An opaque id or provider reference. */
+  reference: 'reference',
+};
+
+const META_FORMATS: Readonly<Record<MetaFormat, (value: unknown) => boolean>> = {
+  code: (v) => typeof v === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(v),
+  reference: (v) => typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(v),
+  integer: (v) =>
+    typeof v === 'number' && Number.isSafeInteger(v) && /^-?[0-9]{1,15}$/.test(String(v)),
+  boolean: (v) => typeof v === 'boolean',
+};
 
 // The same rules as the database's checks (migration 0002), so a bad entry fails here, as a
 // TypeError, before it can abort the caller's transaction.
 const ACTION = /^[a-z][a-z_]*(\.[a-z][a-z_]*)+$/;
-const META_KEY = /^[a-z][a-z0-9_]{0,63}$/;
-const META_STRING = /^[A-Za-z0-9_.:-]{0,128}$/;
-const META_MAX_ENTRIES = 32;
-const DENIED = new Set(META_DENIED_WORDS);
 
-function metaKeyOk(key: string): boolean {
-  return META_KEY.test(key) && !key.split('_').some((w) => DENIED.has(w));
-}
-
-function metaValueOk(value: unknown): boolean {
-  if (typeof value === 'boolean') return true;
-  if (typeof value === 'string') return META_STRING.test(value);
-  return (
-    typeof value === 'number' && Number.isInteger(value) && /^-?[0-9]{1,15}$/.test(String(value))
-  );
+function metaEntryOk(key: string, value: unknown): boolean {
+  const format = Object.hasOwn(META_KEYS, key) ? META_KEYS[key] : undefined;
+  return format !== undefined && META_FORMATS[format](value);
 }
 const ACTOR_TYPES = new Set<string>(auditLogs.actorType.enumValues);
 
@@ -159,15 +148,9 @@ function checkEntry(e: AuditEntry): void {
   ) {
     throw new TypeError('audit: meta must be a plain object');
   }
-  const entries = Object.entries(meta);
-  if (entries.length > META_MAX_ENTRIES) {
-    throw new TypeError(`audit: meta has over ${String(META_MAX_ENTRIES)} entries`);
-  }
-  for (const [key, value] of entries) {
-    if (!metaKeyOk(key) || !metaValueOk(value)) {
-      throw new TypeError(
-        'audit: meta keys name no personal data; values are short codes, ids, integers, booleans',
-      );
+  for (const [key, value] of Object.entries(meta)) {
+    if (!metaEntryOk(key, value)) {
+      throw new TypeError('audit: meta takes registered keys only (META_KEYS), each in its format');
     }
   }
 }
@@ -232,28 +215,95 @@ export async function listAuditLog(
     .limit(limit);
 }
 
+// The audit tables as migrations 0002 to 0004 build them (src/audit/chain.ts, factStatements).
+const ACTOR_LABELS = 'user,system,platform';
+const COLUMNS_TAIL =
+  'actor_type public.audit_actor_type  -, actor_id uuid  -, action text  "default", ' +
+  'subject_type text  "default", subject_id text  "default", meta jsonb  -, ' +
+  'prev_hash text  "default", hash text  "default"';
+const BUSINESS_FACTS: TableFacts = {
+  relkind: 'r',
+  rules: false,
+  children: false,
+  columns:
+    'id uuid  -, business_id uuid  -, seq bigint  -, at timestamp with time zone  -, ' +
+    COLUMNS_TAIL,
+  keys: 'UNIQUE (business_id, seq), PRIMARY KEY (id)',
+  policies:
+    "tenant_isolation true * {-} (business_id = (NULLIF(current_setting('app.business_id'::text, true), ''::text))::uuid) (business_id = (NULLIF(current_setting('app.business_id'::text, true), ''::text))::uuid)",
+  casts: false,
+  labels: ACTOR_LABELS,
+};
+const PLATFORM_FACTS: TableFacts = {
+  relkind: 'r',
+  rules: false,
+  children: false,
+  columns: 'id uuid  -, seq bigint  -, at timestamp with time zone  -, ' + COLUMNS_TAIL,
+  keys: 'PRIMARY KEY (id), UNIQUE (seq)',
+  policies:
+    'platform_audit_logs_add true a {app_platform,app_user} - true | platform_audit_logs_read true r {app_platform} true -',
+  casts: false,
+  labels: ACTOR_LABELS,
+};
+
+type Executor = Pick<Database, 'execute'>;
+
+/** Locks `table`, pins search_path and checks the catalog. False if the table is not as built. */
+async function tableIsAsBuilt(
+  tx: Executor,
+  table: 'audit_logs' | 'platform_audit_logs',
+  expected: TableFacts,
+): Promise<boolean> {
+  const statements = factStatements(table);
+  await tx.execute(sql.raw(statements.lock));
+  await tx.execute(sql.raw(statements.searchPath));
+  const { rows } = await tx.execute<TableFacts & Record<string, unknown>>(
+    sql.raw(statements.facts),
+  );
+  return factsMatch(rows[0], expected);
+}
+
+/** The facts of an audit table as the catalog has them now (for tests and diagnosis). */
+export async function auditTableFacts(
+  tx: Executor,
+  table: 'audit_logs' | 'platform_audit_logs',
+): Promise<TableFacts | undefined> {
+  const statements = factStatements(table);
+  await tx.execute(sql.raw(statements.searchPath));
+  return (await tx.execute<TableFacts & Record<string, unknown>>(sql.raw(statements.facts)))
+    .rows[0];
+}
+
+const SCHEMA_CHANGED: AuditChainResult = { ok: false, rows: 0, brokenAt: 0, reason: 'schema' };
+
 /**
  * Checks the context business's whole chain: numbering from 1 with no gap, each row linked to the
  * one before it, and each row's hash recomputed here from its raw columns (never by a database
- * function, which the table owner could replace).
+ * function, which the table owner could replace). First it locks the table against DDL for the
+ * rest of the transaction and checks the catalog: a table the owner has changed in a way that can
+ * alter what this read returns is `schema`, and nothing is read (src/audit/chain.ts).
  *
  * On its own this proves the log was not changed by anyone who cannot also recompute the hashes
  * (app_user, which cannot change rows at all). The table owner or a superuser can rewrite the chain
  * consistently, or cut its tail. Against them, pass a head recorded outside the database earlier
  * (`seq` and `hash`: the hourly anchor of P0-22): a cut tail is `missing`, a rewrite is `anchor`.
+ * A superuser can also forge the catalog; P0-22's exported copies of the entries cover that.
  */
 export async function verifyAuditChain(
   ctx: TenantContext,
   knownHead?: KnownHead,
 ): Promise<AuditChainResult> {
+  checkKnownHead(knownHead);
+  if (!(await tableIsAsBuilt(ctx.tx, 'audit_logs', BUSINESS_FACTS))) return SCHEMA_CHANGED;
   return verifyRows(
     async (afterSeq) =>
       (
         await ctx.tx.execute<RawChainRow & Record<string, unknown>>(
           sql`select ${sql.raw(RAW_COLUMNS)}, business_id::pg_catalog.text as business_id
-              from public.audit_logs
-              where business_id = ${ctx.businessId} and seq > ${afterSeq}
-              order by public.audit_logs.seq limit ${PAGE}`,
+              from only public.audit_logs
+              where business_id operator(pg_catalog.=) ${ctx.businessId}::pg_catalog.uuid
+                and seq operator(pg_catalog.>) ${afterSeq}::pg_catalog.int8
+              order by public.audit_logs.seq using operator(pg_catalog.<) limit ${PAGE}`,
         )
       ).rows,
     'business',
@@ -313,20 +363,29 @@ export async function listPlatformAuditLog(
     .limit(limit);
 }
 
-/** Checks the whole platform chain as verifyAuditChain() checks a business's. Needs app_platform. */
+/**
+ * Checks the whole platform chain as verifyAuditChain() checks a business's, in its own
+ * transaction. Needs app_platform.
+ */
 export async function verifyPlatformAuditChain(
   db: Database,
   knownHead?: KnownHead,
 ): Promise<AuditChainResult> {
-  return verifyRows(
-    async (afterSeq) =>
-      (
-        await db.execute<RawChainRow & Record<string, unknown>>(
-          sql`select ${sql.raw(RAW_COLUMNS)} from public.platform_audit_logs
-              where seq > ${afterSeq} order by public.platform_audit_logs.seq limit ${PAGE}`,
-        )
-      ).rows,
-    'platform',
-    knownHead,
-  );
+  checkKnownHead(knownHead);
+  return db.transaction(async (tx) => {
+    if (!(await tableIsAsBuilt(tx, 'platform_audit_logs', PLATFORM_FACTS))) return SCHEMA_CHANGED;
+    return verifyRows(
+      async (afterSeq) =>
+        (
+          await tx.execute<RawChainRow & Record<string, unknown>>(
+            sql`select ${sql.raw(RAW_COLUMNS)} from only public.platform_audit_logs
+                where seq operator(pg_catalog.>) ${afterSeq}::pg_catalog.int8
+                order by public.platform_audit_logs.seq using operator(pg_catalog.<)
+                limit ${PAGE}`,
+          )
+        ).rows,
+      'platform',
+      knownHead,
+    );
+  });
 }

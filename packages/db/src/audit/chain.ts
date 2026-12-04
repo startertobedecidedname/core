@@ -2,7 +2,15 @@
 // database (audit_log_digest, platform_audit_log_digest), but a verifier that called those functions
 // would trust whoever owns them: the table owner can replace a function so that it returns the
 // stored hash, then edit rows unseen. So the verifier reads each row's raw columns, rendered only by
-// Postgres built-ins (to_char, the jsonb and uuid output functions), and recomputes SHA-256 here.
+// Postgres built-ins (to_char, the jsonb, uuid and enum output functions), and recomputes SHA-256
+// here.
+//
+// The table owner also controls what a SELECT on its table returns: a view or rule in the table's
+// place, a cast on its own enum type, a policy that shows the verifier other rows, a child table, a
+// column of another type, a dropped unique key. So before reading, the verifier locks the table
+// against DDL until its transaction ends, pins search_path to pg_catalog, and checks the catalog
+// (which only a superuser can forge) against the shape the migrations built: any difference is
+// reported as `schema`, without reading a row.
 //
 // The canonical form, which both sides compute:
 //   sha256_hex( prev_hash || '|' || <the row's fields as jsonb text> )
@@ -94,8 +102,9 @@ export type AuditChainResult =
       readonly brokenAt: number;
       /** `gap`: a seq is missing. `link`: prev_hash is not the previous row's hash. `hash`: the
        * row's content does not match its hash. `missing`: the chain ends before the known head.
-       * `anchor`: the row at the known head's seq no longer has the hash recorded for it. */
-      readonly reason: 'gap' | 'link' | 'hash' | 'missing' | 'anchor';
+       * `anchor`: the row at the known head's seq no longer has the hash recorded for it.
+       * `schema`: the table is not the one the migrations built (brokenAt 0, nothing read). */
+      readonly reason: 'gap' | 'link' | 'hash' | 'missing' | 'anchor' | 'schema';
     };
 
 /** A head recorded outside the database earlier (P0-22). */
@@ -158,7 +167,68 @@ export async function verifyRows(
  * The SELECT list that renders a row's columns with Postgres built-ins only (schema-qualified, so
  * no object in another schema can stand in for them).
  */
+// actor_type is read as is: the driver receives the enum's own output text. A cast to text would
+// look up pg_cast, where the owner of the enum type may add its own cast.
 export const RAW_COLUMNS = `seq::pg_catalog.text as seq, prev_hash, hash,
   pg_catalog.to_char(pg_catalog.timezone('UTC', at), 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at,
-  actor_type::pg_catalog.text as actor_type, actor_id::pg_catalog.text as actor_id, action,
+  actor_type, actor_id::pg_catalog.text as actor_id, action,
   subject_type, subject_id, meta::pg_catalog.text as meta`;
+
+/** What the catalog says about an audit table: everything that can change what a SELECT returns. */
+export interface TableFacts {
+  readonly relkind: string | null;
+  readonly rules: boolean;
+  readonly children: boolean;
+  readonly columns: string | null;
+  readonly keys: string | null;
+  readonly policies: string | null;
+  readonly casts: boolean;
+  readonly labels: string | null;
+}
+
+/**
+ * The statements that prepare a verifier's transaction and read `table`'s facts: run in order, in
+ * one transaction, before any row is read. `table` is a constant of this module's callers.
+ */
+export function factStatements(table: 'audit_logs' | 'platform_audit_logs'): {
+  lock: string;
+  searchPath: string;
+  facts: string;
+} {
+  const t = `'public.${table}'::pg_catalog.regclass`;
+  const enumType = `'public.audit_actor_type'::pg_catalog.regtype`;
+  return {
+    // ACCESS SHARE (what SELECT takes) blocks every ALTER, CREATE POLICY, CREATE RULE and DROP on
+    // the table until this transaction ends.
+    lock: `lock table only public.${table} in access share mode`,
+    searchPath: `select pg_catalog.set_config('search_path', 'pg_catalog', true)`,
+    facts: `select
+      (select c.relkind::text from pg_catalog.pg_class c where c.oid = ${t}) as relkind,
+      exists (select 1 from pg_catalog.pg_rewrite r where r.ev_class = ${t}) as rules,
+      exists (select 1 from pg_catalog.pg_inherits i where i.inhparent = ${t}) as children,
+      (select pg_catalog.string_agg(a.attname || ' ' ||
+              pg_catalog.format_type(a.atttypid, a.atttypmod) || ' ' || a.attgenerated::text ||
+              ' ' || a.attcollation::pg_catalog.regcollation::text, ', ' order by a.attnum)
+         from pg_catalog.pg_attribute a
+        where a.attrelid = ${t} and a.attnum > 0 and not a.attisdropped) as columns,
+      (select pg_catalog.string_agg(pg_catalog.pg_get_constraintdef(k.oid), ', ' order by k.conname)
+         from pg_catalog.pg_constraint k
+         join pg_catalog.pg_index x on x.indexrelid = k.conindid
+        where k.conrelid = ${t} and k.contype in ('u', 'p') and x.indisvalid) as keys,
+      (select pg_catalog.string_agg(p.polname || ' ' || p.polpermissive::text || ' ' ||
+              p.polcmd::text || ' ' || p.polroles::pg_catalog.regrole[]::text || ' ' ||
+              coalesce(pg_catalog.pg_get_expr(p.polqual, p.polrelid), '-') || ' ' ||
+              coalesce(pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid), '-'),
+              ' | ' order by p.polname)
+         from pg_catalog.pg_policy p where p.polrelid = ${t}) as policies,
+      exists (select 1 from pg_catalog.pg_cast c
+               where c.castsource = ${enumType} or c.casttarget = ${enumType}) as casts,
+      (select pg_catalog.string_agg(e.enumlabel::text, ',' order by e.enumsortorder)
+         from pg_catalog.pg_enum e where e.enumtypid = ${enumType}) as labels`,
+  };
+}
+
+/** True if `facts` are exactly `expected`: no cast on the enum, no rule, no child table. */
+export function factsMatch(facts: TableFacts | undefined, expected: TableFacts): boolean {
+  return facts !== undefined && JSON.stringify(facts) === JSON.stringify(expected);
+}

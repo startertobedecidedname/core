@@ -29,13 +29,14 @@ CREATE TABLE "platform_audit_logs" (
 );--> statement-breakpoint
 -- Hand-written from here (replay cannot see these; platform-audit.db.test.ts checks them).
 -- A platform row's hash: SHA-256 over the previous row's hash and a canonical JSON rendering of
--- every column the row records. The "chain" key keeps a platform row's hash apart from any
--- business row's (audit_log_digest), so a row cannot be moved between the two kinds of chain.
+-- every column the row records. Its keys differ from a business row's (audit_log_digest): a
+-- "chain" key and no "business_id", so a row cannot be moved between the two kinds of chain. Only
+-- the insert trigger calls it; the verifier recomputes it in the application (src/audit/chain.ts).
 CREATE FUNCTION platform_audit_log_digest(
   p_prev_hash text, p_seq bigint, p_at timestamptz, p_actor_type audit_actor_type, p_actor_id uuid,
   p_action text, p_subject_type text, p_subject_id text, p_meta jsonb
 ) RETURNS text
-  LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public AS $$
+  LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
   SELECT encode(sha256(convert_to(p_prev_hash || '|' || jsonb_build_object(
     'chain', 'platform',
     'seq', p_seq,
@@ -48,7 +49,6 @@ CREATE FUNCTION platform_audit_log_digest(
     'meta', p_meta
   )::text, 'UTF8')), 'hex')
 $$;--> statement-breakpoint
-GRANT EXECUTE ON FUNCTION platform_audit_log_digest(text, bigint, timestamptz, audit_actor_type, uuid, text, text, text, jsonb) TO app_platform;--> statement-breakpoint
 -- The meta check runs with the inserting role's privileges.
 GRANT EXECUTE ON FUNCTION audit_meta_ok(jsonb) TO app_platform;--> statement-breakpoint
 -- Numbers and chains every new platform row, whatever the insert supplied, as the table owner

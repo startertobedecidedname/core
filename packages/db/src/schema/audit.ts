@@ -12,6 +12,7 @@ import {
   check,
   jsonb,
   pgEnum,
+  pgPolicy,
   pgTable,
   text,
   timestamp,
@@ -131,8 +132,24 @@ export const platformAuditLogs = pgTable(
       'platform_audit_logs_hash_check',
       sql`${t.hash} ~ '^[0-9a-f]{64}$' and (${t.prevHash} = '' or ${t.prevHash} ~ '^[0-9a-f]{64}$')`,
     ),
+    // Row-level security, forced (migration 0004): app_platform reads; app_user and app_platform
+    // add. Besides the grants, it keeps Postgres from echoing a refused row (which the insert
+    // trigger has already numbered and chained) in an error, so app_user learns nothing of the
+    // platform chain from a failed insert.
+    pgPolicy('platform_audit_logs_read', {
+      as: 'permissive',
+      for: 'select',
+      to: 'app_platform',
+      using: sql`true`,
+    }),
+    pgPolicy('platform_audit_logs_add', {
+      as: 'permissive',
+      for: 'insert',
+      to: ['app_user', 'app_platform'],
+      withCheck: sql`true`,
+    }),
   ],
-);
+).enableRLS();
 
 // The head of the platform chain: one row, written only by the platform_audit_logs insert trigger
 // (SECURITY DEFINER; no application role has a grant on it). Each insert locks it until its

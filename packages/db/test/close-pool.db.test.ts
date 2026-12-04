@@ -10,8 +10,8 @@ import { useTestDatabase } from '../src/testing/index.js';
 const testDb = useTestDatabase();
 
 /** A pool on the test database that records whether each connection it made has closed. */
-function trackedPool(max: number) {
-  const pool = createPool({
+function trackedPool(max: number, make: (config: pg.PoolConfig) => pg.Pool = createPool) {
+  const pool = make({
     connectionString: roleUrl(inject('platformDb').adminUrl, 'app_user', testDb.name),
     max,
   });
@@ -77,6 +77,25 @@ describe('closePool()', () => {
     );
     await expect(closePool(pool, { timeoutMs: 5_000 })).resolves.toBeUndefined();
     expect(await attempt).toBe('failed');
+  });
+
+  it('waits for every idle connection of a pool not made by createPool()', async () => {
+    const { pool, ended } = trackedPool(2, (config) => new pg.Pool(config));
+    const clients = await Promise.all([pool.connect(), pool.connect()]);
+    for (const c of clients) c.release();
+    await closePool(pool);
+    expect(ended).toEqual([true, true]);
+  });
+
+  it('waits for a connection that was still connecting when the close began', async () => {
+    // Not yet connected, so only pg-pool knows about it: createPool() records a connection once
+    // it has connected.
+    const { pool, ended } = trackedPool(1);
+    const connecting = pool.connect();
+    const closing = closePool(pool);
+    (await connecting).release();
+    await closing;
+    expect(ended).toEqual([true]);
   });
 
   it('closes a pool that never connected', async () => {

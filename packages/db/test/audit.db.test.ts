@@ -905,6 +905,24 @@ describe('verifyAuditChain() against the table owner changing the table', () => 
     expect(await verdict(id, head)).toEqual({ ok: true, rows: 2 });
   });
 
+  it("leaves the caller's transaction as it found it: search_path restored, usable after", async () => {
+    const { id } = await anchoredBusiness();
+    const seen = await withBusiness(testDb.db, id, async (ctx) => {
+      const before = (
+        await ctx.tx.execute<{ p: string }>(sql`select current_setting('search_path') as p`)
+      ).rows[0]?.p;
+      const result = await verifyAuditChain(ctx);
+      const after = (
+        await ctx.tx.execute<{ p: string }>(sql`select current_setting('search_path') as p`)
+      ).rows[0]?.p;
+      await ctx.tx.execute(sql`select count(*) from audit_logs`);
+      return { before, after, result };
+    });
+    expect(seen.after).toBe(seen.before);
+    expect(seen.after).not.toBe('pg_catalog');
+    expect(seen.result).toEqual({ ok: true, rows: 2 });
+  });
+
   it('is never ok when a view stands in for the table', async () => {
     const { id, head } = await anchoredBusiness();
     await asOwnerChanged(

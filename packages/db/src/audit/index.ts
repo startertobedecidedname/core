@@ -6,6 +6,7 @@
 // (chain.ts), so it does not trust any function the table owner could replace.
 import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { auditLogs, platformAuditLogs } from '../schema/audit.js';
+import { renderedTenantCheck } from '../schema/tenancy.js';
 import { assertUuid, type Database, type TenantContext } from '../tenancy/context.js';
 import {
   checkKnownHead,
@@ -230,7 +231,8 @@ const BUSINESS_FACTS: TableFacts = {
     COLUMNS_TAIL,
   keys: 'UNIQUE (business_id, seq), PRIMARY KEY (id)',
   policies:
-    "tenant_isolation true * {-} (business_id = (NULLIF(current_setting('app.business_id'::text, true), ''::text))::uuid) (business_id = (NULLIF(current_setting('app.business_id'::text, true), ''::text))::uuid)",
+    `tenant_isolation true * {-} ${renderedTenantCheck('business_id')} ` +
+    renderedTenantCheck('business_id'),
   casts: false,
   labels: ACTOR_LABELS,
 };
@@ -294,21 +296,29 @@ export async function verifyAuditChain(
   knownHead?: KnownHead,
 ): Promise<AuditChainResult> {
   checkKnownHead(knownHead);
-  if (!(await tableIsAsBuilt(ctx.tx, 'audit_logs', BUSINESS_FACTS))) return SCHEMA_CHANGED;
-  return verifyRows(
-    async (afterSeq) =>
-      (
-        await ctx.tx.execute<RawChainRow & Record<string, unknown>>(
-          sql`select ${sql.raw(RAW_COLUMNS)}, business_id::pg_catalog.text as business_id
-              from only public.audit_logs
-              where business_id operator(pg_catalog.=) ${ctx.businessId}::pg_catalog.uuid
-                and seq operator(pg_catalog.>) ${afterSeq}::pg_catalog.int8
-              order by public.audit_logs.seq using operator(pg_catalog.<) limit ${PAGE}`,
-        )
-      ).rows,
-    'business',
-    knownHead,
-  );
+  // The pinned search_path must not outlive the check in the caller's transaction: a savepoint,
+  // rolled back afterwards, undoes it (and releases the lock, which the check no longer needs).
+  await ctx.tx.execute(sql.raw('savepoint audit_verify'));
+  try {
+    if (!(await tableIsAsBuilt(ctx.tx, 'audit_logs', BUSINESS_FACTS))) return SCHEMA_CHANGED;
+    return await verifyRows(
+      async (afterSeq) =>
+        (
+          await ctx.tx.execute<RawChainRow & Record<string, unknown>>(
+            sql`select ${sql.raw(RAW_COLUMNS)}, business_id::pg_catalog.text as business_id
+                from only public.audit_logs
+                where business_id operator(pg_catalog.=) ${ctx.businessId}::pg_catalog.uuid
+                  and seq operator(pg_catalog.>) ${afterSeq}::pg_catalog.int8
+                order by public.audit_logs.seq using operator(pg_catalog.<) limit ${PAGE}`,
+          )
+        ).rows,
+      'business',
+      knownHead,
+    );
+  } finally {
+    await ctx.tx.execute(sql.raw('rollback to savepoint audit_verify'));
+    await ctx.tx.execute(sql.raw('release savepoint audit_verify'));
+  }
 }
 
 // The platform audit log (product-lead ruling, 2026-12-03): events with no business (sign-ins,

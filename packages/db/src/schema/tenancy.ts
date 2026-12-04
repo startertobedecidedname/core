@@ -27,6 +27,10 @@ export const TENANT_SETTING = 'app.business_id';
  */
 export const CURRENT_BUSINESS_SQL = `nullif(current_setting('${TENANT_SETTING}', true), '')::uuid`;
 
+/** The template's check on `column` as Postgres prints it back (pg_get_expr), for catalog checks. */
+export const renderedTenantCheck = (column: string): string =>
+  `(${column} = (NULLIF(current_setting('${TENANT_SETTING}'::text, true), ''::text))::uuid)`;
+
 /**
  * The RLS policy template (ARCHITECTURE §3): rows are visible and writable only when `column`
  * equals the current business. One permissive policy for every command, for every role, so that

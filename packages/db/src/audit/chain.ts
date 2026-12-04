@@ -201,7 +201,7 @@ export function factStatements(table: 'audit_logs' | 'platform_audit_logs'): {
     // ACCESS SHARE (what SELECT takes) blocks every ALTER, CREATE POLICY, CREATE RULE and DROP on
     // the table until this transaction ends.
     lock: `lock table only public.${table} in access share mode`,
-    searchPath: `select pg_catalog.set_config('search_path', 'pg_catalog', true)`,
+    searchPath: 'set local search_path = pg_catalog',
     facts: `select
       (select c.relkind::text from pg_catalog.pg_class c where c.oid = ${t}) as relkind,
       exists (select 1 from pg_catalog.pg_rewrite r where r.ev_class = ${t}) as rules,

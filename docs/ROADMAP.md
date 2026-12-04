@@ -79,10 +79,10 @@ All contact details in seed data are fictional: `example.com` addresses and rese
   - A query without the context returns zero rows; it does not return everything.
 
 **P0-05 Money package.**
-- The `Money` type, the ISO 4217 minor-unit table, add, subtract and multiply by basis points with half-up rounding, `allocate()`, compare, and a locale-aware format and parse.
+- The `Money` type, the ISO 4217 minor-unit table, add, subtract, multiply by basis points (fees) and by an integer ratio (`multiplyRatio`, used for tax in ppm and for proportional refunds), each with an explicit rounding mode (half up by default), `allocate()`, compare, and a locale-aware format and parse.
 - *Accept:*
   - Property tests: allocations always sum to the whole.
-  - Fee math holds for JPY, USD and KWD.
+  - Fee math, and exclusive tax at a ppm rate (8.875%), hold for JPY, USD and KWD.
   - Parsing rejects too many decimals for the currency.
   - Mixing currencies throws.
   - 0.5-minor-unit boundary cases are covered.
@@ -262,8 +262,13 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 - *Accept:* DST tests for Lisbon and Austin. The storefront refuses an order outside the hours (API test).
 
 **P1-06 Tax rates.**
-- Business-defined rates (name, bps, inclusive or exclusive), assigned per item or category, with a default and a rounding mode.
-- *Accept:* inclusive and exclusive totals are correct for EUR and JPY. The rate is snapshotted on the order.
+- Business-defined rates (name, `rate_ppm` in integer parts per million from 0 to 1000000, inclusive or exclusive; 8.875% = `88750`; ARCHITECTURE §4), assigned per item or category, with a default and a rounding mode. Branded `Ppm` and `Bps` types and named helpers keep the two units apart.
+- *Accept:*
+  - Inclusive and exclusive totals are correct for EUR, JPY and KWD, including a rate that basis points cannot express (8.875%).
+  - Two inclusive rates on one line each use the sum of the rates in the denominator, and line price = net + both taxes exactly.
+  - Tax is rounded per line: a snapshot with three lines whose unrounded taxes would round differently as a total.
+  - A rate below 0, above 1000000, or typed with more than 4 percent decimals is refused (API test and database `CHECK`).
+  - The rate is snapshotted on the order.
 
 **P1-07 Pricing engine.**
 - Lines with options, business discounts, the delivery or shipping charge, tax, the fee (`fee.bps` over the base from PRODUCT §3), an optional tip and the grand total. The whole quote is returned with its components.

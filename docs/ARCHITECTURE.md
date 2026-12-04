@@ -99,11 +99,19 @@ Package rules:
   - `amountMinor` is an **integer** in the currency's minor unit (USD cents, JPY yen, KWD fils).
   - It is asserted with `Number.isSafeInteger`, and stored as `bigint` with a `char(3)` currency column next to it.
 - **Never floats.** No `parseFloat`, `toFixed`, `* 0.08` or `Math.round(x * 100)` on money. A census enforces this.
-- Percentages are integer **basis points**: 8% = `800`. A fee is computed as:
+- Every percentage is integer **basis points** (8% = `800`), except tax rates, which are parts per million (below). A fee is computed as:
   ```
   roundHalfUp(baseMinor * bps / 10000)
   ```
   using bigint math inside `packages/money`.
+- **Tax rates** are integer **parts per million** (ppm), because real rates need more precision than basis points: 8.875% = `88750`. (Product-lead ruling, 2026-12-03; PRODUCT "Decision — tax rates in parts per million".)
+  - **Range:** `0 ≤ ppm ≤ 1000000` (0% to 100%), enforced by a database `CHECK`, the API schema and the tax helper. A rate outside it is refused, never clamped.
+  - **Exclusive** tax on a line: `multiplyRatio(base, ppm, 1000000, mode)`.
+  - **Inclusive** tax in a gross line price: `multiplyRatio(gross, ppm, 1000000 + ppm, mode)`. With several inclusive rates on one line, each applied to the same net amount, rate *i* is `multiplyRatio(gross, ppm_i, 1000000 + Σppm, mode)`: the denominator holds the sum of all the line's rates, never only rate *i*'s. Compound tax (tax on tax) is not supported in v1 (PRODUCT Q13).
+  - `mode` is the business's rounding mode (half up by default). Tax is computed per line (§6), and the order's tax is the sum of the rounded lines.
+  - **Units in names:** columns and fields carry their unit (`rate_ppm`/`ratePpm`, `fee_bps`/`feeBps`), and P1-06 adds branded types and named helpers so that a basis-point value cannot be passed where ppm is expected.
+  - **Input and display without floats:** a rate is typed as a percent with at most 4 decimals (`8.875`) and converted to ppm by digit arithmetic on the string; more decimals are refused, never rounded. It is displayed from the integer (`88750` → `8.875%`) with the viewer's separators.
+  - **Refunds:** tax on partial refunds is reversed cumulatively, like a fee: compute the tax on everything refunded so far and subtract what was already reversed (the `multiplyRatio()` docs).
 - Splitting an amount, such as a refund across lines, uses `allocate()`, which distributes the remainders deterministically so that the parts always sum to the whole. The method is largest remainder: each part gets the floor of its exact share, and the leftover units go to the largest fractional remainders, ties to the earlier position.
 - **Rounding** is always explicit: `halfUp` (a tie goes away from zero; the default for fees and tax), `halfDown`, `halfEven`, `up`, `down`, `ceil` and `floor`. Proportional amounts (a fee reversed in proportion to a refund, tax included in a gross price) use `multiplyRatio()`.
 - **Currency table:** ISO 4217 code → minor-unit exponent (0, 2 or 3), kept in `packages/money/src/currencies.ts` with tests. It lists the active currencies of ISO 4217 List One; fund codes, metals and testing codes are excluded.
@@ -159,8 +167,8 @@ Package rules:
   - Strict validation applies only to `countryCode`.
   - Display follows a per-country format table; addresses are never re-ordered on save.
 - **Tax:**
-  - Each business defines tax rates (name, rate in bps, inclusive or exclusive) and assigns them per item or category, with a business default.
-  - Tax is computed per line, with the rounding mode set per business.
+  - Each business defines tax rates (name, rate in ppm as in §4, inclusive or exclusive) and assigns them per item or category, with a business default.
+  - Tax is computed per line with the formulas of §4, with the rounding mode set per business (the modes are listed in §4).
   - The rates are snapshotted on the order.
   - The platform does not file taxes for businesses.
 

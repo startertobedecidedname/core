@@ -77,7 +77,7 @@ These live in `packages/censuses`. They read source files or the migrated schema
 
 | Census | Fails when |
 |---|---|
-| Float money | `parseFloat`, `toFixed`, `Number(...)` or `* 0.0x`/`/ 100` appear on an identifier named like money (`price`, `amount`, `total`, `fee`, `tax`, `subtotal`, `*Minor`) outside `packages/money`; or a DB column named like money is not `bigint` with a sibling `currency`. |
+| Float money | `parseFloat`, `toFixed`, `Number(...)` or `* 0.0x`/`/ 100` appear on an identifier named like money (`price`, `amount`, `total`, `fee`, `tax`, `subtotal`, `*Minor`) outside `packages/money`; or a DB column named like money is not `bigint` with a sibling `currency`. Rates are not money: a name ending in `_ppm`/`Ppm` or `_bps`/`Bps` (`tax_rate_ppm`, `feeBps`) is checked as an integer rate column (`integer` with a range `CHECK`, no currency sibling), never exempted from the float rules. |
 | Tenant coverage | A table has `business_id` but no RLS `ENABLE` + `FORCE` + policy, or no index whose first column is `business_id`. A table lacks `business_id` and is not in `GLOBAL_TABLES`, the allow-list where each entry gives a reason. |
 | Tenant access | Route or repository code queries a business table outside `withBusiness()`, or uses the raw pool. |
 | Isolation kit enrolment | A route exists in the OpenAPI spec but not in the isolation test matrix (which must actually *call* it, not just list it). |

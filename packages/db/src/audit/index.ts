@@ -235,6 +235,12 @@ const BUSINESS_FACTS: TableFacts = {
     renderedTenantCheck('business_id'),
   casts: false,
   labels: ACTOR_LABELS,
+  checks:
+    "audit_logs_action_check CHECK (((action ~ '^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$'::text) AND (length(action) <= 128))) | audit_logs_actor_check CHECK (((actor_type = 'system'::public.audit_actor_type) = (actor_id IS NULL))) | audit_logs_hash_check CHECK (((hash ~ '^[0-9a-f]{64}$'::text) AND ((prev_hash = ''::text) OR (prev_hash ~ '^[0-9a-f]{64}$'::text)))) | audit_logs_meta_check CHECK (public.audit_meta_ok(meta)) | audit_logs_seq_check CHECK ((seq >= 1)) | audit_logs_subject_id_check CHECK ((subject_id ~ '^[A-Za-z0-9_-]{1,128}$'::text)) | audit_logs_subject_type_check CHECK (((subject_type ~ '^[a-z][a-z_]*$'::text) AND (length(subject_type) <= 64)))",
+  triggers:
+    'audit_logs_chain O 7 public.audit_logs_chain() 605a65ecf5e4cd1476dda41f7d65e33a true {"search_path=pg_catalog, pg_temp"} app_owner v | audit_logs_no_truncate O 34 public.audit_logs_append_only() 093caca0115de5eeee5a1c8e4708340d false {search_path=pg_catalog} app_owner v | audit_logs_no_update_or_delete O 26 public.audit_logs_append_only() 093caca0115de5eeee5a1c8e4708340d false {search_path=pg_catalog} app_owner v',
+  functions:
+    'public.audit_log_digest(text,uuid,bigint,timestamp with time zone,public.audit_actor_type,uuid,text,text,text,jsonb) 6ae541c884bd2f375bfced741b1b1374 false {search_path=pg_catalog} app_owner s | public.audit_meta_ok(jsonb) bc7bd3d367f66ba3b8e5d19f82f7fc1b false {search_path=pg_catalog} app_owner i',
 };
 const PLATFORM_FACTS: TableFacts = {
   relkind: 'r',
@@ -246,6 +252,12 @@ const PLATFORM_FACTS: TableFacts = {
     'platform_audit_logs_add true a {app_platform,app_user} - true | platform_audit_logs_read true r {app_platform} true -',
   casts: false,
   labels: ACTOR_LABELS,
+  checks:
+    "platform_audit_logs_action_check CHECK (((action ~ '^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$'::text) AND (length(action) <= 128))) | platform_audit_logs_actor_check CHECK (((actor_type = 'system'::public.audit_actor_type) = (actor_id IS NULL))) | platform_audit_logs_hash_check CHECK (((hash ~ '^[0-9a-f]{64}$'::text) AND ((prev_hash = ''::text) OR (prev_hash ~ '^[0-9a-f]{64}$'::text)))) | platform_audit_logs_meta_check CHECK (public.audit_meta_ok(meta)) | platform_audit_logs_seq_check CHECK ((seq >= 1)) | platform_audit_logs_subject_id_check CHECK ((subject_id ~ '^[A-Za-z0-9_-]{1,128}$'::text)) | platform_audit_logs_subject_type_check CHECK (((subject_type ~ '^[a-z][a-z_]*$'::text) AND (length(subject_type) <= 64)))",
+  triggers:
+    'platform_audit_logs_chain O 7 public.platform_audit_logs_chain() 515d1ec0e7a148ff274a508155b534d2 true {"search_path=pg_catalog, pg_temp"} app_owner v | platform_audit_logs_no_truncate O 34 public.platform_audit_logs_append_only() 81b34485b50cc5a9c9b2311ad60331c7 false {search_path=pg_catalog} app_owner v | platform_audit_logs_no_update_or_delete O 26 public.platform_audit_logs_append_only() 81b34485b50cc5a9c9b2311ad60331c7 false {search_path=pg_catalog} app_owner v',
+  functions:
+    'public.audit_meta_ok(jsonb) bc7bd3d367f66ba3b8e5d19f82f7fc1b false {search_path=pg_catalog} app_owner i | public.platform_audit_log_digest(text,bigint,timestamp with time zone,public.audit_actor_type,uuid,text,text,text,jsonb) 4ee4d31578a88f99cd027b0d442d3c64 false {search_path=pg_catalog} app_owner s',
 };
 
 type Executor = Pick<Database, 'execute'>;
@@ -265,15 +277,32 @@ async function tableIsAsBuilt(
   return factsMatch(rows[0], expected);
 }
 
+/**
+ * Runs `fn` inside a savepoint that is rolled back afterwards, so the pinned search_path (and the
+ * lock, which the check no longer needs) does not outlive it in the caller's transaction. A
+ * released savepoint would keep both. `tx` must be in a transaction.
+ */
+async function undone<T>(tx: Executor, fn: () => Promise<T>): Promise<T> {
+  await tx.execute(sql.raw('savepoint audit_verify'));
+  try {
+    return await fn();
+  } finally {
+    await tx.execute(sql.raw('rollback to savepoint audit_verify'));
+    await tx.execute(sql.raw('release savepoint audit_verify'));
+  }
+}
+
 /** The facts of an audit table as the catalog has them now (for tests and diagnosis). */
 export async function auditTableFacts(
   tx: Executor,
   table: 'audit_logs' | 'platform_audit_logs',
 ): Promise<TableFacts | undefined> {
   const statements = factStatements(table);
-  await tx.execute(sql.raw(statements.searchPath));
-  return (await tx.execute<TableFacts & Record<string, unknown>>(sql.raw(statements.facts)))
-    .rows[0];
+  return undone(tx, async () => {
+    await tx.execute(sql.raw(statements.searchPath));
+    return (await tx.execute<TableFacts & Record<string, unknown>>(sql.raw(statements.facts)))
+      .rows[0];
+  });
 }
 
 const SCHEMA_CHANGED: AuditChainResult = { ok: false, rows: 0, brokenAt: 0, reason: 'schema' };
@@ -296,12 +325,9 @@ export async function verifyAuditChain(
   knownHead?: KnownHead,
 ): Promise<AuditChainResult> {
   checkKnownHead(knownHead);
-  // The pinned search_path must not outlive the check in the caller's transaction: a savepoint,
-  // rolled back afterwards, undoes it (and releases the lock, which the check no longer needs).
-  await ctx.tx.execute(sql.raw('savepoint audit_verify'));
-  try {
+  return undone(ctx.tx, async () => {
     if (!(await tableIsAsBuilt(ctx.tx, 'audit_logs', BUSINESS_FACTS))) return SCHEMA_CHANGED;
-    return await verifyRows(
+    return verifyRows(
       async (afterSeq) =>
         (
           await ctx.tx.execute<RawChainRow & Record<string, unknown>>(
@@ -315,10 +341,7 @@ export async function verifyAuditChain(
       'business',
       knownHead,
     );
-  } finally {
-    await ctx.tx.execute(sql.raw('rollback to savepoint audit_verify'));
-    await ctx.tx.execute(sql.raw('release savepoint audit_verify'));
-  }
+  });
 }
 
 // The platform audit log (product-lead ruling, 2026-12-03): events with no business (sign-ins,
@@ -382,20 +405,24 @@ export async function verifyPlatformAuditChain(
   knownHead?: KnownHead,
 ): Promise<AuditChainResult> {
   checkKnownHead(knownHead);
-  return db.transaction(async (tx) => {
-    if (!(await tableIsAsBuilt(tx, 'platform_audit_logs', PLATFORM_FACTS))) return SCHEMA_CHANGED;
-    return verifyRows(
-      async (afterSeq) =>
-        (
-          await tx.execute<RawChainRow & Record<string, unknown>>(
-            sql`select ${sql.raw(RAW_COLUMNS)} from only public.platform_audit_logs
+  // A transaction of the caller's is joined through a savepoint that drizzle releases, so undone()
+  // is what restores the caller's search_path.
+  return db.transaction((tx) =>
+    undone(tx, async () => {
+      if (!(await tableIsAsBuilt(tx, 'platform_audit_logs', PLATFORM_FACTS))) return SCHEMA_CHANGED;
+      return verifyRows(
+        async (afterSeq) =>
+          (
+            await tx.execute<RawChainRow & Record<string, unknown>>(
+              sql`select ${sql.raw(RAW_COLUMNS)} from only public.platform_audit_logs
                 where seq operator(pg_catalog.>) ${afterSeq}::pg_catalog.int8
                 order by public.platform_audit_logs.seq using operator(pg_catalog.<)
                 limit ${PAGE}`,
-          )
-        ).rows,
-      'platform',
-      knownHead,
-    );
-  });
+            )
+          ).rows,
+        'platform',
+        knownHead,
+      );
+    }),
+  );
 }

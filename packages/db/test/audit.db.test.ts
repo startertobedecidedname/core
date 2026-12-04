@@ -2,6 +2,7 @@
 // through audit(), never updated or deleted by any application role, and verifiable.
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { beforeAll, describe, expect, inject, it } from 'vitest';
 import { pgJsonObject, pgJsonString } from '../src/audit/chain.js';
@@ -588,7 +589,7 @@ describe('second review round', () => {
     expect(await verify(id)).toEqual({ ok: true, rows: 3 });
   });
 
-  it('does not trust the database digest function: an owner who replaces it is still caught', async () => {
+  it('does not trust the database digest function: an owner who replaces it is caught (schema)', async () => {
     const id = await freshBusiness();
     await write(id, entry({ meta: { count: 1 } }));
     await write(id, entry({ meta: { count: 2 } }));
@@ -613,14 +614,18 @@ describe('second review round', () => {
         select hash from public.audit_logs where business_id = p_business_id and seq = p_seq
       $f$`);
       await owner.query('commit');
-      expect(await verify(id)).toMatchObject({ ok: false, brokenAt: 1, reason: 'hash' });
+      // The replaced function's fingerprint no longer matches the catalog facts.
+      expect(await verify(id)).toMatchObject({ ok: false, reason: 'schema' });
       expect(await withBusiness(testDb.db, id, (ctx) => verifyAuditChain(ctx, head))).toMatchObject(
-        { ok: false, brokenAt: 1, reason: 'hash' },
+        { ok: false, reason: 'schema' },
       );
     } finally {
       if (original) await owner.query(original);
       owner.release();
     }
+    // With the function as built again, the edited row itself is caught: the hashes are recomputed
+    // in the application, never by the function.
+    expect(await verify(id)).toMatchObject({ ok: false, brokenAt: 1, reason: 'hash' });
   });
 
   it('recomputes the same hash as the database on edge rows', async () => {
@@ -738,6 +743,11 @@ describe('second review round', () => {
         write(id, entry({ meta: meta as AuditEntry['meta'] })),
         JSON.stringify(meta),
       ).rejects.toThrow(TypeError);
+      // The database holds each key to the same format.
+      expect(
+        await rawInsert(id, { ...base, meta: JSON.stringify(meta) }),
+        JSON.stringify(meta),
+      ).toBe('23514');
     }
   });
 
@@ -756,7 +766,7 @@ describe('second review round', () => {
     }
   });
 
-  it('keeps the registered keys the same in audit() and in the database', async () => {
+  it('keeps the registered keys and their formats the same in audit() and in the database', async () => {
     const def = await asAdmin(
       async (c) =>
         (
@@ -765,8 +775,11 @@ describe('second review round', () => {
           )
         ).rows[0]?.def ?? '',
     );
-    const inDb = /ARRAY\[([^\]]*)\]/.exec(def)?.[1]?.match(/'([a-z0-9_]+)'/g) ?? [];
-    expect(inDb.map((w) => w.slice(1, -1)).sort()).toEqual(Object.keys(META_KEYS).sort());
+    const inDb: Record<string, string> = {};
+    for (const [, key = '', format = ''] of def.matchAll(/\('([a-z0-9_]+)', '([a-z]+)'\)/g)) {
+      inDb[key] = format;
+    }
+    expect(inDb).toEqual({ ...META_KEYS });
   });
 
   it('takes only registered subject types, each with its id format', async () => {
@@ -900,8 +913,65 @@ describe('verifyAuditChain() against the table owner changing the table', () => 
   ])('reports %s as schema, before reading a row', async (_label, change, undo) => {
     const { id, head } = await anchoredBusiness();
     await asOwnerChanged(change, undo, async () => {
-      expect(await verdict(id, head)).toMatchObject({ ok: false });
+      expect(await verdict(id, head)).toMatchObject({ ok: false, reason: 'schema' });
     });
+    expect(await verdict(id, head)).toEqual({ ok: true, rows: 2 });
+  });
+
+  // The chain trigger as built, with `edit` applied to its body (`undo` reverses it).
+  const chainTrigger = (from: string, to: string) => `do $d$ declare src text; begin
+      select prosrc into src from pg_proc where oid = 'public.audit_logs_chain'::regproc;
+      execute format('create or replace function public.audit_logs_chain() returns trigger
+        language plpgsql security definer set search_path = pg_catalog, pg_temp as %L',
+        replace(src, ${pgLiteral(from)}, ${pgLiteral(to)}));
+    end $d$`;
+  const pgLiteral = (s: string) => `'${s.replaceAll("'", "''")}'`;
+  const forgedActor = `BEGIN NEW.actor_id := '00000000-0000-4000-8000-000000000000';`;
+
+  it.each([
+    [
+      'a chain trigger function the owner replaced (it forges the actor before hashing)',
+      [chainTrigger('BEGIN', forgedActor)],
+      [chainTrigger(forgedActor, 'BEGIN')],
+    ],
+    [
+      'a disabled append-only trigger',
+      ['alter table audit_logs disable trigger audit_logs_no_update_or_delete'],
+      ['alter table audit_logs enable trigger audit_logs_no_update_or_delete'],
+    ],
+    [
+      'a dropped meta check',
+      ['alter table audit_logs drop constraint audit_logs_meta_check'],
+      ['alter table audit_logs add constraint audit_logs_meta_check check (audit_meta_ok(meta))'],
+    ],
+  ])('reports %s as schema: the write path is checked too', async (_label, change, undo) => {
+    const { id, head } = await anchoredBusiness();
+    await asOwnerChanged(change, undo, async () => {
+      expect(await verdict(id, head)).toMatchObject({ ok: false, reason: 'schema' });
+    });
+    expect(await verdict(id, head)).toEqual({ ok: true, rows: 2 });
+  });
+
+  it('reports a replaced meta check function as schema', async () => {
+    const { id, head } = await anchoredBusiness();
+    const original = await asAdmin(
+      async (c) =>
+        (
+          await c.query<{ def: string }>(
+            `select pg_get_functiondef('audit_meta_ok'::regproc) as def`,
+          )
+        ).rows[0]?.def ?? '',
+    );
+    await asOwnerChanged(
+      [
+        `create or replace function public.audit_meta_ok(m jsonb) returns boolean language sql
+           immutable parallel safe set search_path = pg_catalog as $f$ select true $f$`,
+      ],
+      [original],
+      async () => {
+        expect(await verdict(id, head)).toMatchObject({ ok: false, reason: 'schema' });
+      },
+    );
     expect(await verdict(id, head)).toEqual({ ok: true, rows: 2 });
   });
 
@@ -936,9 +1006,52 @@ describe('verifyAuditChain() against the table owner changing the table', () => 
         'alter table if exists pt_audit_logs_real rename to audit_logs',
       ],
       async () => {
-        expect(await verdict(id, head)).toMatchObject({ ok: false });
+        expect(await verdict(id, head)).toMatchObject({ ok: false, reason: 'schema' });
       },
     );
     expect(await verdict(id, head)).toEqual({ ok: true, rows: 2 });
+  });
+});
+
+describe('the application roles resolve names in public only', () => {
+  const connectionString = (role: 'app_user' | 'app_platform' | 'app_marketplace') =>
+    (testDb.pool(role).options as { connectionString: string }).connectionString;
+
+  it('ignores a search_path the database owner sets: audit() still writes the real chain', async () => {
+    const id = await freshBusiness();
+    await write(id, entry({ meta: { count: 1 } }));
+    const owner = testDb.pool('app_owner');
+    await owner.query('create schema pt_shadow');
+    await owner.query('create table pt_shadow.audit_logs (like public.audit_logs including all)');
+    await owner.query('grant usage on schema pt_shadow to app_user, app_platform, app_marketplace');
+    await owner.query('grant select, insert on pt_shadow.audit_logs to app_user');
+    await owner.query(`alter database "${testDb.name}" set search_path = pt_shadow, public`);
+    try {
+      for (const role of ['app_user', 'app_platform', 'app_marketplace'] as const) {
+        const c = new pg.Client({ connectionString: connectionString(role) });
+        await c.connect();
+        try {
+          expect(
+            (await c.query<{ p: string }>("select current_setting('search_path') as p")).rows[0]?.p,
+            role,
+          ).toBe('public');
+        } finally {
+          await c.end();
+        }
+      }
+      // A fresh pool, so its connection starts under the database's new setting.
+      const fresh = new pg.Pool({ connectionString: connectionString('app_user'), max: 1 });
+      try {
+        await withBusiness(drizzle({ client: fresh }), id, (ctx) =>
+          audit(ctx, entry({ meta: { count: 2 } })),
+        );
+      } finally {
+        await fresh.end();
+      }
+      expect((await list(id)).map((r) => r.seq)).toEqual([1, 2]);
+    } finally {
+      await owner.query(`alter database "${testDb.name}" reset search_path`);
+      await owner.query('drop schema pt_shadow cascade');
+    }
   });
 });

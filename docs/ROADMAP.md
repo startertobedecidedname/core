@@ -189,10 +189,10 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 - As built: the data is `packages/db/seed/businesses.json`, validated by the shared packages at load (geographic zones, the country's currency, valid hours, whole minor-unit prices, unknown fields refused). `pnpm seed` creates and migrates the local `platform_dev` database and writes the businesses (inactive) and their staff memberships. The hours and catalogues are validated fixtures until their tables exist: P1-05 (hours), P1-02 (catalogue) and P0-10 (users for the staff) each extend `seedDatabase()` to write them.
 
 **P0-22 Audit head anchoring.**
-- At least hourly, a job publishes every audit chain head (each business's and the platform chain's) outside the database: to write-once storage with object lock, which this item provisions.
-- A verifier job checks each chain against its last published head (`verifyAuditChain` and `verifyPlatformAuditChain` with the known head, which recompute hashes in the application, not in the database) and alerts on a mismatch: a rewrite or a cut tail.
+- At least hourly, a job publishes every audit chain head (each business's and the platform chain's), and the entries added since the last run, outside the database: to write-once storage with object lock, which this item provisions. The job needs a read grant on every chain and head that no role has today: add it as its own reviewed role.
+- A verifier job checks each chain against its last published head (`verifyAuditChain` and `verifyPlatformAuditChain` with the known head, which recompute hashes and check the table's catalog in the application) and the exported entries against the live ones, and alerts on a mismatch: a rewrite, a cut tail or a changed table (`schema`).
 - Must land before the first production deploy (product-lead ruling): P0-19's production step depends on it; its staging deploys do not.
-- *Accept:* a head is published within the hour after an entry. A chain rewritten by the table owner, or cut, after its head was published raises an alert (tested). A published head cannot be overwritten or deleted before its retention ends.
+- *Accept:* a head is published within the hour after an entry. A chain rewritten by the table owner, or cut, after its head was published raises an alert (tested), and so does a rewrite by a superuser that also forged the catalog (caught by the exported entries). A published head cannot be overwritten or deleted before its retention ends.
 
 ---
 

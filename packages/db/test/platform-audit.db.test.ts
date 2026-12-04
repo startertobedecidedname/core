@@ -235,6 +235,63 @@ describe('the database keeps the platform log append-only', () => {
     }
   });
 
+  it('refuses an owner UPDATE or DELETE that would touch no row: the trigger is statement-level', async () => {
+    const owner = testDb.pool('app_owner');
+    for (const statement of [
+      `update platform_audit_logs set action = 'x.changed' where false`,
+      'delete from platform_audit_logs where false',
+    ]) {
+      await expect(owner.query(statement), statement).rejects.toThrow(
+        /platform_audit_logs is append-only/,
+      );
+    }
+  });
+
+  it('has row-level security on and forced, for the table owner too', async () => {
+    const flags = await asAdmin(async (c) => {
+      const r = await c.query<{ on: boolean; forced: boolean }>(
+        `select relrowsecurity as on, relforcerowsecurity as forced from pg_class
+          where oid = 'public.platform_audit_logs'::regclass`,
+      );
+      return r.rows[0];
+    });
+    expect(flags).toEqual({ on: true, forced: true });
+  });
+
+  it('never shows app_user the numbered row in the error for a refused insert', async () => {
+    await platformAudit(testDb.db, entry());
+    const headHash = (await head())?.hash ?? '';
+    const error: unknown = await testDb
+      .pool()
+      .query(
+        `insert into platform_audit_logs (id, seq, at, actor_type, actor_id, action, subject_type,
+                                          subject_id, meta, prev_hash, hash)
+         values (default, default, default, 'system', null, 'x.probe', 'user', 'x',
+                 '{"email": 1}', default, default)`,
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(sqlState(error)).toBe('23514');
+    const detail = (error as { detail?: string }).detail ?? '';
+    expect(detail).not.toContain(headHash);
+    expect(String(error)).not.toContain(headHash);
+  });
+
+  it('gives no application role EXECUTE on either digest function: only the triggers hash', async () => {
+    const granted = await asAdmin(async (c) => {
+      const r = await c.query<{ x: string }>(
+        `select r || ':' || f as x
+           from unnest(array['app_user', 'app_platform', 'app_marketplace']) as r,
+                unnest(array['audit_log_digest', 'platform_audit_log_digest']) as f
+          where has_function_privilege(r, f::regproc, 'EXECUTE')`,
+      );
+      return r.rows.map((x) => x.x);
+    });
+    expect(granted).toEqual([]);
+  });
+
   it('refuses UPDATE, DELETE and TRUNCATE by app_owner: the trigger rejects them', async () => {
     await platformAudit(testDb.db, entry());
     const owner = testDb.pool('app_owner');
@@ -314,10 +371,11 @@ describe('what a platform entry may hold (nothing personal: an entry can never b
 
   it('takes meta as a flat object of short codes, ids, integers and booleans', async () => {
     for (const meta of [
-      { user: { email: 'x' } },
-      { email: 'person@example.invalid' },
-      { note: 'two words' },
-      { amount: 1.5 },
+      { field: { email: 'x' } },
+      { reference: 'person@example.invalid' },
+      { reason: 'two words' },
+      { count: 1.5 },
+      { email: 'x' },
     ]) {
       const bad = meta as unknown as AuditEntry['meta'];
       await expect(
@@ -346,8 +404,8 @@ describe('verifyPlatformAuditChain()', () => {
   // Each tamper below runs on its own copy of the chain's last rows, then is undone, so the shared
   // chain stays intact for the other tests.
   async function withTamper(statement: (seq: number) => string, check: (seq: number) => unknown) {
-    await platformAudit(testDb.db, entry({ meta: { step: 1 } }));
-    await platformAudit(testDb.db, entry({ meta: { step: 2 } }));
+    await platformAudit(testDb.db, entry({ meta: { count: 1 } }));
+    await platformAudit(testDb.db, entry({ meta: { count: 2 } }));
     const last = (await head())?.seq ?? 0;
     // Saved and restored inside the database, so every value (microseconds included) comes back.
     const saved = `saved_${randomUUID().replaceAll('-', '')}`;
@@ -389,7 +447,7 @@ describe('verifyPlatformAuditChain()', () => {
       $f$`);
     try {
       await withTamper(
-        (seq) => `update platform_audit_logs set meta = '{"step": 99}' where seq = ${String(seq)}`,
+        (seq) => `update platform_audit_logs set meta = '{"count": 99}' where seq = ${String(seq)}`,
         async (seq) => {
           await replace();
           expect(await verify()).toMatchObject({ ok: false, brokenAt: seq, reason: 'hash' });
@@ -400,9 +458,21 @@ describe('verifyPlatformAuditChain()', () => {
     }
   });
 
+  it('reports a changed table (a restrictive policy) as schema, before reading a row', async () => {
+    const owner = testDb.pool('app_owner');
+    try {
+      await owner.query(`create policy pt_hide on platform_audit_logs as restrictive for select
+                           using (strpos(current_query(), 'pg_catalog.to_char') = 0)`);
+      expect(await verify()).toMatchObject({ ok: false, reason: 'schema' });
+    } finally {
+      await owner.query('drop policy if exists pt_hide on platform_audit_logs');
+    }
+    expect(await verify()).toMatchObject({ ok: true });
+  });
+
   it('detects a row whose content was changed', async () => {
     await withTamper(
-      (seq) => `update platform_audit_logs set meta = '{"step": 99}' where seq = ${String(seq)}`,
+      (seq) => `update platform_audit_logs set meta = '{"count": 99}' where seq = ${String(seq)}`,
       async (seq) => {
         expect(await verify()).toMatchObject({ ok: false, brokenAt: seq, reason: 'hash' });
       },
@@ -446,9 +516,9 @@ describe('verifyPlatformAuditChain()', () => {
 
   it('detects a row whose hash was recomputed to hide a change: the next link breaks', async () => {
     await withTamper(
-      (seq) => `update platform_audit_logs set meta = '{"step": 99}',
+      (seq) => `update platform_audit_logs set meta = '{"count": 99}',
           hash = platform_audit_log_digest(prev_hash, seq, at, actor_type, actor_id, action,
-                                           subject_type, subject_id, '{"step": 99}'::jsonb)
+                                           subject_type, subject_id, '{"count": 99}'::jsonb)
         where seq = ${String(seq - 1)}`,
       async (seq) => {
         expect(await verify()).toMatchObject({ ok: false, brokenAt: seq, reason: 'link' });
@@ -466,9 +536,9 @@ describe('verifyPlatformAuditChain()', () => {
             select hash into prev from platform_audit_logs where seq = ${String(seq - 2)};
             for r in select id from platform_audit_logs where seq >= ${String(seq - 1)}
                      order by seq loop
-              update platform_audit_logs set meta = '{"step": 7}', prev_hash = prev,
+              update platform_audit_logs set meta = '{"count": 7}', prev_hash = prev,
                 hash = platform_audit_log_digest(prev, seq, at, actor_type, actor_id, action,
-                                                 subject_type, subject_id, '{"step": 7}'::jsonb)
+                                                 subject_type, subject_id, '{"count": 7}'::jsonb)
                where id = r.id returning hash into prev;
             end loop;
           end $do$`);
@@ -562,7 +632,7 @@ describe('second review round', () => {
   });
 
   it('refuses meta keys that name personal data, and unregistered subject types', async () => {
-    for (const key of ['email_domain', 'ip', 'session_token']) {
+    for (const key of ['email_domain', 'ipaddr', 'session_token', 'msisdn']) {
       const meta = { [key]: 'x' };
       await expect(platformAudit(testDb.db, entry({ meta }))).rejects.toThrow(TypeError);
       expect(await rawInsert({ ...base, meta: JSON.stringify(meta) })).toBe('23514');

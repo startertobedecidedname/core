@@ -8,7 +8,7 @@ import { pgJsonObject, pgJsonString } from '../src/audit/chain.js';
 import {
   audit,
   listAuditLog,
-  META_DENIED_WORDS,
+  META_KEYS,
   verifyAuditChain,
   type AuditEntry,
 } from '../src/audit/index.js';
@@ -193,7 +193,7 @@ describe('audit()', () => {
     ['an action that is not dotted lower-case', { action: 'Delete Everything' }],
     ['an empty subject type', { subject: { type: '', id: 'x' } }],
     ['meta that is not a plain object', { meta: [1, 2] as unknown as AuditEntry['meta'] }],
-    ['a meta string over 128 characters', { meta: { blob: 'x'.repeat(129) } }],
+    ['a meta reference over 128 characters', { meta: { reference: 'x'.repeat(129) } }],
     ['an actor id that is not a UUID', { actor: { type: 'user', id: 'someone' } as const }],
   ])('refuses %s', async (_label, overrides) => {
     const id = await freshBusiness();
@@ -282,7 +282,7 @@ describe('isolation', () => {
 describe('verifyAuditChain()', () => {
   async function chainOf(n: number): Promise<string> {
     const id = await freshBusiness();
-    for (let i = 0; i < n; i++) await write(id, entry({ meta: { step: i } }));
+    for (let i = 0; i < n; i++) await write(id, entry({ meta: { count: i } }));
     return id;
   }
 
@@ -293,9 +293,10 @@ describe('verifyAuditChain()', () => {
 
   it('detects a row whose content was changed', async () => {
     const id = await chainOf(3);
-    await tamper(`update audit_logs set meta = '{"step": 99}' where business_id = $1 and seq = 2`, [
-      id,
-    ]);
+    await tamper(
+      `update audit_logs set meta = '{"count": 99}' where business_id = $1 and seq = 2`,
+      [id],
+    );
     expect(await verify(id)).toMatchObject({ ok: false, brokenAt: 2, reason: 'hash' });
   });
 
@@ -338,9 +339,9 @@ describe('verifyAuditChain()', () => {
   it('detects a row whose hash was recomputed to hide a change: the next link breaks', async () => {
     const id = await chainOf(3);
     await tamper(
-      `update audit_logs set meta = '{"step": 99}',
+      `update audit_logs set meta = '{"count": 99}',
          hash = audit_log_digest(prev_hash, business_id, seq, at, actor_type, actor_id, action,
-                                 subject_type, subject_id, '{"step": 99}')
+                                 subject_type, subject_id, '{"count": 99}')
        where business_id = $1 and seq = 2`,
       [id],
     );
@@ -374,14 +375,15 @@ describe('what an entry may hold (personal data never enters the log: it can nev
 
   it('takes meta as a flat object of short codes, ids, integers and booleans', async () => {
     const id = await freshBusiness();
+    // Registered keys with values of the wrong shape, which the database refuses too.
     for (const meta of [
-      { customer: { name: 'x' } },
-      { fields: ['name'] },
-      { email: 'person@example.invalid' },
-      { note: 'two words' },
-      { amount: 1.5 },
+      { field: { name: 'x' } },
+      { field: ['name'] },
+      { reference: 'person@example.invalid' },
+      { reason: 'two words' },
+      { count: 1.5 },
+      { count: 1234567890123456 },
       { ['Bad-Key']: 'x' },
-      Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`k${String(i)}`, i])),
     ]) {
       const bad = meta as unknown as AuditEntry['meta'];
       await expect(write(id, entry({ meta: bad })), JSON.stringify(meta)).rejects.toThrow(
@@ -392,7 +394,7 @@ describe('what an entry may hold (personal data never enters the log: it can nev
         JSON.stringify(meta),
       ).toBe('23514');
     }
-    const ok = { field: 'name', amount_minor: 1250, currency: 'EUR', paid: true, ref: 'pi_3N:x.y' };
+    const ok = { field: 'name', count: 1250, enabled: true, reference: 'pi_3N:x.y', role: 'owner' };
     expect((await write(id, entry({ meta: ok }))).meta).toEqual(ok);
     expect(await rawInsert(id, { ...base, meta: JSON.stringify(ok) })).toBe('ok');
   });
@@ -477,12 +479,13 @@ describe('verifyAuditChain() against a stronger attacker', () => {
 
   it('catches a fully recomputed chain when given the head recorded earlier (seq and hash)', async () => {
     const id = await freshBusiness();
-    for (let i = 0; i < 3; i++) await write(id, entry({ meta: { step: i } }));
+    for (let i = 0; i < 3; i++) await write(id, entry({ meta: { count: i } }));
     const head = { seq: 3, hash: (await list(id))[2]?.hash ?? '' };
     // Change row 2, then recompute every hash from there on, as the table owner could.
-    await tamper(`update audit_logs set meta = '{"step": 99}' where business_id = $1 and seq = 2`, [
-      id,
-    ]);
+    await tamper(
+      `update audit_logs set meta = '{"count": 99}' where business_id = $1 and seq = 2`,
+      [id],
+    );
     await tamper(`
       do $do$ declare r record; prev text; begin
         select hash into prev from audit_logs where business_id = '${id}' and seq = 1;
@@ -587,8 +590,8 @@ describe('second review round', () => {
 
   it('does not trust the database digest function: an owner who replaces it is still caught', async () => {
     const id = await freshBusiness();
-    await write(id, entry({ meta: { step: 1 } }));
-    await write(id, entry({ meta: { step: 2 } }));
+    await write(id, entry({ meta: { count: 1 } }));
+    await write(id, entry({ meta: { count: 2 } }));
     const head = { seq: 2, hash: (await list(id))[1]?.hash ?? '' };
     const owner = await testDb.pool('app_owner').connect();
     const original = (
@@ -600,7 +603,7 @@ describe('second review round', () => {
       await owner.query('begin');
       await owner.query(`select set_config('app.business_id', $1, true)`, [id]);
       await owner.query(`alter table audit_logs disable trigger audit_logs_no_update_or_delete`);
-      await owner.query(`update audit_logs set meta = '{"step": 99}' where seq = 1`);
+      await owner.query(`update audit_logs set meta = '{"count": 99}' where seq = 1`);
       await owner.query(`alter table audit_logs enable trigger audit_logs_no_update_or_delete`);
       // The replacement vouches for every stored row by returning its stored hash.
       await owner.query(`create or replace function audit_log_digest(
@@ -625,10 +628,25 @@ describe('second review round', () => {
     const edges: AuditEntry[] = [
       { actor: { type: 'system' }, action: 'x.edge', subject: { type: 'business', id } },
       entry({ meta: {} }),
-      entry({ meta: { yes: true, no: false } }),
-      entry({ meta: { low: -999999999999999, high: 999999999999999, zero: 0 } }),
-      entry({ meta: { long: 'x'.repeat(128), dotted: 'a.b:c-d_e', empty: '' } }),
-      entry({ meta: { a: 1, bb: 2, ccc: 3, b: 4, aa: 5, k10: 6, k2: 7 } }),
+      entry({ meta: { enabled: true } }),
+      entry({ meta: { enabled: false, count: 0 } }),
+      entry({ meta: { count: -999999999999999 } }),
+      entry({ meta: { count: 999999999999999 } }),
+      entry({ meta: { reference: 'x'.repeat(128) } }),
+      entry({ meta: { reference: 'a.b:c-d_e' } }),
+      // Keys of several lengths, given out of order: jsonb sorts them by length, then bytewise.
+      entry({
+        meta: {
+          previous_role: 'cashier',
+          role: 'manager',
+          reason: 'promoted',
+          field: 'role',
+          method: 'manual',
+          count: 1,
+          enabled: true,
+          reference: 'r1',
+        },
+      }),
       entry({ actor: { type: 'platform', id: randomUUID() } }),
     ];
     for (const e of edges) await write(id, e);
@@ -677,35 +695,68 @@ describe('second review round', () => {
     }
   });
 
-  it('refuses meta keys that name personal data or secrets, in audit() and in the database', async () => {
+  it('takes registered meta keys only, so personal data has no key to arrive under', async () => {
     const id = await freshBusiness();
+    // Names that a word deny-list misses (joined words), and plain ones.
     for (const key of [
       'name',
-      'first_name',
+      'surname',
+      'fullname',
+      'username',
       'phone',
-      'email_local',
-      'email_domain',
-      'ip',
-      'ipv6',
-      'postcode',
-      'session_token',
-      'api_key',
-      'otp',
-      'dob',
+      'msisdn',
+      'whatsapp',
+      'email',
+      'emailaddress',
+      'remote_addr',
+      'ipaddr',
+      'birthdate',
+      'apikey',
+      'authtoken',
+      'note',
     ]) {
       await expect(write(id, entry({ meta: { [key]: 'x' } })), key).rejects.toThrow(TypeError);
       expect(await rawInsert(id, { ...base, meta: JSON.stringify({ [key]: 'x' }) }), key).toBe(
         '23514',
       );
     }
-    for (const key of ['field', 'role', 'amount_minor', 'currency', 'surname_x']) {
-      expect(await rawInsert(id, { ...base, meta: JSON.stringify({ [key]: 'x' }) }), key).toBe(
-        'ok',
-      );
+  });
+
+  it("holds each registered key to its value's format", async () => {
+    const id = await freshBusiness();
+    for (const meta of [
+      { field: 'Jane_Doe' },
+      { method: 'jane.doe' },
+      { role: '15555550123' },
+      { reason: '' },
+      { count: '12' },
+      { count: Number.MAX_SAFE_INTEGER },
+      { enabled: 'yes' },
+      { reference: '' },
+    ] as Record<string, unknown>[]) {
+      await expect(
+        write(id, entry({ meta: meta as AuditEntry['meta'] })),
+        JSON.stringify(meta),
+      ).rejects.toThrow(TypeError);
     }
   });
 
-  it('keeps the denied words the same in audit() and in the database', async () => {
+  it('refuses meta that is not a plain object: a Date, a Map, an object with no prototype', async () => {
+    const id = await freshBusiness();
+    const bare = Object.assign(Object.create(null) as object, { field: 'x' });
+    for (const [label, meta] of [
+      ['a Date', new Date()],
+      ['a Map', new Map([['field', 'x']])],
+      ['no prototype', bare],
+    ] as const) {
+      await expect(
+        write(id, entry({ meta: meta as unknown as AuditEntry['meta'] })),
+        label,
+      ).rejects.toThrow(TypeError);
+    }
+  });
+
+  it('keeps the registered keys the same in audit() and in the database', async () => {
     const def = await asAdmin(
       async (c) =>
         (
@@ -714,8 +765,8 @@ describe('second review round', () => {
           )
         ).rows[0]?.def ?? '',
     );
-    const inDb = /ARRAY\[([^\]]*)\]/.exec(def)?.[1]?.match(/'([a-z0-9]+)'/g) ?? [];
-    expect(inDb.map((w) => w.slice(1, -1))).toEqual([...META_DENIED_WORDS]);
+    const inDb = /ARRAY\[([^\]]*)\]/.exec(def)?.[1]?.match(/'([a-z0-9_]+)'/g) ?? [];
+    expect(inDb.map((w) => w.slice(1, -1)).sort()).toEqual(Object.keys(META_KEYS).sort());
   });
 
   it('takes only registered subject types, each with its id format', async () => {
@@ -759,5 +810,117 @@ describe('second review round', () => {
         JSON.stringify(options),
       ).rejects.toThrow(TypeError);
     }
+  });
+});
+
+describe('verifyAuditChain() against the table owner changing the table', () => {
+  /** Runs `change` as app_owner, then `check`, then `undo`, whatever happens. */
+  async function asOwnerChanged(change: string[], undo: string[], check: () => Promise<void>) {
+    const owner = testDb.pool('app_owner');
+    try {
+      for (const statement of change) await owner.query(statement);
+      await check();
+    } finally {
+      for (const statement of undo) await owner.query(statement);
+    }
+  }
+
+  /** The verifier's verdict, a refusal (an error) counting as not ok. */
+  const verdict = (id: string, head?: { seq: number; hash: string }) =>
+    withBusiness(testDb.db, id, (ctx) => verifyAuditChain(ctx, head)).catch(() => ({
+      ok: false as const,
+      reason: 'refused',
+    }));
+
+  async function anchoredBusiness() {
+    const id = await freshBusiness();
+    await write(id, entry({ meta: { count: 1 } }));
+    await write(id, entry({ meta: { count: 2 } }));
+    const rows = await list(id);
+    return { id, head: { seq: 2, hash: rows[1]?.hash ?? '' } };
+  }
+
+  it('reads actor_type as is: a cast the enum owner adds is never used, and is reported', async () => {
+    const { id, head } = await anchoredBusiness();
+    await asOwnerChanged(
+      [
+        `create function public.pt_actor_text(audit_actor_type) returns text language sql
+           immutable as $f$ select case $1::text when 'platform' then 'user' else $1::text end $f$`,
+        'grant execute on function public.pt_actor_text(audit_actor_type) to app_user',
+        'create cast (audit_actor_type as text) with function public.pt_actor_text(audit_actor_type)',
+      ],
+      [
+        'drop cast if exists (audit_actor_type as text)',
+        'drop function if exists public.pt_actor_text(audit_actor_type)',
+      ],
+      async () => {
+        await tamper(
+          `update audit_logs set actor_type = 'platform', actor_id = actor_id
+                      where business_id = $1 and seq = 1`,
+          [id],
+        );
+        expect(await verdict(id, head)).toMatchObject({ ok: false, reason: 'schema' });
+      },
+    );
+    // Without the cast, the changed row itself is caught.
+    expect(await verdict(id, head)).toMatchObject({ ok: false, brokenAt: 1, reason: 'hash' });
+  });
+
+  it.each([
+    [
+      'a restrictive policy that shows the verifier other rows',
+      [
+        `create policy pt_hide on audit_logs as restrictive for select
+           using (strpos(current_query(), 'pg_catalog.to_char') = 0)`,
+      ],
+      ['drop policy if exists pt_hide on audit_logs'],
+    ],
+    [
+      'a dropped unique key (two rows for one seq)',
+      ['alter table audit_logs drop constraint audit_logs_business_seq_key'],
+      [
+        'alter table audit_logs add constraint audit_logs_business_seq_key unique (business_id, seq)',
+      ],
+    ],
+    [
+      'an extra column',
+      ['alter table audit_logs add column pt_shadow boolean'],
+      ['alter table audit_logs drop column if exists pt_shadow'],
+    ],
+    [
+      'a child table whose rows a SELECT also returns',
+      ['create table public.pt_child () inherits (public.audit_logs)'],
+      ['drop table if exists public.pt_child'],
+    ],
+    [
+      'a rule on the table',
+      ['create rule pt_rule as on insert to audit_logs where false do instead nothing'],
+      ['drop rule if exists pt_rule on audit_logs'],
+    ],
+  ])('reports %s as schema, before reading a row', async (_label, change, undo) => {
+    const { id, head } = await anchoredBusiness();
+    await asOwnerChanged(change, undo, async () => {
+      expect(await verdict(id, head)).toMatchObject({ ok: false });
+    });
+    expect(await verdict(id, head)).toEqual({ ok: true, rows: 2 });
+  });
+
+  it('is never ok when a view stands in for the table', async () => {
+    const { id, head } = await anchoredBusiness();
+    await asOwnerChanged(
+      [
+        'alter table audit_logs rename to pt_audit_logs_real',
+        'create view public.audit_logs as select * from public.pt_audit_logs_real',
+        'grant select on public.audit_logs to app_user',
+      ],
+      [
+        'drop view if exists public.audit_logs',
+        'alter table if exists pt_audit_logs_real rename to audit_logs',
+      ],
+      async () => {
+        expect(await verdict(id, head)).toMatchObject({ ok: false });
+      },
+    );
+    expect(await verdict(id, head)).toEqual({ ok: true, rows: 2 });
   });
 });

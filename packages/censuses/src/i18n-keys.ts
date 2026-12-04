@@ -284,6 +284,13 @@ function isNotAReference(id: ts.Identifier): boolean {
  * that is not called, an object key, a renaming) hands out the factory where the census cannot
  * follow it. Renamed imports and exports are reported separately.
  */
+/** True for a qualified name that is the target of `import gt = i18n.getTranslator`, an alias. */
+function inImportEquals(name: ts.QualifiedName): boolean {
+  let node: ts.Node = name;
+  while (ts.isQualifiedName(node.parent)) node = node.parent;
+  return ts.isImportEqualsDeclaration(node.parent);
+}
+
 function isPlainFactoryUse(id: ts.Identifier): boolean {
   const p = id.parent;
   if (ts.isCallExpression(p) && p.expression === id) return true;
@@ -302,7 +309,7 @@ function isPlainFactoryUse(id: ts.Identifier): boolean {
     (ts.isVariableDeclaration(p) && p.name === id) ||
     ts.isTypeQueryNode(p) ||
     ts.isTypeReferenceNode(p) ||
-    ts.isQualifiedName(p)
+    (ts.isQualifiedName(p) && !inImportEquals(p))
   );
 }
 
@@ -417,13 +424,16 @@ function scanFile(file: SourceFile, uses: KeyUse[], exceptions: Exception[]) {
         'a translator must be bound to a local, unexported const and called directly, so its keys can be checked',
       );
     }
-    if (ts.isElementAccessExpression(node)) {
-      const name = literalText(node.argumentExpression);
+    // `i18n['getTranslator']` and `const { ['getTranslator']: g } = i18n`.
+    if (ts.isElementAccessExpression(node) || ts.isComputedPropertyName(node)) {
+      const name = literalText(
+        ts.isElementAccessExpression(node) ? node.argumentExpression : node.expression,
+      );
       if (name !== undefined && FACTORIES.has(name)) {
         report(
           node,
           'i18n/unresolved-translator',
-          `translator factory "${name}" is reached by element access; call it directly`,
+          `translator factory "${name}" is reached by a computed name; call it directly`,
         );
       }
     }

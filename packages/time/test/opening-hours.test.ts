@@ -481,14 +481,12 @@ describe('slot alignment (product-lead ruling, 2026-12-03)', () => {
 
   it('a step that divides the day but not the hour is counted from local midnight (45 minutes)', () => {
     const hours = hoursIn('Africa/Nairobi', {
-      weekly: [{ day: 1, opens: '09:10', closes: '12:00' }],
+      weekly: [{ day: 1, opens: '10:00', closes: '12:00' }],
     });
     const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-06-01'), { stepMinutes: 45 });
-    expect(labels(slots, 'Africa/Nairobi')).toEqual([
-      '2026-06-01T09:45:00',
-      '2026-06-01T10:30:00',
-      '2026-06-01T11:15:00',
-    ]);
+    // Midnight grid: ..., 09:45, 10:30, 11:15, 12:00. A grid anchored to the hour or to the
+    // opening time would start at 10:00 instead, so opening at 10:00 costs the first 30 minutes.
+    expect(labels(slots, 'Africa/Nairobi')).toEqual(['2026-06-01T10:30:00', '2026-06-01T11:15:00']);
   });
 
   it('an overnight interval keeps the same grid after midnight', () => {

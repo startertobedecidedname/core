@@ -4,7 +4,14 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { beforeAll, describe, expect, inject, it } from 'vitest';
-import { audit, listAuditLog, verifyAuditChain, type AuditEntry } from '../src/audit/index.js';
+import { pgJsonObject, pgJsonString } from '../src/audit/chain.js';
+import {
+  audit,
+  listAuditLog,
+  META_DENIED_WORDS,
+  verifyAuditChain,
+  type AuditEntry,
+} from '../src/audit/index.js';
 import { withBusiness } from '../src/tenancy/context.js';
 import { createTestBusiness, useTestDatabase } from '../src/testing/index.js';
 
@@ -54,6 +61,23 @@ function sqlState(e: unknown): string | undefined {
     if ('code' in x && typeof x.code === 'string') return x.code;
   }
   return undefined;
+}
+
+/**
+ * Resolves once `client`'s backend is waiting on a lock (pg_stat_activity), so a race is observed
+ * by the database's own state, not by sleeping on the wall clock. Fails after 200 checks.
+ */
+async function waitUntilBlocked(pid: number): Promise<void> {
+  for (let i = 0; i < 200; i++) {
+    const { rows } = await asAdmin((c) =>
+      c.query<{ w: string | null }>(
+        'select wait_event_type as w from pg_stat_activity where pid = $1',
+        [pid],
+      ),
+    );
+    if (rows[0]?.w === 'Lock') return;
+  }
+  throw new Error(`backend ${String(pid)} never waited on a lock`);
 }
 
 /** A raw insert as app_user under `businessId`: the SQLSTATE it fails with, or 'ok'. */
@@ -241,6 +265,9 @@ describe('isolation', () => {
   });
 
   it('refuses an entry for another business, even in raw SQL', async () => {
+    // Refused by row-level security. The first policy to refuse it is audit_chain_heads' (the
+    // trigger touches the other business's head first); audit_logs' own policy body is checked by
+    // the tenancy coverage test.
     await expect(
       withBusiness(testDb.db, a, (ctx) =>
         ctx.tx.execute(
@@ -479,6 +506,8 @@ describe('concurrent writers for one business', () => {
   /** A raw app_user session inside a transaction for `businessId`, at `isolation`. */
   async function session(businessId: string, isolation = 'read committed') {
     const client = await testDb.pool().connect();
+    const pid = (await client.query<{ pid: number }>('select pg_backend_pid() as pid')).rows[0]
+      ?.pid;
     await client.query(`begin isolation level ${isolation}`);
     await client.query(`select set_config('app.business_id', $1, true)`, [businessId]);
     const insert = () =>
@@ -487,7 +516,7 @@ describe('concurrent writers for one business', () => {
          values ($1, 'system', 'x.race', 'business', 'x') returning seq`,
         [businessId],
       );
-    return { client, insert };
+    return { client, insert, pid: pid ?? -1 };
   }
 
   it('takes turns: the second waits for the first to commit, then follows it', async () => {
@@ -502,7 +531,7 @@ describe('concurrent writers for one business', () => {
         settled = true;
         return r;
       });
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await waitUntilBlocked(two.pid);
       expect(settled).toBe(false); // parked behind the first writer
       await one.client.query('commit');
       expect((await second).rows[0]?.seq).toBe('3');
@@ -535,4 +564,200 @@ describe('concurrent writers for one business', () => {
       expect(await verify(id)).toEqual({ ok: true, rows: 2 });
     },
   );
+});
+
+describe('second review round', () => {
+  it('ignores a client-chosen id, so INSERT ... ON CONFLICT DO NOTHING cannot leave a gap', async () => {
+    const id = await freshBusiness();
+    const fixed = randomUUID();
+    const insert = (onConflict: string) =>
+      withBusiness(testDb.db, id, (ctx) =>
+        ctx.tx.execute(
+          sql.raw(`insert into audit_logs (id, business_id, actor_type, action, subject_type,
+                                           subject_id)
+                   values ('${fixed}', '${id}', 'system', 'x.retry', 'business', 'x') ${onConflict}`),
+        ),
+      );
+    await insert('');
+    await insert('on conflict do nothing');
+    await write(id);
+    expect((await list(id)).map((r) => r.seq)).toEqual([1, 2, 3]);
+    expect(await verify(id)).toEqual({ ok: true, rows: 3 });
+  });
+
+  it('does not trust the database digest function: an owner who replaces it is still caught', async () => {
+    const id = await freshBusiness();
+    await write(id, entry({ meta: { step: 1 } }));
+    await write(id, entry({ meta: { step: 2 } }));
+    const head = { seq: 2, hash: (await list(id))[1]?.hash ?? '' };
+    const owner = await testDb.pool('app_owner').connect();
+    const original = (
+      await owner.query<{ def: string }>(
+        `select pg_get_functiondef('audit_log_digest'::regproc) as def`,
+      )
+    ).rows[0]?.def;
+    try {
+      await owner.query('begin');
+      await owner.query(`select set_config('app.business_id', $1, true)`, [id]);
+      await owner.query(`alter table audit_logs disable trigger audit_logs_no_update_or_delete`);
+      await owner.query(`update audit_logs set meta = '{"step": 99}' where seq = 1`);
+      await owner.query(`alter table audit_logs enable trigger audit_logs_no_update_or_delete`);
+      // The replacement vouches for every stored row by returning its stored hash.
+      await owner.query(`create or replace function audit_log_digest(
+          p_prev_hash text, p_business_id uuid, p_seq bigint, p_at timestamptz,
+          p_actor_type audit_actor_type, p_actor_id uuid, p_action text, p_subject_type text,
+          p_subject_id text, p_meta jsonb) returns text language sql stable as $f$
+        select hash from public.audit_logs where business_id = p_business_id and seq = p_seq
+      $f$`);
+      await owner.query('commit');
+      expect(await verify(id)).toMatchObject({ ok: false, brokenAt: 1, reason: 'hash' });
+      expect(await withBusiness(testDb.db, id, (ctx) => verifyAuditChain(ctx, head))).toMatchObject(
+        { ok: false, brokenAt: 1, reason: 'hash' },
+      );
+    } finally {
+      if (original) await owner.query(original);
+      owner.release();
+    }
+  });
+
+  it('recomputes the same hash as the database on edge rows', async () => {
+    const id = await freshBusiness();
+    const edges: AuditEntry[] = [
+      { actor: { type: 'system' }, action: 'x.edge', subject: { type: 'business', id } },
+      entry({ meta: {} }),
+      entry({ meta: { yes: true, no: false } }),
+      entry({ meta: { low: -999999999999999, high: 999999999999999, zero: 0 } }),
+      entry({ meta: { long: 'x'.repeat(128), dotted: 'a.b:c-d_e', empty: '' } }),
+      entry({ meta: { a: 1, bb: 2, ccc: 3, b: 4, aa: 5, k10: 6, k2: 7 } }),
+      entry({ actor: { type: 'platform', id: randomUUID() } }),
+    ];
+    for (const e of edges) await write(id, e);
+    expect(await verify(id)).toEqual({ ok: true, rows: edges.length });
+  });
+
+  it('renders JSON exactly as Postgres does, escapes and key order included', async () => {
+    const odd = 'quote " back \\ tab \t nl \n cr \r ff \f bs \b bell \u0007';
+    const fields = {
+      zz: pgJsonString(odd),
+      a: pgJsonString('non-ascii é'),
+      bb: '12',
+      b: 'null',
+      ab: 'true',
+    };
+    const fromDb = await asAdmin(async (c) => {
+      const r = await c.query<{ t: string }>(
+        `select jsonb_build_object('zz', $1::text, 'a', $2::text, 'bb', 12, 'b', null,
+                                   'ab', true)::text as t`,
+        [odd, 'non-ascii é'],
+      );
+      return r.rows[0]?.t;
+    });
+    expect(pgJsonObject(fields)).toBe(fromDb);
+  });
+
+  it('refuses a malformed known head, and accepts an intact chain against its recorded head', async () => {
+    const id = await freshBusiness();
+    await write(id);
+    const recorded = { seq: 1, hash: (await list(id))[0]?.hash ?? '' };
+    expect(await withBusiness(testDb.db, id, (ctx) => verifyAuditChain(ctx, recorded))).toEqual({
+      ok: true,
+      rows: 1,
+    });
+    for (const bad of [
+      { seq: Number.NaN, hash: recorded.hash },
+      { seq: -5, hash: recorded.hash },
+      { seq: 0, hash: recorded.hash },
+      { seq: 1.5, hash: recorded.hash },
+      { seq: 1, hash: 'deadbeef' },
+    ]) {
+      await expect(
+        withBusiness(testDb.db, id, (ctx) => verifyAuditChain(ctx, bad)),
+        JSON.stringify(bad),
+      ).rejects.toThrow(TypeError);
+    }
+  });
+
+  it('refuses meta keys that name personal data or secrets, in audit() and in the database', async () => {
+    const id = await freshBusiness();
+    for (const key of [
+      'name',
+      'first_name',
+      'phone',
+      'email_local',
+      'email_domain',
+      'ip',
+      'ipv6',
+      'postcode',
+      'session_token',
+      'api_key',
+      'otp',
+      'dob',
+    ]) {
+      await expect(write(id, entry({ meta: { [key]: 'x' } })), key).rejects.toThrow(TypeError);
+      expect(await rawInsert(id, { ...base, meta: JSON.stringify({ [key]: 'x' }) }), key).toBe(
+        '23514',
+      );
+    }
+    for (const key of ['field', 'role', 'amount_minor', 'currency', 'surname_x']) {
+      expect(await rawInsert(id, { ...base, meta: JSON.stringify({ [key]: 'x' }) }), key).toBe(
+        'ok',
+      );
+    }
+  });
+
+  it('keeps the denied words the same in audit() and in the database', async () => {
+    const def = await asAdmin(
+      async (c) =>
+        (
+          await c.query<{ def: string }>(
+            `select pg_get_functiondef('audit_meta_ok'::regproc) as def`,
+          )
+        ).rows[0]?.def ?? '',
+    );
+    const inDb = /ARRAY\[([^\]]*)\]/.exec(def)?.[1]?.match(/'([a-z0-9]+)'/g) ?? [];
+    expect(inDb.map((w) => w.slice(1, -1))).toEqual([...META_DENIED_WORDS]);
+  });
+
+  it('takes only registered subject types, each with its id format', async () => {
+    const id = await freshBusiness();
+    for (const subject of [
+      { type: 'customer', id: 'JaneDoe' },
+      { type: 'user', id: '15555550123' },
+      { type: 'membership', id: 'not-a-uuid' },
+      { type: 'toString', id: randomUUID() },
+    ]) {
+      await expect(write(id, entry({ subject })), subject.type).rejects.toThrow(TypeError);
+    }
+    expect((await write(id, entry({ subject: { type: 'user', id: randomUUID() } }))).seq).toBe(1);
+  });
+
+  it('gives app_user exactly SELECT and INSERT on audit_logs, and nothing on the heads', async () => {
+    const privileges = await asAdmin(async (c) => {
+      const r = await c.query<{ t: string; p: string }>(
+        `select t, p from unnest(array['audit_logs', 'audit_chain_heads']) as t,
+                unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES',
+                             'TRIGGER']) as p
+         where has_table_privilege('app_user', t, p)
+            or (p in ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES')
+                and has_any_column_privilege('app_user', t, p))
+         order by t, p`,
+      );
+      return r.rows.map((x) => `${x.t}:${x.p}`);
+    });
+    expect(privileges).toEqual(['audit_logs:INSERT', 'audit_logs:SELECT']);
+  });
+
+  it('refuses a malformed page request', async () => {
+    for (const options of [
+      { afterSeq: Number.NaN },
+      { afterSeq: -1 },
+      { limit: 0 },
+      { limit: 1001 },
+    ]) {
+      await expect(
+        withBusiness(testDb.db, a, (ctx) => listAuditLog(ctx, options)),
+        JSON.stringify(options),
+      ).rejects.toThrow(TypeError);
+    }
+  });
 });

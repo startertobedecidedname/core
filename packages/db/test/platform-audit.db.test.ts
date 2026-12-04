@@ -66,6 +66,20 @@ function sqlState(e: unknown): string | undefined {
   return undefined;
 }
 
+/** Resolves once backend `pid` waits on a lock: the database's own state, not a wall-clock sleep. */
+async function waitUntilBlocked(pid: number): Promise<void> {
+  for (let i = 0; i < 200; i++) {
+    const { rows } = await asAdmin((c) =>
+      c.query<{ w: string | null }>(
+        'select wait_event_type as w from pg_stat_activity where pid = $1',
+        [pid],
+      ),
+    );
+    if (rows[0]?.w === 'Lock') return;
+  }
+  throw new Error(`backend ${String(pid)} never waited on a lock`);
+}
+
 const outcome = (p: Promise<unknown>) =>
   p.then(
     () => 'ok',
@@ -173,6 +187,7 @@ describe('platformAudit()', () => {
       c.query(`insert into platform_audit_logs (actor_type, action, subject_type, subject_id)
                values ('system', 'x.race', 'user', 'x')`);
     try {
+      const pid = (await two.query<{ pid: number }>('select pg_backend_pid() as pid')).rows[0]?.pid;
       await one.query('begin');
       await two.query('begin');
       await insert(one);
@@ -180,7 +195,7 @@ describe('platformAudit()', () => {
       const second = insert(two).then(() => {
         settled = true;
       });
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await waitUntilBlocked(pid ?? -1);
       expect(settled).toBe(false); // parked behind the first writer's lock on the head
       await one.query('commit');
       await second;
@@ -246,6 +261,28 @@ describe('the database keeps the platform log append-only', () => {
         );
       }
     }
+  });
+
+  it('gives each role exactly its privileges on the log, and none on the head', async () => {
+    const privileges = await asAdmin(async (c) => {
+      const r = await c.query<{ x: string }>(
+        `select r || ':' || t || ':' || p as x
+           from unnest(array['app_user', 'app_platform', 'app_marketplace']) as r,
+                unnest(array['platform_audit_logs', 'platform_audit_chain_head']) as t,
+                unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES',
+                             'TRIGGER']) as p
+          where has_table_privilege(r, t, p)
+             or (p in ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES')
+                 and has_any_column_privilege(r, t, p))
+          order by 1`,
+      );
+      return r.rows.map((x) => x.x);
+    });
+    expect(privileges).toEqual([
+      'app_platform:platform_audit_logs:INSERT',
+      'app_platform:platform_audit_logs:SELECT',
+      'app_user:platform_audit_logs:INSERT',
+    ]);
   });
 
   it('gives app_marketplace no grant on the log', async () => {
@@ -334,6 +371,34 @@ describe('verifyPlatformAuditChain()', () => {
     }
     expect(await verify()).toMatchObject({ ok: true });
   }
+
+  it('does not trust the database digest function: an owner who replaces it is still caught', async () => {
+    const owner = testDb.pool('app_owner');
+    const original = (
+      await owner.query<{ def: string }>(
+        `select pg_get_functiondef('platform_audit_log_digest'::regproc) as def`,
+      )
+    ).rows[0]?.def;
+    const replace = () =>
+      // The replacement vouches for every stored row by returning its stored hash.
+      owner.query(`create or replace function platform_audit_log_digest(
+          p_prev_hash text, p_seq bigint, p_at timestamptz, p_actor_type audit_actor_type,
+          p_actor_id uuid, p_action text, p_subject_type text, p_subject_id text, p_meta jsonb)
+          returns text language sql stable as $f$
+        select hash from public.platform_audit_logs where seq = p_seq
+      $f$`);
+    try {
+      await withTamper(
+        (seq) => `update platform_audit_logs set meta = '{"step": 99}' where seq = ${String(seq)}`,
+        async (seq) => {
+          await replace();
+          expect(await verify()).toMatchObject({ ok: false, brokenAt: seq, reason: 'hash' });
+        },
+      );
+    } finally {
+      if (original) await owner.query(original);
+    }
+  });
 
   it('detects a row whose content was changed', async () => {
     await withTamper(
@@ -458,6 +523,53 @@ describe('the platform hash', () => {
       return r.rows[0]?.d;
     });
     expect(Object.values(row)).not.toContain(business);
+  });
+});
+
+describe('second review round', () => {
+  it('ignores a client-chosen id, so INSERT ... ON CONFLICT DO NOTHING cannot leave a gap', async () => {
+    const before = (await head())?.seq ?? 0;
+    const fixed = randomUUID();
+    const insert = (onConflict: string) =>
+      testDb.pool().query(
+        `insert into platform_audit_logs (id, actor_type, action, subject_type, subject_id)
+         values ($1, 'system', 'x.retry', 'user', 'x') ${onConflict}`,
+        [fixed],
+      );
+    await insert('');
+    await insert('on conflict do nothing');
+    await platformAudit(testDb.db, entry());
+    expect((await all()).filter((r) => r.seq > before).map((r) => r.seq)).toEqual([
+      before + 1,
+      before + 2,
+      before + 3,
+    ]);
+    expect(await verify()).toMatchObject({ ok: true });
+  });
+
+  it('refuses a malformed known head or page request', async () => {
+    const h = await head();
+    for (const bad of [
+      { seq: Number.NaN, hash: h?.hash ?? '' },
+      { seq: -5, hash: h?.hash ?? '' },
+      { seq: 1, hash: 'deadbeef' },
+    ]) {
+      await expect(verify(bad), JSON.stringify(bad)).rejects.toThrow(TypeError);
+    }
+    for (const options of [{ afterSeq: -1 }, { limit: 0 }, { limit: Number.NaN }]) {
+      await expect(listPlatformAuditLog(platformDb(), options)).rejects.toThrow(TypeError);
+    }
+  });
+
+  it('refuses meta keys that name personal data, and unregistered subject types', async () => {
+    for (const key of ['email_domain', 'ip', 'session_token']) {
+      const meta = { [key]: 'x' };
+      await expect(platformAudit(testDb.db, entry({ meta }))).rejects.toThrow(TypeError);
+      expect(await rawInsert({ ...base, meta: JSON.stringify(meta) })).toBe('23514');
+    }
+    await expect(
+      platformAudit(testDb.db, entry({ subject: { type: 'customer', id: randomUUID() } })),
+    ).rejects.toThrow(TypeError);
   });
 });
 

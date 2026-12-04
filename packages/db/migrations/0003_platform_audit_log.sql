@@ -64,6 +64,9 @@ BEGIN
     VALUES ('platform', 0, '') ON CONFLICT (chain) DO NOTHING;
   SELECT h.seq, h.hash INTO head FROM public.platform_audit_chain_head h
    WHERE h.chain = 'platform' FOR UPDATE;
+  -- The id is the database's too: a client-chosen id could make an INSERT ... ON CONFLICT DO
+  -- NOTHING skip the row after the head had moved on, leaving a permanent gap.
+  NEW.id := gen_random_uuid();
   NEW.seq := head.seq + 1;
   NEW.prev_hash := head.hash;
   NEW.at := clock_timestamp();

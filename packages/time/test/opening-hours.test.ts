@@ -529,4 +529,21 @@ describe('slot alignment (product-lead ruling, 2026-12-03)', () => {
       '2026-11-01T07:30:00Z', // 02:30 EST
     ]);
   });
+
+  it('the duration is separate from the step: 25-minute slots on the 15-minute grid', () => {
+    const hours = hoursIn('Africa/Nairobi', {
+      weekly: [{ day: 1, opens: '09:10', closes: '10:30' }],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-06-01'), {
+      stepMinutes: 15,
+      durationMinutes: 25,
+    });
+    // Starts on :00/:15/:30/:45; 10:15 is on the grid but 25 minutes do not fit before 10:30.
+    expect(labels(slots, 'Africa/Nairobi')).toEqual([
+      '2026-06-01T09:15:00',
+      '2026-06-01T09:30:00',
+      '2026-06-01T09:45:00',
+      '2026-06-01T10:00:00',
+    ]);
+  });
 });

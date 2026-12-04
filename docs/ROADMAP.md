@@ -183,6 +183,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 **P0-21 Seed data and dev fixtures.**
 - The six fictional businesses above, with catalogues, hours and staff, through a single `pnpm seed`.
 - *Accept:* the seed is idempotent, and every edge case in the table above is present.
+- As built: the data is `packages/db/seed/businesses.json`, validated by the shared packages at load (geographic zones, the country's currency, valid hours, whole minor-unit prices, unknown fields refused). `pnpm seed` creates and migrates the local `platform_dev` database and writes the businesses (inactive) and their staff memberships. The hours and catalogues are validated fixtures until their tables exist: P1-05 (hours), P1-02 (catalogue) and P0-10 (users for the staff) each extend `seedDatabase()` to write them.
 
 ---
 
@@ -242,7 +243,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 
 **P1-02 Catalogue model.**
 - Categories, items, variants, option groups (min/max) and options with price deltas, images, availability flags, and sort order. All tenant-scoped.
-- *Accept:* the isolation kit covers it. Option min/max rules are validated server-side. Prices use the money type (census).
+- *Accept:* the isolation kit covers it. Option min/max rules are validated server-side. Prices use the money type (census). `pnpm seed` writes the seed catalogues (P0-21).
 
 **P1-03 Catalogue editor (dashboard).**
 - Create, edit, reorder and hide items, categories and options, with image upload.
@@ -259,7 +260,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 
 **P1-05 Opening hours and ordering windows.**
 - Weekly hours, holiday exceptions, and "closed now" or "opens at" labels in the business's time zone. Optional scheduled-for-later orders.
-- *Accept:* DST tests for Lisbon and Austin. The storefront refuses an order outside the hours (API test).
+- *Accept:* DST tests for Lisbon and Austin. The storefront refuses an order outside the hours (API test). `pnpm seed` writes the seed hours (P0-21).
 
 **P1-06 Tax rates.**
 - Business-defined rates (name, `rate_ppm` in integer parts per million from 0 to 1000000, inclusive or exclusive; 8.875% = `88750`; ARCHITECTURE §4), assigned per item or category, with a default and a rounding mode. Branded `Ppm` and `Bps` types and a named tax helper that takes all of a line's rates keep the two units apart and check the range.

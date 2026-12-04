@@ -428,6 +428,115 @@ describe('breaking-change detection', () => {
     ]);
   });
 
+  // Named schemas, in the shapes zod emits: `Item.nullable()` is `{ nullable, allOf: [$ref] }`.
+  const withNamed = (
+    req: OpenAPIV3.SchemaObject,
+    res: OpenAPIV3.SchemaObject,
+    schemas: Record<string, OpenAPIV3.SchemaObject>,
+  ) => {
+    const d = shaped(req, res);
+    d.components = { schemas: structuredClone(schemas) };
+    return d;
+  };
+  const card: OpenAPIV3.SchemaObject = {
+    type: 'object',
+    required: ['last4', 'brand'],
+    properties: { last4: { type: 'string' }, brand: { type: 'string' } },
+  };
+  const bank: OpenAPIV3.SchemaObject = {
+    type: 'object',
+    required: ['iban'],
+    properties: { iban: { type: 'string' } },
+  };
+  const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+
+  it('flags a named schema made nullable in a response, or no longer nullable in a request', () => {
+    const res = (nullable: boolean): OpenAPIV3.SchemaObject => ({
+      type: 'object',
+      required: ['card'],
+      properties: { card: nullable ? { nullable: true, allOf: [ref('Card')] } : ref('Card') },
+    });
+    const req = (nullable: boolean): OpenAPIV3.SchemaObject => ({
+      type: 'object',
+      properties: { card: nullable ? { nullable: true, allOf: [ref('Card')] } : ref('Card') },
+    });
+    const at = (reqNull: boolean, resNull: boolean) =>
+      withNamed(req(reqNull), res(resNull), { Card: card });
+    expect(contractBreaks(at(false, false), at(true, false))).toEqual([]);
+    expect(contractBreaks(at(true, false), at(false, true))).toEqual([
+      'POST /orders: request body.card no longer accepts null',
+      'POST /orders: response 200 body.card may now be null',
+    ]);
+  });
+
+  it('flags a change inside a named schema that a union reaches, in a request or a response', () => {
+    const union: OpenAPIV3.SchemaObject = { oneOf: [ref('Card'), ref('Bank')] };
+    const req = { type: 'object', properties: { pay: union } } as OpenAPIV3.SchemaObject;
+    const res = {
+      type: 'object',
+      required: ['pay'],
+      properties: { pay: union },
+    } as OpenAPIV3.SchemaObject;
+    const before = withNamed(req, res, { Card: card, Bank: bank });
+    expect(contractBreaks(before, withNamed(req, res, { Card: card, Bank: bank }))).toEqual([]);
+    const fewer = structuredClone(card);
+    fewer.required = ['last4'];
+    expect(contractBreaks(before, withNamed(req, res, { Card: fewer, Bank: bank }))).toEqual([
+      'POST /orders: request body.pay changed a union (anyOf, oneOf or allOf), which the check cannot compare',
+      'POST /orders: response 200 body.pay changed a union (anyOf, oneOf or allOf), which the check cannot compare',
+    ]);
+    // A recursive member is expanded once, not forever.
+    const tree: OpenAPIV3.SchemaObject = {
+      type: 'object',
+      properties: { kids: { type: 'array', items: { anyOf: [ref('Tree'), ref('Card')] } } },
+    };
+    const recursive = withNamed(
+      req,
+      { type: 'object', properties: { t: ref('Tree') } },
+      {
+        Card: card,
+        Bank: bank,
+        Tree: tree,
+      },
+    );
+    expect(contractBreaks(recursive, structuredClone(recursive))).toEqual([]);
+  });
+
+  it('flags a request field removed from an object that refuses unknown fields', () => {
+    const closed = structuredClone(request);
+    closed.additionalProperties = false;
+    const fewer = structuredClone(closed);
+    delete fewer.properties?.kind;
+    fewer.required = [];
+    expect(contractBreaks(shaped(closed, response), shaped(fewer, response))).toEqual([
+      'POST /orders: request body.kind is no longer accepted',
+    ]);
+    // An open object ignores the field a client still sends: compatible.
+    const open = structuredClone(request);
+    delete open.properties?.kind;
+    open.required = [];
+    expect(contractBreaks(shaped(request, response), shaped(open, response))).toEqual([]);
+  });
+
+  it('fails closed on a keyword it does not compare, and ignores documentation keywords', () => {
+    expect(
+      edit((req, res) => {
+        prop(req, 'kind').description = 'how the order reaches the customer';
+        prop(res, 'id').example = 'ord_1';
+        prop(res, 'id').deprecated = true;
+      }),
+    ).toEqual([]);
+    expect(
+      edit((req, res) => {
+        prop(req, 'kind').not = { type: 'string', enum: ['pickup'] };
+        prop(res, 'status').readOnly = true;
+      }),
+    ).toEqual([
+      'POST /orders: request body.kind changed not, which the check cannot compare',
+      'POST /orders: response 200 body.status changed readOnly, which the check cannot compare',
+    ]);
+  });
+
   it('passes when there is no base contract yet', () => {
     expect(contractProblems(undefined, base)).toEqual([]);
   });

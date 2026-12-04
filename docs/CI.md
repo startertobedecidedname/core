@@ -61,9 +61,11 @@ Gates 7, 11, 12 and 14 are added by their roadmap items (P0-17, P0-15, P1-30 and
   - a changed type anywhere (parameter, request or response, record values included), a request field that gains a type, a request field that no longer accepts `null`, or a response field that may now be `null`;
   - a request enum value removed, or an enum added where any value was accepted;
   - a request constraint tightened (a lower `maxLength`, `maxItems`, `maxProperties` or `maximum`, a higher `min*`, a new or changed `pattern`, `format`, `multipleOf` or exclusive bound, `uniqueItems`, or `additionalProperties: false`), or a response constraint loosened (the same keywords, the other way), or a response field that loses its type;
-  - any change to an `anyOf`, `oneOf` or `allOf` schema (other than a lone `allOf` member), which the check cannot compare member by member: it fails closed;
+  - any change to an `anyOf`, `oneOf` or `allOf` schema (other than a lone `allOf` member), including a change to a named schema it reaches, which the check cannot compare member by member: it fails closed;
+  - a request field removed from an object that refuses unknown fields (`additionalProperties: false`);
+  - a change to any schema keyword the check does not compare (`not`, `discriminator`, `readOnly`, `default` and the rest; only `description`, `title`, `example(s)`, `deprecated` and `externalDocs` are free): it fails closed;
   - a response field removed, or no longer always present, at any depth.
-- Additions are compatible, including new response enum values: clients must handle unknown values (error codes grow). A lone `allOf` member (an optional named schema) is compared as that schema, and recursive schemas are walked once. A change the check cannot classify as compatible counts as breaking.
+- Additions are compatible, including new response enum values: clients must handle unknown values (error codes grow). A lone `allOf` member (an optional or nullable named schema) is compared as that schema, keeping the wrapper's `nullable`, and recursive schemas are walked once. A change the check cannot classify as compatible counts as breaking.
 - A base whose contract file exists but cannot be read or parsed fails the check; it never passes as "no base".
 
 ### Mutation-residue scan

@@ -11,8 +11,9 @@
 // - a response field removed, or no longer always present, at any depth.
 // Additions are compatible: new operations, statuses, optional request fields, response fields and
 // request enum values. A new response enum value is compatible too: clients must handle unknown
-// values (error codes grow). Schemas combined with anyOf, oneOf or allOf are compared as a whole
-// by the snapshot review only.
+// values (error codes grow). A schema combined with anyOf, oneOf or allOf is compared whole, with
+// its named schemas expanded: any change to it is breaking. So is a change to any keyword the check
+// does not know: it fails closed.
 import type { OpenAPIV3 } from 'openapi-types';
 import { buildApp } from './app.js';
 
@@ -78,12 +79,75 @@ function requiredParams(doc: OpenAPIV3.Document, op: OpenAPIV3.OperationObject):
 type Schema = OpenAPIV3.SchemaObject;
 type Mode = 'request' | 'response';
 
-/** A schema with a lone `allOf` member (what zod emits for an optional named schema) unwrapped. */
+/**
+ * A schema with a lone `allOf` member (what zod emits for an optional or nullable named schema)
+ * unwrapped. The wrapper's own keywords (`nullable`, a description) stay, over the member's.
+ */
 function unwrap(doc: OpenAPIV3.Document, raw: Schema | Ref | undefined): Schema | undefined {
   let s = resolve<Schema>(doc, raw);
-  for (let i = 0; s?.allOf?.length === 1 && i < 8; i++) s = resolve<Schema>(doc, s.allOf[0]);
+  for (let i = 0; s?.allOf?.length === 1 && i < 8; i++) {
+    const { allOf, ...wrapper } = s;
+    const member = resolve<Schema>(doc, allOf[0]);
+    s = member && { ...member, ...wrapper };
+  }
   return s;
 }
+
+/**
+ * `raw` with every named schema written out in place, for comparing schemas whole. A name already
+ * being expanded (a recursive schema) stays a reference, so the result is finite.
+ */
+function expanded(
+  doc: OpenAPIV3.Document,
+  raw: unknown,
+  open: ReadonlySet<string> = new Set(),
+): unknown {
+  if (Array.isArray(raw)) return raw.map((x) => expanded(doc, x, open));
+  if (typeof raw !== 'object' || raw === null) return raw;
+  if (isRef(raw)) {
+    if (open.has(raw.$ref)) return raw;
+    return expanded(doc, resolve<Schema>(doc, raw) ?? raw, new Set(open).add(raw.$ref));
+  }
+  return Object.fromEntries(
+    Object.entries(raw).map(([k, v]) => [k, expanded(doc, v, open)] as const),
+  );
+}
+
+/** Keywords that only document a schema: a change to them breaks no client. */
+const DOC_ONLY = new Set([
+  'description',
+  'title',
+  'example',
+  'examples',
+  'deprecated',
+  'externalDocs',
+]);
+
+/** Keywords the comparison below handles. A change to any other keyword is breaking (fails closed). */
+const COMPARED = new Set<string>([
+  ...DOC_ONLY,
+  'type',
+  'nullable',
+  'enum',
+  'required',
+  'properties',
+  'additionalProperties',
+  'items',
+  'uniqueItems',
+  'maxLength',
+  'maxItems',
+  'maxProperties',
+  'maximum',
+  'minLength',
+  'minItems',
+  'minProperties',
+  'minimum',
+  'pattern',
+  'format',
+  'multipleOf',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+]);
 
 // Bounds and formats. A request may only loosen them (a client's valid request stays valid); a
 // response may only tighten them (a client's assumptions about what it receives still hold).
@@ -141,12 +205,19 @@ function schemaBreaks(
   const b = unwrap(baseDoc, baseRaw);
   const h = unwrap(headDoc, headRaw);
   if (!b || !h) return;
-  // A union the check cannot compare member by member: any change to it counts as breaking.
+  // A union the check cannot compare member by member: any change to it, or to a named schema it
+  // reaches, counts as breaking.
   if (b.anyOf || b.oneOf || b.allOf || h.anyOf || h.oneOf || h.allOf) {
-    if (JSON.stringify(b) !== JSON.stringify(h)) {
+    if (JSON.stringify(expanded(baseDoc, b)) !== JSON.stringify(expanded(headDoc, h))) {
       out.push(`${where} changed a union (anyOf, oneOf or allOf), which the check cannot compare`);
     }
     return;
+  }
+  for (const key of new Set([...Object.keys(b), ...Object.keys(h)])) {
+    const before = (b as Record<string, unknown>)[key];
+    const after = (h as Record<string, unknown>)[key];
+    if (COMPARED.has(key) || JSON.stringify(before) === JSON.stringify(after)) continue;
+    out.push(`${where} changed ${key}, which the check cannot compare`);
   }
   if (b.type !== undefined && h.type !== undefined && b.type !== h.type) {
     out.push(`${where} changed type (${b.type} -> ${h.type})`);
@@ -185,6 +256,9 @@ function schemaBreaks(
     const headProp = h.properties?.[name];
     if (headProp === undefined) {
       if (mode === 'response') out.push(`${where}.${name} removed`);
+      // A closed request object refuses the field that a client still sends.
+      const refusesUnknown = h.additionalProperties === false;
+      if (mode === 'request' && refusesUnknown) out.push(`${where}.${name} is no longer accepted`);
       continue;
     }
     if (mode === 'response' && baseRequired.has(name) && !headRequired.has(name)) {

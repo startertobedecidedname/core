@@ -116,7 +116,10 @@ describe('breaking-change detection', () => {
 
   it('flags a removed response status', () => {
     const head = structuredClone(base);
-    head.paths['/items/{id}'] = { ...head.paths['/items/{id}'], get: op(['200']) };
+    head.paths['/items/{id}'] = {
+      ...head.paths['/items/{id}'],
+      get: op(['200'], { parameters: [{ in: 'path', name: 'id', required: true }] }),
+    };
     expect(contractBreaks(base, head)).toEqual(['GET /items/{id}: response 404 removed']);
   });
 
@@ -534,6 +537,103 @@ describe('breaking-change detection', () => {
     ).toEqual([
       'POST /orders: request body.kind changed not, which the check cannot compare',
       'POST /orders: response 200 body.status changed readOnly, which the check cannot compare',
+    ]);
+  });
+
+  // zod 4 emits a named schema's self-reference through `.optional()` as `{ allOf: [$ref] }` and
+  // through `.nullable()` as `{ nullable: true, allOf: [$ref] }`: not bare references.
+  it('walks a schema that refers to itself through optional or nullable wrappers once', () => {
+    const linked = (wrap: 'optional' | 'nullable', idType: 'string' | 'integer') => {
+      const next =
+        wrap === 'optional' ? { allOf: [ref('Node')] } : { nullable: true, allOf: [ref('Node')] };
+      return withNamed(request, { type: 'object', properties: { head: next } } as never, {
+        Node: {
+          type: 'object',
+          required: ['id'],
+          properties: { id: { type: idType }, next },
+          additionalProperties: { type: 'array', items: next as never },
+        },
+      });
+    };
+    for (const wrap of ['optional', 'nullable'] as const) {
+      expect(contractBreaks(linked(wrap, 'string'), linked(wrap, 'string')), wrap).toEqual([]);
+      expect(contractBreaks(linked(wrap, 'string'), linked(wrap, 'integer')), wrap).toEqual([
+        'POST /orders: response 200 body.head.id changed type (string -> integer)',
+      ]);
+    }
+    // Made nullable at the self-reference, a site that is reached again: still flagged there.
+    expect(contractBreaks(linked('optional', 'string'), linked('nullable', 'string'))).toEqual([
+      'POST /orders: response 200 body.head may now be null',
+      'POST /orders: response 200 body.head.next may now be null',
+      'POST /orders: response 200 body.head{}[] may now be null',
+    ]);
+  });
+
+  it('fails closed on nesting too deep to compare, and on a schema it cannot resolve', () => {
+    let deep: OpenAPIV3.SchemaObject = { type: 'string' };
+    for (let i = 0; i < 70; i++) deep = { type: 'object', properties: { x: deep } };
+    const breaks = contractBreaks(shaped(request, deep), shaped(request, deep));
+    expect(breaks).toHaveLength(1);
+    expect(breaks[0]).toMatch(/is nested too deeply to compare$/);
+    const missing = withNamed(request, { type: 'object', properties: { a: ref('Gone') } }, {});
+    expect(contractBreaks(missing, structuredClone(missing))).toEqual([
+      'POST /orders: response 200 body.a has a schema the check cannot resolve',
+    ]);
+  });
+
+  it('flags a removed query parameter: a strict query string refuses it', () => {
+    const withQuery = (names: string[]) =>
+      doc('1.0.0', {
+        '/things': {
+          get: op(['200'], {
+            parameters: names.map((name) => ({ in: 'query', name, required: false })),
+          }),
+        },
+      });
+    expect(contractBreaks(withQuery(['limit', 'cursor']), withQuery(['limit']))).toEqual([
+      'GET /things: parameter query.cursor removed',
+    ]);
+    expect(contractBreaks(withQuery(['limit']), withQuery(['limit', 'cursor']))).toEqual([]);
+  });
+
+  it('compares unknown fields and items both ways: typed, closed or open', () => {
+    const catchall = structuredClone(request);
+    catchall.additionalProperties = { type: 'string' };
+    const looseResponse = structuredClone(response);
+    const closedResponse = structuredClone(response);
+    closedResponse.additionalProperties = false;
+    expect(
+      contractBreaks(shaped(request, closedResponse), shaped(catchall, looseResponse)),
+    ).toEqual([
+      'POST /orders: request body now limits the values of unknown fields',
+      'POST /orders: response 200 body may now carry unknown fields',
+    ]);
+    const typedResponse = structuredClone(response);
+    typedResponse.additionalProperties = { type: 'string' };
+    expect(contractBreaks(shaped(request, typedResponse), shaped(request, response))).toEqual([
+      'POST /orders: response 200 body no longer types the values of unknown fields',
+    ]);
+    // A request field removed from an object whose unknown fields must be strings: a client that
+    // still sends its array is refused.
+    const fewer = structuredClone(catchall);
+    delete fewer.properties?.items;
+    expect(contractBreaks(shaped(catchall, response), shaped(fewer, response))).toEqual([
+      'POST /orders: request body.items changed type (array -> string)',
+    ]);
+    const untypedItems = structuredClone(response);
+    untypedItems.properties = { ...untypedItems.properties, tags: { type: 'array', items: {} } };
+    const typedItems = structuredClone(response);
+    typedItems.properties = {
+      ...typedItems.properties,
+      tags: { type: 'array', items: { type: 'string' } },
+    };
+    const noItems = structuredClone(response);
+    noItems.properties = { ...noItems.properties, tags: { type: 'array' } as never };
+    expect(contractBreaks(shaped(request, typedItems), shaped(request, noItems))).toEqual([
+      'POST /orders: response 200 body.tags no longer types its items',
+    ]);
+    expect(contractBreaks(shaped(request, typedItems), shaped(request, untypedItems))).toEqual([
+      'POST /orders: response 200 body.tags[] no longer has a type (was string)',
     ]);
   });
 

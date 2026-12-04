@@ -184,8 +184,37 @@ function constraintBreaks(b: Schema, h: Schema, where: string, mode: Mode, out: 
 }
 
 /**
+ * The named schema `raw` stands for, through any lone-`allOf` wrappers (zod's `.optional()` and
+ * `.nullable()` of a named schema), or undefined if it is not a named schema.
+ */
+function innermostRef(raw: Schema | Ref | undefined): string | undefined {
+  let s: Schema | Ref | undefined = raw;
+  for (let i = 0; i < 8; i++) {
+    if (isRef(s)) return s.$ref;
+    if (s?.allOf?.length !== 1) return undefined;
+    s = s.allOf[0];
+  }
+  return undefined;
+}
+
+/** Nesting deeper than this is not compared: the check fails closed instead. */
+const MAX_DEPTH = 64;
+
+/** Whether `null` became allowed in a response, or stopped being accepted in a request. */
+function nullBreaks(b: Schema, h: Schema, where: string, mode: Mode, out: string[]): void {
+  if (mode === 'request' && b.nullable === true && h.nullable !== true) {
+    out.push(`${where} no longer accepts null`);
+  }
+  if (mode === 'response' && b.nullable !== true && h.nullable === true) {
+    out.push(`${where} may now be null`);
+  }
+}
+
+/**
  * Breaks between two schemas at `where` (`body.items[].qty`), as seen by a client. `seen` holds the
- * pairs of named schemas already being compared, so a recursive schema is walked once.
+ * pairs of named schemas already being compared, reached directly or through lone-`allOf` wrappers,
+ * so a recursive schema is walked once; at a repeated pair only the wrappers' nullability is
+ * compared.
  */
 function schemaBreaks(
   baseDoc: OpenAPIV3.Document,
@@ -196,15 +225,32 @@ function schemaBreaks(
   mode: Mode,
   out: string[],
   seen: Set<string> = new Set(),
+  depth = 0,
 ): void {
-  if (isRef(baseRaw) && isRef(headRaw)) {
-    const pair = `${mode}|${baseRaw.$ref}|${headRaw.$ref}`;
-    if (seen.has(pair)) return;
-    seen = new Set(seen).add(pair);
+  if (baseRaw === undefined) return;
+  if (depth > MAX_DEPTH) {
+    out.push(`${where} is nested too deeply to compare`);
+    return;
   }
   const b = unwrap(baseDoc, baseRaw);
   const h = unwrap(headDoc, headRaw);
-  if (!b || !h) return;
+  if (!b || !h) {
+    out.push(`${where} has a schema the check cannot resolve`);
+    return;
+  }
+  const baseRef = innermostRef(baseRaw);
+  const headRef = innermostRef(headRaw);
+  if (baseRef !== undefined && headRef !== undefined) {
+    const pair = `${mode}|${baseRef}|${headRef}`;
+    if (seen.has(pair)) {
+      nullBreaks(b, h, where, mode, out);
+      return;
+    }
+    seen = new Set(seen).add(pair);
+  }
+  const walk = (from: Schema | Ref | undefined, to: Schema | Ref | undefined, at: string): void => {
+    schemaBreaks(baseDoc, headDoc, from, to, at, mode, out, seen, depth + 1);
+  };
   // A union the check cannot compare member by member: any change to it, or to a named schema it
   // reaches, counts as breaking.
   if (b.anyOf || b.oneOf || b.allOf || h.anyOf || h.oneOf || h.allOf) {
@@ -230,12 +276,7 @@ function schemaBreaks(
   if (mode === 'request' && b.type === undefined && h.type !== undefined) {
     out.push(`${where} now has a type (${h.type})`);
   }
-  if (mode === 'request' && b.nullable === true && h.nullable !== true) {
-    out.push(`${where} no longer accepts null`);
-  }
-  if (mode === 'response' && b.nullable !== true && h.nullable === true) {
-    out.push(`${where} may now be null`);
-  }
+  nullBreaks(b, h, where, mode, out);
   if (mode === 'request' && h.enum) {
     if (!b.enum) out.push(`${where} is now limited to listed values`);
     else {
@@ -256,25 +297,45 @@ function schemaBreaks(
     const headProp = h.properties?.[name];
     if (headProp === undefined) {
       if (mode === 'response') out.push(`${where}.${name} removed`);
-      // A closed request object refuses the field that a client still sends.
+      // A request field a client still sends is now an unknown field: refused by a closed
+      // object, or held to the schema of the object's other fields.
       const refusesUnknown = h.additionalProperties === false;
+      const unknownValues = h.additionalProperties;
       if (mode === 'request' && refusesUnknown) out.push(`${where}.${name} is no longer accepted`);
+      if (mode === 'request' && typeof unknownValues === 'object') {
+        walk(baseProp, unknownValues, `${where}.${name}`);
+      }
       continue;
     }
     if (mode === 'response' && baseRequired.has(name) && !headRequired.has(name)) {
       out.push(`${where}.${name} is no longer always present`);
     }
-    schemaBreaks(baseDoc, headDoc, baseProp, headProp, `${where}.${name}`, mode, out, seen);
+    walk(baseProp, headProp, `${where}.${name}`);
   }
+  // Unknown fields: `false` (refused), a schema (their values' type) or open. A request may only
+  // open up; a response may only close down.
   const baseValues = b.additionalProperties;
   const headValues = h.additionalProperties;
-  if (typeof baseValues === 'object' && typeof headValues === 'object') {
-    schemaBreaks(baseDoc, headDoc, baseValues, headValues, `${where}{}`, mode, out, seen);
+  const baseTyped = typeof baseValues === 'object';
+  const headTyped = typeof headValues === 'object';
+  if (baseTyped && headTyped) walk(baseValues, headValues, `${where}{}`);
+  const baseOpen = baseValues !== false && !baseTyped;
+  const headOpen = headValues !== false && !headTyped;
+  if (mode === 'request' && headTyped && baseOpen) {
+    out.push(`${where} now limits the values of unknown fields`);
+  }
+  if (mode === 'response' && baseValues === false && headValues !== false) {
+    out.push(`${where} may now carry unknown fields`);
+  }
+  if (mode === 'response' && baseTyped && headOpen) {
+    out.push(`${where} no longer types the values of unknown fields`);
   }
   const baseItems = (b as Partial<OpenAPIV3.ArraySchemaObject>).items;
   const headItems = (h as Partial<OpenAPIV3.ArraySchemaObject>).items;
-  if (baseItems && headItems) {
-    schemaBreaks(baseDoc, headDoc, baseItems, headItems, `${where}[]`, mode, out, seen);
+  if (baseItems && headItems) walk(baseItems, headItems, `${where}[]`);
+  if (mode === 'request' && headItems && !baseItems) out.push(`${where} now types its items`);
+  if (mode === 'response' && baseItems && !headItems) {
+    out.push(`${where} no longer types its items`);
   }
 }
 
@@ -328,7 +389,10 @@ export function contractBreaks(base: OpenAPIV3.Document, head: OpenAPIV3.Documen
       const headParams = parameters(head, after);
       for (const [key, param] of parameters(base, before)) {
         const next = headParams.get(key);
-        if (next)
+        // A removed parameter fails closed: a strict query string refuses it with a 400, and the
+        // document does not say whether the query string is strict.
+        if (!next) found.push(`parameter ${key} removed`);
+        else
           schemaBreaks(base, head, param.schema, next.schema, `parameter ${key}`, 'request', found);
       }
       const rbBefore = resolve<OpenAPIV3.RequestBodyObject>(base, before.requestBody);

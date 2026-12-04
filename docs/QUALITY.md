@@ -50,7 +50,7 @@
 6. **API contract:** the OpenAPI snapshot. A breaking change needs an explicit version bump.
 7. **Censuses** (§4).
 8. **Secret scan:** gitleaks over the full history of the PR's commits.
-9. **Licence check:** only an allow-list of licences (MIT, Apache-2.0, BSD, ISC, MPL-2.0 for files only). Copyleft licences (GPL, AGPL) are refused.
+9. **Licence check:** only an allow-list of licences (MIT, Apache-2.0, BSD, ISC, MPL-2.0 for files only). Copyleft licences (GPL, AGPL) are refused. Data copied into the repo rather than installed (for example Unicode CLDR tables) is listed in its package's `NOTICE` with source, version and licence, and its generator is committed; Unicode-3.0 is allowed for such data.
 10. **Vulnerability audit:** no high or critical issue without a documented exception.
 11. **Web build + budgets:**
     - bundle size per route (`size-limit`);

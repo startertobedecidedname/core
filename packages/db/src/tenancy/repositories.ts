@@ -27,3 +27,13 @@ export {
   type AuditEntry,
   type AuditLogEntry,
 } from '../audit/index.js';
+export {
+  listBusinessSettingHistory,
+  readSetting,
+  writeBusinessSetting,
+  type SettingActor,
+  type SettingChange,
+  type SettingKey,
+  type SettingValue,
+  type SettingVersion,
+} from '../settings/index.js';

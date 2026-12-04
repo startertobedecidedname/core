@@ -48,6 +48,23 @@ const auditEntry = (): repositories.AuditEntry => ({
 const writeAudit = (owner: Fixture) =>
   withBusiness(testDb.db, owner.id, (ctx) => repositories.audit(ctx, auditEntry()));
 
+const staff = { type: 'platform', id: randomUUID() } as const;
+// Each business value is new: 31 to 90 days, never the platform's 30.
+let trialDays = 30;
+const nextTrialDays = () => (trialDays = trialDays >= 90 ? 31 : trialDays + 1);
+const writeTrialDays = (owner: Fixture) =>
+  withBusiness(testDb.db, owner.id, (ctx) =>
+    repositories.writeBusinessSetting(ctx, {
+      key: 'trial.days',
+      value: nextTrialDays(),
+      actor: staff,
+    }),
+  );
+const trialDaysHistory = (owner: Fixture) =>
+  withBusiness(testDb.db, owner.id, (ctx) =>
+    repositories.listBusinessSettingHistory(ctx, 'trial.days', { limit: 1000 }),
+  );
+
 const cases = [
   isolationCase<Fixture, Fixture>({
     name: 'getBusiness',
@@ -160,6 +177,47 @@ const cases = [
     intact: async (owner, before) => {
       const now = await withBusiness(testDb.db, owner.id, (ctx) => repositories.listAuditLog(ctx));
       expect(now.map((e) => e.seq)).toEqual(before.seqs);
+    },
+  }),
+  isolationCase<Fixture, repositories.SettingVersion>({
+    // readSetting takes no business id: it resolves the context business's own value. A business
+    // value of A must never be what B reads.
+    name: 'readSetting',
+    prepare: (owner) => writeTrialDays(owner),
+    act: async (actor, target) =>
+      reach(
+        (await withBusiness(testDb.db, actor.id, (ctx) => api.readSetting(ctx, 'trial.days'))) ===
+          target.value,
+      ),
+  }),
+  isolationCase<Fixture, repositories.SettingVersion>({
+    name: 'listBusinessSettingHistory',
+    prepare: (owner) => writeTrialDays(owner),
+    act: async (actor, target) =>
+      reach(
+        (
+          await withBusiness(testDb.db, actor.id, (ctx) =>
+            api.listBusinessSettingHistory(ctx, 'trial.days', { limit: 1000 }),
+          )
+        ).some((v) => v.id === target.id),
+      ),
+  }),
+  isolationCase<Fixture, { business: Fixture; versions: string[] }>({
+    // writeBusinessSetting takes no business id: it writes under the context's business. A write
+    // by A must never land in B.
+    name: 'writeBusinessSetting',
+    prepare: async (owner) => ({
+      business: owner,
+      versions: (await trialDaysHistory(owner)).map((v) => v.id),
+    }),
+    act: async (actor, target) => {
+      const written = await withBusiness(testDb.db, actor.id, (ctx) =>
+        api.writeBusinessSetting(ctx, { key: 'trial.days', value: nextTrialDays(), actor: staff }),
+      );
+      return reach((await trialDaysHistory(target.business)).some((v) => v.id === written.id));
+    },
+    intact: async (owner, before) => {
+      expect((await trialDaysHistory(owner)).map((v) => v.id)).toEqual(before.versions);
     },
   }),
   isolationCase<Fixture, repositories.Membership>({

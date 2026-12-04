@@ -43,7 +43,7 @@ apps/
   web/            Next.js: storefront (/[slug]), marketplace (/), dashboard (/dashboard)
   mobile/         Expo app: customer mode + business mode
 packages/
-  db/             Drizzle schema, SQL migrations, RLS helpers, test DB harness
+  db/             Drizzle schema, SQL migrations, RLS helpers, audit log, settings, test DB harness
   contracts/      zod request/response schemas + generated OpenAPI + typed client
   money/          Money type, currency table, arithmetic, allocation, formatting
   time/           Clock, zoned date-times, opening hours, slot math (Temporal)
@@ -274,6 +274,12 @@ created → requires_action → processing → succeeded | failed | canceled
   - Pausing is a single flag checked at checkout and at booking creation.
   - Orders already accepted still finish.
 - The invoice currency is the business's currency where the rail supports it. Otherwise it is USD at a recorded rate (source and timestamp stored).
+- **Settings and feature flags** (`packages/db/src/settings`, P0-20). Every value the business rules above leave open (the fee rate `fee.bps`, `trial.days`, `trial.feeMode`, the dunning schedule `dunning.*`) is a setting, never a constant:
+  - **Registry:** `SETTINGS` in `registry.ts` declares each key (dotted camel case, its unit in the name, never a float) with its type (integer with bounds, enum, boolean, or an ascending integer list), default, and whether one business may have its own value (`overridable`). A feature flag is a boolean setting. Rules over several settings (`SETTING_RULES`, for example "ordering pauses after the last retry") are checked on every write; their settings are never overridable.
+  - **Storage:** `platform_settings` (global) and `business_settings` (a tenant table under the usual RLS policy) hold every version of a value, append-only like the audit log (triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`; no role is granted them). The database numbers each key's versions. A NULL value clears that scope.
+  - **Reads** (`readSetting(ctx, key)`, or `readPlatformSetting(db, key)` with no business) resolve the business's own value if the setting is overridable and one is set, then the platform value, then the default. Every value is checked against its type on write and on read; a stored value that does not fit is an error, never a fallback.
+  - **Writes** take an explicit platform-staff actor and add the audit entry in the same transaction: `writePlatformSetting()` (role `app_platform`; all platform writes take one advisory lock, so they run one at a time) with `platformAudit()`, and `writeBusinessSetting()` (role `app_user`, under the business's context) with `audit()`. The entry's subject is the version row (`setting`, its id) and its `field` the key's audit code (`fee.bps` → `fee_bps`); the value stays in the version row, so every old value is retrievable (`list…SettingHistory`).
+  - **The dead-settings census** (`packages/censuses/src/settings.ts`) reads the code's AST: every registered setting is read through a reader call with the key written out, and no call reads an unregistered key. The billing package's `billingSettings(ctx)` is where billing reads its settings.
 
 ## 10. Notifications
 - `packages/notify` has a single entry point, `send(event, recipient, locale)`. Event templates are i18n messages.

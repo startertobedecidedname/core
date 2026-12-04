@@ -182,6 +182,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 - Per-business overrides where allowed. Every change is audited.
 - The dead-settings census.
 - *Accept:* an unread setting fails the census. A change writes an audit row, and the old value stays retrievable.
+- As built: ARCHITECTURE §9, "Settings and feature flags". `fee.bps` (800, 0 to 10000), `trial.days` (30, 0 to 90, the only setting a business may have its own value of, set by platform staff), `trial.feeMode` (`waived`, the only ruled mode), `dunning.retryDays` (1, 3, 5) and `dunning.pauseDay` (7), read by `billingSettings()` in `packages/billing`. No feature flag is registered yet: the first one arrives with the code that reads it.
 
 **P0-21 Seed data and dev fixtures.**
 - The six fictional businesses above, with catalogues, hours and staff, through a single `pnpm seed`.

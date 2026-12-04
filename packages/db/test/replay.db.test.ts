@@ -1,4 +1,5 @@
 import { integer, pgTable } from 'drizzle-orm/pg-core';
+import pg from 'pg';
 import { describe, expect, inject, it } from 'vitest';
 import { replayGate, replayMigrations, schemaDrift } from '../src/replay.js';
 import * as schema from '../src/schema/index.js';
@@ -41,6 +42,34 @@ describe('migration replay (QUALITY §2 gate 5)', () => {
     const missing = pgTable('planted_missing', { id: integer('id').primaryKey() });
     const drift = await replayMigrations(adminUrl, (db) => schemaDrift(db, { ...schema, missing }));
     expect(drift.join('\n')).toMatch(/planted_missing/);
+  });
+
+  it('drops the database and keeps the callback error when its connections do not close', async () => {
+    let name = '';
+    const failing = replayMigrations(
+      adminUrl,
+      async (_db, owner) => {
+        const { rows } = await owner.query<{ name: string }>('select current_database() as name');
+        name = rows[0]?.name ?? '';
+        // Never given back. The forced drop then kills it: closePool must have given it an error
+        // listener, or that error is uncaught.
+        await owner.connect();
+        throw new Error('the callback failed');
+      },
+      { closeTimeoutMs: 200 },
+    );
+    await expect(failing).rejects.toThrow('the callback failed');
+    expect(name).toMatch(/^pt_replay_/);
+    const admin = new pg.Client({ connectionString: adminUrl });
+    await admin.connect();
+    try {
+      const { rowCount } = await admin.query('select 1 from pg_database where datname = $1', [
+        name,
+      ]);
+      expect(rowCount).toBe(0);
+    } finally {
+      await admin.end();
+    }
   });
 
   it('makes the gate exit 1 on drift and 0 without it', async () => {

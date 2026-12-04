@@ -112,6 +112,10 @@ describe('checkQueueHandlers()', () => {
 
   it.each([
     ['spread arguments', 'await enqueueJob(...args);'],
+    [
+      'a spread among four arguments',
+      'await enqueueJob(ctx, QUEUES.orderAccepted, ...p, { key });',
+    ],
     ['too few arguments', 'await enqueueJob(ctx, QUEUES.orderAccepted, {});'],
     ['an alias', 'const e = enqueueJob;\nawait e(ctx, QUEUES.orderAccepted, {}, { key });'],
     ['.call', 'await enqueueJob.call(null, ctx, QUEUES.orderAccepted, {}, { key });'],

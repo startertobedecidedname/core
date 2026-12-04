@@ -47,8 +47,9 @@ export async function relayOutbox(
   for (const { businessId } of pending) {
     try {
       const counts = await withBusiness(platformDb, businessId, async (ctx) => {
-        // The relay-scan policy also shows other businesses' pending rows to app_platform, so the
-        // business is always named here.
+        // The relay-scan policy also shows other businesses' pending rows to app_platform, to a plain
+        // SELECT. Two things keep this query to one business: the business filter, and FOR UPDATE,
+        // which must also pass the tenant policy (relay.db.test.ts checks the database does that).
         const rows = await ctx.tx
           .select({ id: jobOutbox.id, queue: jobOutbox.queue, payload: jobOutbox.payload })
           .from(jobOutbox)

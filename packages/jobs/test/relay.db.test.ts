@@ -118,6 +118,33 @@ describe('relayOutbox()', () => {
     expect((await job(id))?.name).toBe('test.later');
   });
 
+  it('the database keeps a relay inside one business: FOR UPDATE applies the tenant policy', async () => {
+    // The relay-scan policy shows app_platform every business's pending rows, but only to a plain
+    // SELECT. Locking rows (as the relay does) must also pass the tenant policy, so even a relay
+    // query without its business filter locks only its own business's rows.
+    const enqueue = (business: string, key: string) =>
+      withBusiness(testDb.db, business, (ctx) =>
+        enqueueJob(ctx, TEST_QUEUES.note, { orderId: key }, { key }),
+      );
+    await enqueue(a, 'o-lock-a');
+    await enqueue(b, 'o-lock-b');
+    const seen = await withBusiness(relayDb, a, async (ctx) => {
+      const pendingSql = sql`select business_id from job_outbox
+        where relayed_at is null and rejected_at is null`;
+      const plain = await ctx.tx.execute<{ business_id: string }>(pendingSql);
+      const locked = await ctx.tx.execute<{ business_id: string }>(
+        sql`${pendingSql} for update skip locked`,
+      );
+      return {
+        plain: new Set(plain.rows.map((r) => r.business_id)),
+        locked: new Set(locked.rows.map((r) => r.business_id)),
+      };
+    });
+    expect(seen.plain).toEqual(new Set([a, b]));
+    expect(seen.locked).toEqual(new Set([a]));
+    await relay();
+  });
+
   it('two relays at once send each row once', async () => {
     const ids = await withBusiness(testDb.db, a, async (ctx) => {
       const made = [];

@@ -2,6 +2,7 @@
 // outbox, the worker runtime (with the outbox relay), schedules, and the scheduler heartbeat that
 // /ready reads. defineQueue is not exported: queues are defined in the registry only.
 export { PGBOSS_SCHEMA, pgBossConstructionSql, pgBossSchemaVersion } from './construction.js';
+export { deadLetterDepth } from './dead-letters.js';
 export {
   DEFAULT_MAX_HEARTBEAT_AGE_SECONDS,
   SCHEDULER_HEARTBEAT,

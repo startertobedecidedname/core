@@ -7,6 +7,7 @@ import { createTestBusiness, useTestDatabase } from '@platform/db/testing';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { deadLetterDepth } from '../src/dead-letters.js';
 import { enqueueJob } from '../src/producer.js';
 import { startJobWorker, type BusinessJob, type RunningWorker } from '../src/worker.js';
 import { bareBoss, TEST_QUEUES, urlFor, waitFor, type NotePayload } from './support.js';
@@ -236,6 +237,10 @@ describe('the worker', () => {
     expect(flakyAttempts.map((a) => a.retryCount)).toEqual([0, 1, 2]);
     expect(dead.data).toEqual({ businessId, payload: { orderId: 'o-flaky' } });
     expect(Math.round(dead.days)).toBe(365);
+    // The dead letter is counted for an alert; the heartbeat has no dead-letter queue to count.
+    expect(await deadLetterDepth(platform, Object.values(TEST_QUEUES))).toEqual({
+      'test.flaky': 1,
+    });
     // Back-off. pg-boss waits retryDelay × 2^n / 2 × (1 + random) before retry n: 1 to 2 s before
     // the first retry, then 2 to 4 s (capped at 4) before the second. Without back-off both waits
     // would be 1 s, plus at most one 0.5 s poll.

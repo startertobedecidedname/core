@@ -16,4 +16,9 @@ export const TENANT_TABLES: Readonly<Record<string, string>> = {
   audit_chain_heads: 'business_id',
 };
 
-export const GLOBAL_TABLES: Readonly<Record<string, string>> = {};
+export const GLOBAL_TABLES: Readonly<Record<string, string>> = {
+  // Product-lead ruling, 2026-12-03: events that belong to no business (sign-ins, platform staff,
+  // the billing system) are chained at platform level. app_user may only insert; app_platform reads.
+  platform_audit_logs: 'the platform-level audit chain: events with no business, no business data',
+  platform_audit_chain_head: 'the head of the platform audit chain (one row, trigger-written)',
+};

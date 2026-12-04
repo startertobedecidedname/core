@@ -3,8 +3,8 @@
 // with the change it records. The database numbers and chains each entry and refuses every UPDATE,
 // DELETE and TRUNCATE (migration 0002).
 import { and, asc, eq, gt, sql } from 'drizzle-orm';
-import { auditLogs } from '../schema/audit.js';
-import { assertUuid, type TenantContext } from '../tenancy/context.js';
+import { auditLogs, platformAuditLogs } from '../schema/audit.js';
+import { assertUuid, type Database, type TenantContext } from '../tenancy/context.js';
 
 export type AuditActorType = (typeof auditLogs.actorType.enumValues)[number];
 
@@ -184,6 +184,107 @@ export async function verifyAuditChain(
       .from(auditLogs)
       .where(and(eq(auditLogs.businessId, ctx.businessId), gt(auditLogs.seq, expected - 1)))
       .orderBy(asc(auditLogs.seq))
+      .limit(PAGE);
+    for (const r of page) {
+      rows += 1;
+      if (r.seq !== expected) return { ok: false, rows, brokenAt: expected, reason: 'gap' };
+      if (r.prevHash !== previous) return { ok: false, rows, brokenAt: r.seq, reason: 'link' };
+      if (!r.digestOk) return { ok: false, rows, brokenAt: r.seq, reason: 'hash' };
+      if (r.seq === knownHead?.seq) hashAtHead = r.hash;
+      previous = r.hash;
+      expected += 1;
+    }
+    if (page.length < PAGE) break;
+  }
+  if (knownHead && knownHead.seq > rows) {
+    return { ok: false, rows, brokenAt: rows + 1, reason: 'missing' };
+  }
+  if (knownHead && knownHead.seq > 0 && hashAtHead !== knownHead.hash) {
+    return { ok: false, rows, brokenAt: knownHead.seq, reason: 'anchor' };
+  }
+  return { ok: true, rows };
+}
+
+// The platform audit log (product-lead ruling, 2026-12-03): events with no business (sign-ins,
+// platform staff, the billing system) in one platform-level chain, under the same rules as a
+// business's log. Business events never go here; they stay in their business's chain (audit()).
+
+/** A database handle or a transaction on it: a platform entry joins the caller's transaction. */
+export type PlatformAuditWriter = Pick<Database, 'insert'>;
+
+/**
+ * Adds one entry to the platform audit log, in the caller's transaction when given one. app_user
+ * can only add entries (it has no SELECT on the table), so this returns nothing.
+ */
+export async function platformAudit(db: PlatformAuditWriter, entry: AuditEntry): Promise<void> {
+  checkEntry(entry);
+  await db.insert(platformAuditLogs).values({
+    actorType: entry.actor.type,
+    actorId: entry.actor.id ?? null,
+    action: entry.action,
+    subjectType: entry.subject.type,
+    subjectId: entry.subject.id,
+    meta: { ...(entry.meta ?? {}) },
+  });
+}
+
+export type PlatformAuditLogEntry = Omit<AuditLogEntry, 'businessId'>;
+
+const platformColumns = {
+  seq: platformAuditLogs.seq,
+  at: platformAuditLogs.at,
+  actorType: platformAuditLogs.actorType,
+  actorId: platformAuditLogs.actorId,
+  action: platformAuditLogs.action,
+  subjectType: platformAuditLogs.subjectType,
+  subjectId: platformAuditLogs.subjectId,
+  meta: platformAuditLogs.meta,
+  prevHash: platformAuditLogs.prevHash,
+  hash: platformAuditLogs.hash,
+};
+
+/** The platform entries in order, `limit` at a time, after `afterSeq`. Needs app_platform. */
+export async function listPlatformAuditLog(
+  db: Database,
+  options: { afterSeq?: number; limit?: number } = {},
+): Promise<PlatformAuditLogEntry[]> {
+  const limit = Math.min(Math.max(options.limit ?? 100, 1), 1000);
+  return db
+    .select(platformColumns)
+    .from(platformAuditLogs)
+    .where(gt(platformAuditLogs.seq, options.afterSeq ?? 0))
+    .orderBy(asc(platformAuditLogs.seq))
+    .limit(limit);
+}
+
+/**
+ * Checks the whole platform chain as verifyAuditChain() checks a business's: numbering from 1 with
+ * no gap, each row linked to the one before it, each hash matching its content and, given a head
+ * recorded outside the database earlier, that the chain still reaches it unchanged. Needs
+ * app_platform.
+ */
+export async function verifyPlatformAuditChain(
+  db: Database,
+  knownHead?: { readonly seq: number; readonly hash: string },
+): Promise<AuditChainResult> {
+  let expected = 1;
+  let previous = '';
+  let rows = 0;
+  let hashAtHead: string | undefined;
+  const t = platformAuditLogs;
+  for (;;) {
+    const page = await db
+      .select({
+        seq: t.seq,
+        prevHash: t.prevHash,
+        hash: t.hash,
+        digestOk: sql<boolean>`${t.hash} = platform_audit_log_digest(${t.prevHash}, ${t.seq},
+          ${t.at}, ${t.actorType}, ${t.actorId}, ${t.action}, ${t.subjectType}, ${t.subjectId},
+          ${t.meta})`,
+      })
+      .from(t)
+      .where(gt(t.seq, expected - 1))
+      .orderBy(asc(t.seq))
       .limit(PAGE);
     for (const r of page) {
       rows += 1;

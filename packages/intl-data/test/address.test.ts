@@ -96,7 +96,26 @@ describe('parseAddress(): strict country code, free-form everything else', () =>
     ]);
   });
 
+  it('reads each field once, so the value checked is the value kept', () => {
+    let reads = 0;
+    const input = {
+      lines: ['1 Test Road'],
+      get countryCode() {
+        reads += 1;
+        return reads === 1 ? 'US' : 'Secret Lane 9';
+      },
+    };
+    expect(parseAddress(input).countryCode).toBe('US');
+  });
+
+  it('checks a hole in a sparse lines array like any other non-string line', () => {
+    const lines: string[] = [];
+    lines[1] = '1 Test Road';
+    expect(() => parseAddress({ lines, countryCode: 'US' })).toThrow(AddressError);
+  });
+
   it('never puts address text in the error message', () => {
+    expect.assertions(1);
     try {
       parseAddress({ lines: ['Secret Lane 1', 9], countryCode: 'PT' });
     } catch (e) {
@@ -208,26 +227,44 @@ describe('formatAddress(): per-country display order', () => {
     expect(at(input as never)).toEqual(expected);
   }); // prettier-ignore
 
+  it('drops the separator before a field when the field before it is empty', () => {
+    // US is "%C, %S %Z": with no locality the line starts at the region, never with ", ".
+    expect(
+      formatAddress(parseAddress({ lines: ['1 Test Road'], region: 'TX', countryCode: 'US' })),
+    ).toEqual(['1 Test Road', 'TX']);
+  });
+
   it('adds the country name in the viewer locale when asked', () => {
     const a = parseAddress({ lines: ['1 Sample Street'], locality: 'London', countryCode: 'GB' });
     expect(formatAddress(a, { countryNameLocale: 'en' }).at(-1)).toBe('United Kingdom');
     expect(formatAddress(a, { countryNameLocale: 'de' }).at(-1)).toBe('Vereinigtes Königreich');
   });
 
-  it('renders every country without throwing, and shows every non-blank field (property)', () => {
-    fc.assert(
-      fc.property(
-        fc.constantFrom(...COUNTRY_CODES),
-        fc.stringMatching(/^[A-Za-z0-9]{1,12}$/),
-        (countryCode, word) => {
-          const out = formatAddress(
-            parseAddress({ lines: [`L1${word}`], locality: `C${word}`, countryCode }),
-          ).join('\n');
-          expect(out).toContain(`L1${word}`);
-          expect(out).toContain(`C${word}`);
-        },
-      ),
-      { numRuns: 500 },
-    );
+  it('renders every country and shows every filled field, placed or not', () => {
+    // Every country (a loop, not sampling), with every field filled, so a field the country's
+    // format has no place for (no %C, %S or %Z) must still be shown.
+    for (const countryCode of COUNTRY_CODES) {
+      const out = formatAddress(
+        parseAddress({
+          lines: ['Line1x', 'Line2x'],
+          locality: 'Localityx',
+          region: 'Regionx',
+          postalCode: 'Postx',
+          countryCode,
+        }),
+      ).join('\n');
+      for (const field of ['Line1x', 'Line2x', 'Localityx', 'Regionx', 'Postx']) {
+        expect(out, `${countryCode} ${field}`).toContain(field);
+      }
+    }
+  });
+
+  it.each([
+    ['a region where the format has none (GB)', 'GB', { region: 'Exampleshire' }, 'Exampleshire'],
+    ['a postal code where the format has none (AE)', 'AE', { postalCode: '00000' }, '00000'],
+    ['a locality where the format has none (AE)', 'AE', { locality: 'Sampletown' }, 'Sampletown'],
+  ] as const)('shows %s after the rest', (_name, countryCode, extra, shown) => {
+    const out = formatAddress(parseAddress({ lines: ['1 Test Road'], countryCode, ...extra }));
+    expect(out.at(-1)).toBe(shown);
   });
 });

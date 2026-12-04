@@ -19,3 +19,11 @@ export {
   type BusinessRole,
   type Membership,
 } from './memberships.js';
+export {
+  audit,
+  listAuditLog,
+  verifyAuditChain,
+  type AuditChainResult,
+  type AuditEntry,
+  type AuditLogEntry,
+} from '../audit/index.js';

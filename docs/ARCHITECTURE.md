@@ -243,12 +243,17 @@ created → requires_action → processing → succeeded | failed | canceled
 ## 8. Credentials vault
 - **Envelope encryption:**
   - Each secret gets a fresh 256-bit data key (AES-256-GCM, random 96-bit nonce, AAD = `business_id|provider|purpose|version`).
-  - The data key is wrapped by a key-encryption key in a **cloud KMS** (AWS KMS), through a `KeyProvider` interface.
-  - In local and test environments, a `DevKeyProvider` is used. It refuses to start when `NODE_ENV=production`.
-- Table `vault_secrets`: `(id, business_id, purpose, ciphertext, nonce, wrapped_key, kek_id, version, created_at, rotated_at)`.
-- **Decrypt** happens only inside `packages/vault`, only within one adapter call, and never into logs or responses. The dashboard shows the last 4 characters, stored separately.
-- **Rotation:** re-wrapping the data keys under a new key-encryption key is a background job, and it is audited.
-- **Access** is gated by an allow-list of `(caller, purpose)` pairs. Every decrypt writes an audit row.
+  - The data key is wrapped by a key-encryption key in a **cloud KMS** (AWS KMS), through a `KeyProvider` interface. The wrapped key is bound to the same four fields (the KMS encryption context), and the key is named by its full ARN.
+  - In local and test environments, a `DevKeyProvider` is used. It refuses to start, and refuses every operation, unless `NODE_ENV` is `development` or `test`: production, an unset `NODE_ENV` and any other value are refused.
+- Table `vault_secrets`: `(id, business_id, provider, purpose, ciphertext, nonce, wrapped_key, kek_id, version, last4, created_at, rotated_at)`, one row per business, provider and purpose. The provider is part of the AAD, so the row carries it. Storing a new secret for the same provider and purpose replaces the row in place with the next `version`; `app_user` cannot delete a row or move it to another business, provider or purpose.
+- **Decrypt** happens only inside `packages/vault` (`Vault.use`), only within one adapter call, and never into logs or responses:
+  - the decrypt is audited in its own transaction, which commits before anything is decrypted; if the audit entry cannot be written, nothing is decrypted;
+  - the secret's bytes and every data key are zeroed when the call settles (Node and OpenSSL keep internal copies that cannot be reached);
+  - an adapter result or error that contains the secret is withheld;
+  - the vault-boundary census (`packages/censuses`) refuses imports of the package's internals, of the KMS client and of decrypt primitives anywhere else.
+- The dashboard shows the last 4 characters, stored separately (`last4`), for secrets of 12 characters or more.
+- **Rotation:** `Vault.rotate(db, businessId)` re-wraps every data key of one business that is not under the current key-encryption key (KMS `ReEncrypt`, so the data key never leaves KMS), in batches of one transaction each, without touching a ciphertext. Each re-wrap is audited. The background job calls it once per business (P0-12 wires the queue).
+- **Access** is gated by an allow-list of `(caller, provider, purpose)` triples, for storing and for decrypting. Every decrypt writes an audit row.
 
 ## 9. Platform billing (subscription + fee)
 - **Tables:**

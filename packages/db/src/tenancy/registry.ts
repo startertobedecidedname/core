@@ -14,6 +14,8 @@ export const TENANT_TABLES: Readonly<Record<string, string>> = {
   memberships: 'business_id',
   audit_logs: 'business_id',
   audit_chain_heads: 'business_id',
+  // Sealed business secrets (packages/vault, ARCHITECTURE §8).
+  vault_secrets: 'business_id',
 };
 
 export const GLOBAL_TABLES: Readonly<Record<string, string>> = {

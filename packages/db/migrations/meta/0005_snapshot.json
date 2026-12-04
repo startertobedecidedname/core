@@ -1,0 +1,779 @@
+{
+  "id": "faeee99f-90a6-4649-9b0f-ecb106c048ec",
+  "prevId": "15642288-1347-4f53-9832-5e8d51a823fc",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.audit_chain_heads": {
+      "name": "audit_chain_heads",
+      "schema": "",
+      "columns": {
+        "business_id": {
+          "name": "business_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "audit_chain_heads_business_id_businesses_id_fk": {
+          "name": "audit_chain_heads_business_id_businesses_id_fk",
+          "tableFrom": "audit_chain_heads",
+          "tableTo": "businesses",
+          "columnsFrom": [
+            "business_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "audit_chain_heads_seq_check": {
+          "name": "audit_chain_heads_seq_check",
+          "value": "\"audit_chain_heads\".\"seq\" >= 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.audit_logs": {
+      "name": "audit_logs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "business_id": {
+          "name": "business_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actor_type": {
+          "name": "actor_type",
+          "type": "audit_actor_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject_type": {
+          "name": "subject_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject_id": {
+          "name": "subject_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meta": {
+          "name": "meta",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "prev_hash": {
+          "name": "prev_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "audit_logs_business_id_businesses_id_fk": {
+          "name": "audit_logs_business_id_businesses_id_fk",
+          "tableFrom": "audit_logs",
+          "tableTo": "businesses",
+          "columnsFrom": [
+            "business_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "audit_logs_business_seq_key": {
+          "name": "audit_logs_business_seq_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "business_id",
+            "seq"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "audit_logs_seq_check": {
+          "name": "audit_logs_seq_check",
+          "value": "\"audit_logs\".\"seq\" >= 1"
+        },
+        "audit_logs_action_check": {
+          "name": "audit_logs_action_check",
+          "value": "\"audit_logs\".\"action\" ~ '^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$' and length(\"audit_logs\".\"action\") <= 128"
+        },
+        "audit_logs_actor_check": {
+          "name": "audit_logs_actor_check",
+          "value": "(\"audit_logs\".\"actor_type\" = 'system') = (\"audit_logs\".\"actor_id\" is null)"
+        },
+        "audit_logs_subject_type_check": {
+          "name": "audit_logs_subject_type_check",
+          "value": "\"audit_logs\".\"subject_type\" ~ '^[a-z][a-z_]*$' and length(\"audit_logs\".\"subject_type\") <= 64"
+        },
+        "audit_logs_subject_id_check": {
+          "name": "audit_logs_subject_id_check",
+          "value": "\"audit_logs\".\"subject_id\" ~ '^[A-Za-z0-9_-]{1,128}$'"
+        },
+        "audit_logs_meta_check": {
+          "name": "audit_logs_meta_check",
+          "value": "audit_meta_ok(\"audit_logs\".\"meta\")"
+        },
+        "audit_logs_hash_check": {
+          "name": "audit_logs_hash_check",
+          "value": "\"audit_logs\".\"hash\" ~ '^[0-9a-f]{64}$' and (\"audit_logs\".\"prev_hash\" = '' or \"audit_logs\".\"prev_hash\" ~ '^[0-9a-f]{64}$')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.businesses": {
+      "name": "businesses",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "country": {
+          "name": "country",
+          "type": "char(2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "business_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'inactive'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "id = nullif(current_setting('app.business_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "businesses_name_not_blank": {
+          "name": "businesses_name_not_blank",
+          "value": "char_length(btrim(name)) between 1 and 200"
+        },
+        "businesses_country_format": {
+          "name": "businesses_country_format",
+          "value": "country ~ '^[A-Z]{2}$'"
+        },
+        "businesses_currency_format": {
+          "name": "businesses_currency_format",
+          "value": "currency ~ '^[A-Z]{3}$'"
+        },
+        "businesses_timezone_not_blank": {
+          "name": "businesses_timezone_not_blank",
+          "value": "char_length(timezone) between 1 and 64"
+        },
+        "businesses_locale_format": {
+          "name": "businesses_locale_format",
+          "value": "locale ~ '^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$' and char_length(locale) <= 35"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.memberships": {
+      "name": "memberships",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "business_id": {
+          "name": "business_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "business_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "memberships_business_id_businesses_id_fk": {
+          "name": "memberships_business_id_businesses_id_fk",
+          "tableFrom": "memberships",
+          "tableTo": "businesses",
+          "columnsFrom": [
+            "business_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "memberships_business_user_key": {
+          "name": "memberships_business_user_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "business_id",
+            "user_id"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.platform_audit_chain_head": {
+      "name": "platform_audit_chain_head",
+      "schema": "",
+      "columns": {
+        "chain": {
+          "name": "chain",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "platform_audit_chain_head_chain_check": {
+          "name": "platform_audit_chain_head_chain_check",
+          "value": "\"platform_audit_chain_head\".\"chain\" = 'platform'"
+        },
+        "platform_audit_chain_head_seq_check": {
+          "name": "platform_audit_chain_head_seq_check",
+          "value": "\"platform_audit_chain_head\".\"seq\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_audit_logs": {
+      "name": "platform_audit_logs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actor_type": {
+          "name": "actor_type",
+          "type": "audit_actor_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject_type": {
+          "name": "subject_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject_id": {
+          "name": "subject_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meta": {
+          "name": "meta",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "prev_hash": {
+          "name": "prev_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "platform_audit_logs_seq_key": {
+          "name": "platform_audit_logs_seq_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "seq"
+          ]
+        }
+      },
+      "policies": {
+        "platform_audit_logs_read": {
+          "name": "platform_audit_logs_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "app_platform"
+          ],
+          "using": "true"
+        },
+        "platform_audit_logs_add": {
+          "name": "platform_audit_logs_add",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "app_platform",
+            "app_user"
+          ],
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {
+        "platform_audit_logs_seq_check": {
+          "name": "platform_audit_logs_seq_check",
+          "value": "\"platform_audit_logs\".\"seq\" >= 1"
+        },
+        "platform_audit_logs_action_check": {
+          "name": "platform_audit_logs_action_check",
+          "value": "\"platform_audit_logs\".\"action\" ~ '^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$' and length(\"platform_audit_logs\".\"action\") <= 128"
+        },
+        "platform_audit_logs_actor_check": {
+          "name": "platform_audit_logs_actor_check",
+          "value": "(\"platform_audit_logs\".\"actor_type\" = 'system') = (\"platform_audit_logs\".\"actor_id\" is null)"
+        },
+        "platform_audit_logs_subject_type_check": {
+          "name": "platform_audit_logs_subject_type_check",
+          "value": "\"platform_audit_logs\".\"subject_type\" ~ '^[a-z][a-z_]*$' and length(\"platform_audit_logs\".\"subject_type\") <= 64"
+        },
+        "platform_audit_logs_subject_id_check": {
+          "name": "platform_audit_logs_subject_id_check",
+          "value": "\"platform_audit_logs\".\"subject_id\" ~ '^[A-Za-z0-9_-]{1,128}$'"
+        },
+        "platform_audit_logs_meta_check": {
+          "name": "platform_audit_logs_meta_check",
+          "value": "audit_meta_ok(\"platform_audit_logs\".\"meta\")"
+        },
+        "platform_audit_logs_hash_check": {
+          "name": "platform_audit_logs_hash_check",
+          "value": "\"platform_audit_logs\".\"hash\" ~ '^[0-9a-f]{64}$' and (\"platform_audit_logs\".\"prev_hash\" = '' or \"platform_audit_logs\".\"prev_hash\" ~ '^[0-9a-f]{64}$')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.vault_secrets": {
+      "name": "vault_secrets",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "business_id": {
+          "name": "business_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ciphertext": {
+          "name": "ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nonce": {
+          "name": "nonce",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wrapped_key": {
+          "name": "wrapped_key",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kek_id": {
+          "name": "kek_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last4": {
+          "name": "last4",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "rotated_at": {
+          "name": "rotated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vault_secrets_business_id_businesses_id_fk": {
+          "name": "vault_secrets_business_id_businesses_id_fk",
+          "tableFrom": "vault_secrets",
+          "tableTo": "businesses",
+          "columnsFrom": [
+            "business_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "vault_secrets_business_provider_purpose_key": {
+          "name": "vault_secrets_business_provider_purpose_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "business_id",
+            "provider",
+            "purpose"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "vault_secrets_provider_check": {
+          "name": "vault_secrets_provider_check",
+          "value": "\"vault_secrets\".\"provider\" ~ '^[a-z][a-z0-9_]{0,63}$'"
+        },
+        "vault_secrets_purpose_check": {
+          "name": "vault_secrets_purpose_check",
+          "value": "\"vault_secrets\".\"purpose\" ~ '^[a-z][a-z0-9_]{0,63}$'"
+        },
+        "vault_secrets_ciphertext_check": {
+          "name": "vault_secrets_ciphertext_check",
+          "value": "octet_length(\"vault_secrets\".\"ciphertext\") between 17 and 16400"
+        },
+        "vault_secrets_nonce_check": {
+          "name": "vault_secrets_nonce_check",
+          "value": "octet_length(\"vault_secrets\".\"nonce\") = 12"
+        },
+        "vault_secrets_wrapped_key_check": {
+          "name": "vault_secrets_wrapped_key_check",
+          "value": "octet_length(\"vault_secrets\".\"wrapped_key\") between 1 and 6144"
+        },
+        "vault_secrets_kek_id_check": {
+          "name": "vault_secrets_kek_id_check",
+          "value": "char_length(\"vault_secrets\".\"kek_id\") between 1 and 2048"
+        },
+        "vault_secrets_version_check": {
+          "name": "vault_secrets_version_check",
+          "value": "\"vault_secrets\".\"version\" >= 1"
+        },
+        "vault_secrets_last4_check": {
+          "name": "vault_secrets_last4_check",
+          "value": "\"vault_secrets\".\"last4\" is null or char_length(\"vault_secrets\".\"last4\") between 1 and 4"
+        }
+      },
+      "isRLSEnabled": true
+    }
+  },
+  "enums": {
+    "public.audit_actor_type": {
+      "name": "audit_actor_type",
+      "schema": "public",
+      "values": [
+        "user",
+        "system",
+        "platform"
+      ]
+    },
+    "public.business_role": {
+      "name": "business_role",
+      "schema": "public",
+      "values": [
+        "owner",
+        "manager",
+        "staff"
+      ]
+    },
+    "public.business_status": {
+      "name": "business_status",
+      "schema": "public",
+      "values": [
+        "inactive",
+        "active",
+        "held",
+        "suspended",
+        "closed"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -14,6 +14,8 @@ export const TENANT_TABLES: Readonly<Record<string, string>> = {
   memberships: 'business_id',
   audit_logs: 'business_id',
   audit_chain_heads: 'business_id',
+  // A business's own values of overridable settings, every version (P0-20).
+  business_settings: 'business_id',
 };
 
 export const GLOBAL_TABLES: Readonly<Record<string, string>> = {
@@ -21,4 +23,7 @@ export const GLOBAL_TABLES: Readonly<Record<string, string>> = {
   // the billing system) are chained at platform level. app_user may only insert; app_platform reads.
   platform_audit_logs: 'the platform-level audit chain: events with no business, no business data',
   platform_audit_chain_head: 'the head of the platform audit chain (one row, trigger-written)',
+  platform_settings:
+    'platform-wide setting values, every version (P0-20): the same for every business, no ' +
+    'business data; a business own value is a business_settings row',
 };

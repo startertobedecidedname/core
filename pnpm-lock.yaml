@@ -209,6 +209,10 @@ importers:
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/billing:
+    dependencies:
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../db
     devDependencies:
       '@platform/config':
         specifier: workspace:*
@@ -216,6 +220,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.7
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
       eslint:
         specifier: 'catalog:'
         version: 10.16.0

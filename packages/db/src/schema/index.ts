@@ -10,3 +10,4 @@ export {
   platformAuditChainHead,
   platformAuditLogs,
 } from './audit.js';
+export { businessSettings, platformSettings } from './settings.js';

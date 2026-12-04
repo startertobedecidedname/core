@@ -15,3 +15,15 @@ export {
   type PlatformAuditLogEntry,
   type PlatformAuditWriter,
 } from './audit/index.js';
+// Platform settings: the platform-level reads, writes and history (no business context). The
+// business-level ones are tenant repositories (above).
+export {
+  SettingConflictError,
+  SettingNotOverridableError,
+  SettingRuleError,
+  SettingValueError,
+  UnknownSettingError,
+  listPlatformSettingHistory,
+  readPlatformSetting,
+  writePlatformSetting,
+} from './settings/index.js';

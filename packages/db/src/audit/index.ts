@@ -72,6 +72,8 @@ export const SUBJECT_TYPES: Readonly<Record<string, RegExp>> = {
   membership: UUID,
   user: UUID,
   session: UUID,
+  /** A version row of a setting (platform_settings or business_settings: P0-20). */
+  setting: UUID,
 };
 
 /** The value formats a meta key may have. */

@@ -50,27 +50,29 @@ export class ApiError extends Error {
   }
 }
 
+/** Marks the rate limiter's own error (app.ts), so no other error can claim to be it. */
+export const RATE_LIMIT_ERROR: unique symbol = Symbol('rate limit error');
+
 /**
  * The 4xx status to answer with, if `error` may set one: Fastify's own errors (codes FST_*), the
- * rate limiter's, and ApiError. Undefined means a server fault (500).
+ * rate limiter's (marked with RATE_LIMIT_ERROR) and ApiError. Undefined means a server fault (500),
+ * as does anything thrown that is not an object (`throw undefined`, a bare `Promise.reject()`).
  */
-export function clientErrorStatus(error: {
-  statusCode?: unknown;
-  code?: unknown;
-}): number | undefined {
-  const status = error.statusCode;
+export function clientErrorStatus(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const { statusCode: status, code } = error as { statusCode?: unknown; code?: unknown };
   if (typeof status !== 'number' || !Number.isInteger(status) || status < 400 || status > 499) {
     return undefined;
   }
   const trusted =
     error instanceof ApiError ||
-    (typeof error.code === 'string' &&
-      (error.code.startsWith('FST_') || error.code === 'rate_limited'));
+    (RATE_LIMIT_ERROR in error && error[RATE_LIMIT_ERROR] === true) ||
+    (typeof code === 'string' && code.startsWith('FST_'));
   return trusted ? status : undefined;
 }
 
 /** The error code to send with a trusted client error. */
-export function codeFor(error: { code?: unknown }, status: number): ErrorCode {
+export function codeFor(error: unknown, status: number): ErrorCode {
   return error instanceof ApiError ? error.code : statusToCode(status);
 }
 

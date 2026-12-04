@@ -355,6 +355,79 @@ describe('breaking-change detection', () => {
     ]);
   });
 
+  it('flags a request constraint tightened: bounds, pattern, format, closed objects', () => {
+    expect(
+      edit((req) => {
+        prop(prop(req, 'address'), 'line1').maxLength = 10;
+        prop(prop(req, 'address'), 'line2').format = 'email';
+        prop(req, 'address').additionalProperties = false;
+        const items = prop(req, 'items') as OpenAPIV3.ArraySchemaObject;
+        items.minItems = 1;
+        prop(items.items as OpenAPIV3.SchemaObject, 'qty').minimum = 5;
+      }),
+    ).toEqual([
+      'POST /orders: request body.address no longer accepts unknown fields',
+      'POST /orders: request body.address.line1 tightened maxLength',
+      'POST /orders: request body.address.line2 tightened format',
+      'POST /orders: request body.items tightened minItems',
+      'POST /orders: request body.items[].qty tightened minimum',
+    ]);
+  });
+
+  it('allows a request constraint loosened, and a response constraint tightened', () => {
+    const tight = structuredClone(request);
+    prop(prop(tight, 'address'), 'line1').maxLength = 10;
+    prop(tight, 'kind').pattern = '^[a-z]+$';
+    const looseResponse = structuredClone(response);
+    prop(looseResponse, 'id').maxLength = 64;
+    const loose = structuredClone(request);
+    prop(prop(loose, 'address'), 'line1').maxLength = 100;
+    const tighterResponse = structuredClone(response);
+    prop(tighterResponse, 'id').maxLength = 32;
+    prop(tighterResponse, 'id').format = 'uuid';
+    expect(contractBreaks(shaped(tight, looseResponse), shaped(loose, tighterResponse))).toEqual(
+      [],
+    );
+  });
+
+  it('flags a response constraint loosened, and a response field that loses its type', () => {
+    const base = structuredClone(response);
+    prop(base, 'id').maxLength = 32;
+    prop(base, 'id').format = 'uuid';
+    const head = structuredClone(response);
+    head.properties = { ...head.properties, status: {} };
+    expect(contractBreaks(shaped(request, base), shaped(request, head))).toEqual([
+      'POST /orders: response 200 body.id loosened maxLength',
+      'POST /orders: response 200 body.id loosened format',
+      'POST /orders: response 200 body.status no longer has a type (was string)',
+    ]);
+  });
+
+  it('flags any change to a union it cannot compare, in a request or a response', () => {
+    const withUnion = (members: OpenAPIV3.SchemaObject[]) => {
+      const req = structuredClone(request);
+      req.properties = { ...req.properties, code: { anyOf: members } };
+      const res = structuredClone(response);
+      res.properties = { ...res.properties, code: { oneOf: members } };
+      return shaped(req, res);
+    };
+    expect(
+      contractBreaks(
+        withUnion([{ type: 'string' }, { type: 'integer' }]),
+        withUnion([{ type: 'string' }, { type: 'integer' }]),
+      ),
+    ).toEqual([]);
+    expect(
+      contractBreaks(
+        withUnion([{ type: 'string' }]),
+        withUnion([{ type: 'string' }, { type: 'integer' }]),
+      ),
+    ).toEqual([
+      'POST /orders: request body.code changed a union (anyOf, oneOf or allOf), which the check cannot compare',
+      'POST /orders: response 200 body.code changed a union (anyOf, oneOf or allOf), which the check cannot compare',
+    ]);
+  });
+
   it('passes when there is no base contract yet', () => {
     expect(contractProblems(undefined, base)).toEqual([]);
   });

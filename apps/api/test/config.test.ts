@@ -21,6 +21,7 @@ describe('loadConfig()', () => {
       databaseUrl: LOCAL_DB,
       trustProxy: [],
       trustProxySet: false,
+      unsafeEnv: [],
     });
   });
 
@@ -44,6 +45,7 @@ describe('loadConfig()', () => {
       trustProxy: ['10.0.0.0/8', '192.0.2.7', 'loopback', '2001:db8::/32'],
       trustProxySet: true,
       brandName: 'Example',
+      unsafeEnv: [],
     });
   });
 
@@ -135,6 +137,12 @@ describe('production boot guards', () => {
     expect(prod({ TRUST_PROXY: '10.0.0.0/8' }).trustProxy).toEqual(['10.0.0.0/8']);
   });
 
+  it('refuses a TRUST_PROXY with an empty entry: a list that names nothing is not set', () => {
+    for (const value of [',', ' , , ', '10.0.0.1,', '10.0.0.1,,10.0.0.2']) {
+      expect(() => prod({ TRUST_PROXY: value }), JSON.stringify(value)).toThrow(/TRUST_PROXY/);
+    }
+  });
+
   it('refuses none mixed with proxies', () => {
     expect(() => prod({ TRUST_PROXY: 'none, 10.0.0.1' })).toThrow(/TRUST_PROXY/);
   });
@@ -196,15 +204,47 @@ describe('production boot guards', () => {
     ]);
   });
 
-  it('refuses the development placeholder brand name', () => {
-    expect(bootGuardViolations(prod({ BRAND_NAME: 'Platform' }))).toEqual([
-      'BRAND_NAME is the development placeholder',
-    ]);
+  it('refuses the development placeholder brand name, in any case', () => {
+    for (const name of ['Platform', 'platform', 'PLATFORM']) {
+      expect(bootGuardViolations(prod({ BRAND_NAME: name })), name).toEqual([
+        'BRAND_NAME is the development placeholder',
+      ]);
+    }
   });
 
-  it('refuses LOG_LEVEL=silent in production: no error would ever be logged', () => {
-    expect(bootGuardViolations(prod({ LOG_LEVEL: 'silent' }))).toEqual([
-      'LOG_LEVEL silent would hide every error in production',
+  it('refuses LOG_LEVEL silent or fatal in production: request errors would never be logged', () => {
+    for (const level of ['silent', 'fatal']) {
+      expect(bootGuardViolations(prod({ LOG_LEVEL: level }))).toEqual([
+        `LOG_LEVEL ${level} would hide every request error in production`,
+      ]);
+    }
+  });
+
+  it('refuses DATABASE_URL parameters that would lift the bounded waits or switch the role', () => {
+    for (const param of [
+      'statement_timeout=0',
+      'idle_in_transaction_session_timeout=0',
+      'options=-c%20role%3Dapp_owner',
+      'connectionTimeoutMillis=0',
+    ]) {
+      expect(bootGuardViolations(prod({ DATABASE_URL: `${PROD_DB}&${param}` })), param).toEqual([
+        'DATABASE_URL may set only host, sslmode, sslrootcert, sslcert, sslkey and application_name',
+      ]);
+    }
+    expect(bootGuardViolations(prod({ DATABASE_URL: `${PROD_DB}&application_name=api` }))).toEqual(
+      [],
+    );
+  });
+
+  it('refuses NODE_TLS_REJECT_UNAUTHORIZED other than 1, and PGOPTIONS, in production', () => {
+    for (const value of ['0', '', 'false']) {
+      expect(bootGuardViolations(prod({ NODE_TLS_REJECT_UNAUTHORIZED: value })), value).toEqual([
+        'NODE_TLS_REJECT_UNAUTHORIZED must be unset or 1: it turns off certificate checks',
+      ]);
+    }
+    expect(bootGuardViolations(prod({ NODE_TLS_REJECT_UNAUTHORIZED: '1' }))).toEqual([]);
+    expect(bootGuardViolations(prod({ PGOPTIONS: '-c role=app_owner' }))).toEqual([
+      'PGOPTIONS must not be set in production',
     ]);
   });
 

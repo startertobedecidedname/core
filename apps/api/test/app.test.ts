@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildApp, REQUEST_TIMEOUT_MS, type AppOptions } from '../src/app.js';
+import { clientErrorStatus } from '../src/errors.js';
 
 const apps: FastifyInstance[] = [];
 afterEach(async () => {
@@ -248,6 +249,38 @@ describe('error model', () => {
     });
   });
 
+  it('answers 500 in the error model when a handler throws something that is not an error', async () => {
+    const app = await make();
+    app.get('/test/undefined', () => {
+      throw undefined; // eslint-disable-line @typescript-eslint/only-throw-error
+    });
+    app.get('/test/null', () => {
+      throw null; // eslint-disable-line @typescript-eslint/only-throw-error
+    });
+    app.get('/test/reject', () => Promise.reject()); // eslint-disable-line @typescript-eslint/prefer-promise-reject-errors
+    for (const url of ['/test/undefined', '/test/null', '/test/reject']) {
+      const res = await app.inject({ method: 'GET', url });
+      expect(res.statusCode, url).toBe(500);
+      expect(res.json(), url).toEqual(errorShape('internal'));
+    }
+  });
+
+  it('takes no client status from a thrown value that is not an object', () => {
+    for (const thrown of [undefined, null, 'x', 404]) {
+      expect(clientErrorStatus(thrown), String(thrown)).toBeUndefined();
+    }
+  });
+
+  it("treats an error claiming the rate limiter's code as a server fault", async () => {
+    const app = await make();
+    app.get('/test/claims-limit', () => {
+      throw Object.assign(new Error('provider said no'), { code: 'rate_limited', statusCode: 400 });
+    });
+    const res = await app.inject({ method: 'GET', url: '/test/claims-limit' });
+    expect(res.statusCode).toBe(500);
+    expect(res.json()).toEqual(errorShape('internal'));
+  });
+
   it('answers 500 with the error model and hides the internal message', async () => {
     const app = await withTestRoutes();
     const res = await app.inject({ method: 'GET', url: '/test/boom' });
@@ -440,6 +473,23 @@ describe('webhook routes: the raw body, byte for byte', () => {
       );
     }
     expect(statuses).toEqual([200, 200, 429]);
+  });
+
+  it('hands the handler empty bytes for a request with no body and no content type', async () => {
+    const app = await withEcho();
+    const res = await app.inject({ method: 'POST', url: '/webhooks/test-echo' });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ isBuffer: true, length: 0 });
+  });
+
+  it("refuses a webhook route's own config.rateLimit, which the scope's limiter would skip", async () => {
+    await expect(
+      make({
+        webhooks: (scope) => {
+          scope.post('/test-own-limit', { config: { rateLimit: { max: 1 } } }, () => ({ ok: 1 }));
+        },
+      }),
+    ).rejects.toThrow(/webhookRateLimit/);
   });
 
   it('keeps JSON parsing on every other route', async () => {

@@ -85,6 +85,38 @@ function unwrap(doc: OpenAPIV3.Document, raw: Schema | Ref | undefined): Schema 
   return s;
 }
 
+// Bounds and formats. A request may only loosen them (a client's valid request stays valid); a
+// response may only tighten them (a client's assumptions about what it receives still hold).
+const UPPER_BOUNDS = ['maxLength', 'maxItems', 'maxProperties', 'maximum'] as const;
+const LOWER_BOUNDS = ['minLength', 'minItems', 'minProperties', 'minimum'] as const;
+const EXACT = ['pattern', 'format', 'multipleOf', 'exclusiveMinimum', 'exclusiveMaximum'] as const;
+
+function constraintBreaks(b: Schema, h: Schema, where: string, mode: Mode, out: string[]): void {
+  // For a request, `from` is the base and `to` the head; for a response the other way round, so
+  // "to is stricter than from" is the breaking direction in both.
+  const [from, to] = mode === 'request' ? [b, h] : [h, b];
+  const verb = mode === 'request' ? 'tightened' : 'loosened';
+  for (const k of UPPER_BOUNDS) {
+    const f = from[k];
+    const t = to[k];
+    if (t !== undefined && (f === undefined || t < f)) out.push(`${where} ${verb} ${k}`);
+  }
+  for (const k of LOWER_BOUNDS) {
+    const f = from[k];
+    const t = to[k];
+    if (t !== undefined && (f === undefined || t > f)) out.push(`${where} ${verb} ${k}`);
+  }
+  for (const k of EXACT) {
+    if (to[k] !== undefined && to[k] !== from[k]) out.push(`${where} ${verb} ${k}`);
+  }
+  if (to.uniqueItems === true && from.uniqueItems !== true) {
+    out.push(`${where} ${verb} uniqueItems`);
+  }
+  if (mode === 'request' && h.additionalProperties === false && b.additionalProperties !== false) {
+    out.push(`${where} no longer accepts unknown fields`);
+  }
+}
+
 /**
  * Breaks between two schemas at `where` (`body.items[].qty`), as seen by a client. `seen` holds the
  * pairs of named schemas already being compared, so a recursive schema is walked once.
@@ -107,11 +139,21 @@ function schemaBreaks(
   const b = unwrap(baseDoc, baseRaw);
   const h = unwrap(headDoc, headRaw);
   if (!b || !h) return;
-  if (b.anyOf || b.oneOf || b.allOf || h.anyOf || h.oneOf || h.allOf) return;
+  // A union the check cannot compare member by member: any change to it counts as breaking.
+  if (b.anyOf || b.oneOf || b.allOf || h.anyOf || h.oneOf || h.allOf) {
+    if (JSON.stringify(b) !== JSON.stringify(h)) {
+      out.push(`${where} changed a union (anyOf, oneOf or allOf), which the check cannot compare`);
+    }
+    return;
+  }
   if (b.type !== undefined && h.type !== undefined && b.type !== h.type) {
     out.push(`${where} changed type (${b.type} -> ${h.type})`);
     return;
   }
+  if (mode === 'response' && b.type !== undefined && h.type === undefined) {
+    out.push(`${where} no longer has a type (was ${b.type})`);
+  }
+  constraintBreaks(b, h, where, mode, out);
   if (mode === 'request' && b.type === undefined && h.type !== undefined) {
     out.push(`${where} now has a type (${h.type})`);
   }

@@ -42,6 +42,36 @@ describe('databaseRoleViolations()', () => {
     }
   });
 
+  it('refuses app_owner as the database owner, not only as the schema owner', async () => {
+    expect(await databaseRoleViolations(testDb.pool('app_owner'))).toContain(
+      'the database role owns the database',
+    );
+  });
+
+  it('refuses a superuser login disguised as app_user (SET ROLE, or options=-c role=...)', async () => {
+    const viaSetRole = await asAdmin(async (c) => {
+      await c.query('set role app_user');
+      return databaseRoleViolations(c);
+    });
+    expect(viaSetRole).toContain(
+      'the connection switched role after login: connect as the app role itself',
+    );
+    const url = new URL(inject('platformDb').adminUrl);
+    url.pathname = `/${testDb.name}`;
+    url.searchParams.set('options', '-c role=app_user');
+    const client = new pg.Client({ connectionString: url.toString() });
+    await client.connect();
+    try {
+      const { rows } = await client.query<{ u: string }>('select current_user as u');
+      expect(rows[0]?.u).toBe('app_user'); // the disguise works at the database level
+      expect(await databaseRoleViolations(client)).toContain(
+        'the connection switched role after login: connect as the app role itself',
+      );
+    } finally {
+      await client.end();
+    }
+  });
+
   it('refuses a superuser', async () => {
     const violations = await asAdmin((c) => databaseRoleViolations(c));
     expect(violations).toContain('the database role is (or can become) a superuser');
@@ -199,6 +229,33 @@ describe('databaseRoleViolations()', () => {
         'the database role can replicate the database',
       );
     });
+  });
+
+  it('refuses a role that owns a type (an enum can be altered under the tables)', async () => {
+    const role = `pt_type_${String(Date.now())}`;
+    await asNewRole(
+      role,
+      [
+        `create role ${role} login`,
+        `create type public.pt_owned_type as enum ('a')`,
+        `alter type public.pt_owned_type owner to ${role}`,
+      ],
+      async (client) => {
+        expect(await databaseRoleViolations(client)).toContain('the database role owns types');
+      },
+      ['drop type public.pt_owned_type'],
+    );
+  });
+
+  it('refuses a member of pg_write_all_data or pg_read_all_data', async () => {
+    for (const group of ['pg_write_all_data', 'pg_read_all_data']) {
+      const role = `pt_all_${group.slice(3, 7)}_${String(Date.now())}`;
+      await asNewRole(role, [`create role ${role} login in role ${group}`], async (client) => {
+        expect(await databaseRoleViolations(client), group).toContain(
+          'the database role can read or write all data',
+        );
+      });
+    }
   });
 
   it('refuses a role that owns a function (dropping it can drop a guard trigger)', async () => {

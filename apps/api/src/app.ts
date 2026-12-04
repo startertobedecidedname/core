@@ -7,7 +7,6 @@ import swagger from '@fastify/swagger';
 import { API_VERSION, ErrorBody, HealthResponse, ReadyResponse } from '@platform/contracts';
 import Fastify, {
   LogController,
-  type FastifyError,
   type FastifyInstance,
   type FastifyLoggerOptions,
   type FastifyReply,
@@ -21,7 +20,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { Config } from './config.js';
-import { clientErrorStatus, codeFor, errorBody, issuesFrom } from './errors.js';
+import { clientErrorStatus, codeFor, errorBody, issuesFrom, RATE_LIMIT_ERROR } from './errors.js';
 import { logSerializers } from './logging.js';
 
 export type ReadinessCheck = () => Promise<void>;
@@ -100,7 +99,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     reply.header('x-request-id', request.id);
   });
 
-  app.setErrorHandler((error: FastifyError, request, reply) => {
+  // Typed unknown: a handler can throw anything, `undefined` and `null` included.
+  app.setErrorHandler((error: unknown, request, reply) => {
+    if (typeof error !== 'object' || error === null) {
+      request.log.error({ thrown: error === null ? 'null' : typeof error }, 'request failed');
+      return reply.status(500).send(errorBody('internal'));
+    }
     if (hasZodFastifySchemaValidationErrors(error)) {
       return reply.status(400).send(
         errorBody('invalid_request', {
@@ -139,6 +143,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     errorResponseBuilder: (_request, context) => ({
       statusCode: context.statusCode,
       ...errorBody('rate_limited'),
+      [RATE_LIMIT_ERROR]: true,
     }),
   });
 
@@ -179,12 +184,32 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       // parsed: every content type arrives as a Buffer.
       // GUARDRAILS §2.7: webhook routes are rate-limited by default, per client address.
       scope.addHook('onRequest', scope.rateLimit(options.webhookRateLimit ?? WEBHOOK_RATE_LIMIT));
+      // The scope's limiter runs first and marks the request as counted, so a route's own
+      // `config.rateLimit` would be skipped in silence. Refuse it instead (webhookRateLimit sets the
+      // limit for every webhook route).
+      scope.addHook('onRoute', (route) => {
+        if (route.config && 'rateLimit' in route.config) {
+          throw new Error(
+            `webhook route ${route.url}: set the limit with webhookRateLimit, not config.rateLimit`,
+          );
+        }
+      });
       scope.removeAllContentTypeParsers();
       scope.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, next) => {
         next(null, body);
       });
-      options.webhooks?.(scope);
-      done();
+      // A request with no body and no content type skips the parsers: hand over empty bytes, so a
+      // handler always gets a Buffer.
+      scope.addHook('preValidation', (request, _reply, next) => {
+        request.body ??= Buffer.alloc(0);
+        next();
+      });
+      try {
+        options.webhooks?.(scope);
+        done();
+      } catch (error) {
+        done(error as Error); // a route refused at registration fails the boot
+      }
     },
     { prefix: '/webhooks' },
   );

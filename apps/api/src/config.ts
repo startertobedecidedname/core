@@ -33,18 +33,14 @@ const EnvSchema = z.object({
   // address). Never `true` or a hop count: neither checks who sent the header. Production requires
   // it to be set explicitly (product-lead ruling): behind a load balancer, a missing list would put
   // every client in one rate-limit bucket.
+  // An empty entry (`,`, or `a,,b`, as a template with an unset variable gives) is refused, so a
+  // list that names nothing can never count as set.
   TRUST_PROXY: z
     .string()
     .default('')
-    .transform((s) => ({
-      set: s.trim() !== '',
-      list: s
-        .split(',')
-        .map((p) => p.trim())
-        .filter((p) => p !== ''),
-    }))
+    .transform((s) => (s.trim() === '' ? [] : s.split(',').map((p) => p.trim())))
     .refine(
-      ({ list }) =>
+      (list) =>
         (list.length === 1 && list[0] === 'none') ||
         list.every((p) => p !== 'none' && isProxyAddress(p)),
       {
@@ -52,9 +48,14 @@ const EnvSchema = z.object({
           'must be none, or list proxy addresses, CIDR ranges, loopback, linklocal, uniquelocal',
       },
     )
-    .transform(({ set, list }) => ({ set, list: list[0] === 'none' ? [] : list })),
+    .transform((list) => ({ set: list.length > 0, list: list[0] === 'none' ? [] : list })),
   // Required in production (ARCHITECTURE §14); dev and test use the placeholder.
   BRAND_NAME: z.string().trim().min(1).optional(),
+  // Read only to refuse them in production: Node's switch that turns TLS certificate checks off
+  // for the whole process, and libpq-style connection options that pg sends at connect (they can
+  // switch the session's role or settings, out of sight of the DATABASE_URL guard).
+  NODE_TLS_REJECT_UNAUTHORIZED: z.string().optional(),
+  PGOPTIONS: z.string().optional(),
 });
 
 const PROXY_NAMES = new Set(['loopback', 'linklocal', 'uniquelocal']);
@@ -89,6 +90,8 @@ export interface Config {
   /** Whether TRUST_PROXY was given (a list, or `none`). Production requires it. */
   readonly trustProxySet: boolean;
   readonly brandName?: string | undefined;
+  /** Environment settings that production refuses, by name (never their values). */
+  readonly unsafeEnv: readonly string[];
 }
 
 /** An invalid setting. The message names each setting and the rule broken, never its value. */
@@ -115,6 +118,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     databaseUrl: e.DATABASE_URL,
     trustProxy: e.TRUST_PROXY.list,
     trustProxySet: e.TRUST_PROXY.set,
+    unsafeEnv: [
+      ...(e.NODE_TLS_REJECT_UNAUTHORIZED !== undefined && e.NODE_TLS_REJECT_UNAUTHORIZED !== '1'
+        ? ['NODE_TLS_REJECT_UNAUTHORIZED']
+        : []),
+      ...(e.PGOPTIONS !== undefined && e.PGOPTIONS !== '' ? ['PGOPTIONS'] : []),
+    ],
   };
   return e.BRAND_NAME === undefined ? config : { ...config, brandName: e.BRAND_NAME };
 }
@@ -147,6 +156,18 @@ function isLocalHost(host: string | null | undefined): boolean {
 /** The development placeholder brand (ARCHITECTURE §14): never shipped to production. */
 export const PLACEHOLDER_BRAND = 'Platform';
 
+// The only settings a production DATABASE_URL may carry as parameters. Any other would be passed to
+// pg over the pool's own options: `statement_timeout=0` or `idle_in_transaction_session_timeout=0`
+// would lift the bounded waits, `options=-c role=...` would switch the session's role.
+const DATABASE_URL_PARAMS = new Set([
+  'host',
+  'sslmode',
+  'sslrootcert',
+  'sslcert',
+  'sslkey',
+  'application_name',
+]);
+
 /**
  * Every production boot guard that `config` breaks. Development and test break none. The database
  * URL is judged as the driver reads it (pg-connection-string): its host, which a `host=` parameter
@@ -158,6 +179,18 @@ export function bootGuardViolations(config: Config): string[] {
   const keys = [...new URL(config.databaseUrl).searchParams.keys()];
   if (new Set(keys).size !== keys.length || keys.includes('ssl')) {
     violations.push('DATABASE_URL must give each setting once and must not set ssl directly');
+  }
+  if (keys.some((k) => k !== 'ssl' && !DATABASE_URL_PARAMS.has(k))) {
+    violations.push(
+      'DATABASE_URL may set only host, sslmode, sslrootcert, sslcert, sslkey and application_name',
+    );
+  }
+  for (const name of config.unsafeEnv) {
+    violations.push(
+      name === 'NODE_TLS_REJECT_UNAUTHORIZED'
+        ? 'NODE_TLS_REJECT_UNAUTHORIZED must be unset or 1: it turns off certificate checks'
+        : `${name} must not be set in production`,
+    );
   }
   const db = parseConnectionString(config.databaseUrl);
   const ssl = db.ssl;
@@ -182,12 +215,12 @@ export function bootGuardViolations(config: Config): string[] {
   if (config.logLevel === 'debug' || config.logLevel === 'trace') {
     violations.push('LOG_LEVEL debug and trace are for development only');
   }
-  if (config.logLevel === 'silent') {
-    violations.push('LOG_LEVEL silent would hide every error in production');
+  if (config.logLevel === 'silent' || config.logLevel === 'fatal') {
+    violations.push(`LOG_LEVEL ${config.logLevel} would hide every request error in production`);
   }
   if (config.brandName === undefined) {
     violations.push('BRAND_NAME is required in production');
-  } else if (config.brandName === PLACEHOLDER_BRAND) {
+  } else if (config.brandName.toLowerCase() === PLACEHOLDER_BRAND.toLowerCase()) {
     violations.push('BRAND_NAME is the development placeholder');
   }
   return violations;

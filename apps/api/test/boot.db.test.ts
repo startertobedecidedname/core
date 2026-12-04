@@ -5,7 +5,7 @@ import { useTestDatabase } from '@platform/db/testing';
 import pg from 'pg';
 import { afterEach, describe, expect, inject, it } from 'vitest';
 import { databasePoolOptions, loadConfig } from '../src/config.js';
-import { startServer, type RunningServer } from '../src/server.js';
+import { createPool, startServer, type RunningServer } from '../src/server.js';
 
 const testDb = useTestDatabase();
 const { adminUrl } = inject('platformDb');
@@ -119,6 +119,34 @@ describe('startServer()', () => {
 });
 
 describe('database pool options', () => {
+  it('survives the database ending a checked-out connection mid-transaction', async () => {
+    const errors: string[] = [];
+    const pool = createPool(loadConfig(env({})), (_error, message) => errors.push(message));
+    const client = await pool.connect();
+    try {
+      const pid = (await client.query<{ pid: number }>('select pg_backend_pid() as pid')).rows[0]
+        ?.pid;
+      await client.query('begin');
+      // As the idle-transaction timeout (or a failover) would: the server ends this session.
+      // Without the per-client listener, the 'error' event is an uncaught exception that fails
+      // this run.
+      const url = new URL(adminUrl);
+      url.pathname = `/${testDb.name}`;
+      const admin = new pg.Client({ connectionString: url.toString() });
+      await admin.connect();
+      try {
+        await admin.query('select pg_terminate_backend($1)', [pid]);
+      } finally {
+        await admin.end();
+      }
+      await expect(client.query('select 1')).rejects.toThrow();
+      expect(errors).toContain('database connection failed while in use');
+    } finally {
+      client.release(true);
+      await pool.end();
+    }
+  });
+
   it('sets the statement and idle-transaction timeouts on every connection', async () => {
     const pool = new pg.Pool(databasePoolOptions(loadConfig(env({}))));
     try {

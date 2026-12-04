@@ -10,12 +10,31 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --config vitest.config.ts",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "start": "tsx src/main.ts",
+    "openapi:write": "tsx src/cli/write-openapi.ts",
+    "openapi:check": "tsx src/cli/check-openapi.ts"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "catalog:",
+    "@fastify/swagger": "catalog:",
+    "@platform/contracts": "workspace:*",
+    "@platform/db": "workspace:*",
+    "fastify": "catalog:",
+    "fastify-type-provider-zod": "catalog:",
+    "openapi-types": "catalog:",
+    "pg": "catalog:",
+    "pg-connection-string": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
+    "@platform/ci": "workspace:*",
     "@platform/config": "workspace:*",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
     "eslint": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

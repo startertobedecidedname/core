@@ -2,5 +2,14 @@
   "languageSwitcher": {
     "label": "Language",
     "current": "Language: {language}"
+  },
+  "error": {
+    "invalid_request": "The request is not valid.",
+    "not_found": "Not found.",
+    "payload_too_large": "The request is too large.",
+    "unsupported_media_type": "This type of content is not supported.",
+    "rate_limited": "Too many requests. Try again shortly.",
+    "not_ready": "The service is not ready yet. Try again shortly.",
+    "internal": "Something went wrong on our side."
   }
 }

@@ -10,6 +10,8 @@ import { afterAll, beforeAll, inject } from 'vitest';
 import { createDatabase, dropDatabase, randomId, withAdmin } from '../admin.js';
 import { closePool, createPool } from '../pool.js';
 import { roleUrl, type DbRole } from '../roles.js';
+// The `platformDb` value that inject() reads is declared there; consumers in other packages need it.
+import type {} from './global-setup.js';
 
 export { createTestBusiness } from './fixtures.js';
 export {

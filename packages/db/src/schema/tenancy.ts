@@ -8,6 +8,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import {
   char,
   check,
+  index,
   pgEnum,
   pgPolicy,
   pgTable,
@@ -118,6 +119,8 @@ export const memberships = pgTable(
   (t) => [
     // Also the tenant index: its first column is business_id.
     unique('memberships_business_user_key').on(t.businessId, t.userId),
+    // An account's memberships across businesses (deleting an account checks them).
+    index('memberships_user_id_idx').on(t.userId),
     tenantPolicy('business_id'),
   ],
 ).enableRLS();

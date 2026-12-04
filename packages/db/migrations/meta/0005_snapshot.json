@@ -106,8 +106,8 @@
           "method": "btree",
           "with": {}
         },
-        "accounts_provider_account_idx": {
-          "name": "accounts_provider_account_idx",
+        "accounts_provider_account_key": {
+          "name": "accounts_provider_account_key",
           "columns": [
             {
               "expression": "provider_id",
@@ -122,7 +122,7 @@
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -504,7 +504,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "memberships_user_id_idx": {
+          "name": "memberships_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "memberships_business_id_businesses_id_fk": {
           "name": "memberships_business_id_businesses_id_fk",
@@ -622,7 +638,7 @@
           "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "default": "now()"
         },
         "aaguid": {
@@ -675,7 +691,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "passkeys_counter_check": {
+          "name": "passkeys_counter_check",
+          "value": "\"passkeys\".\"counter\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.platform_audit_chain_head": {
@@ -1034,9 +1055,13 @@
       },
       "policies": {},
       "checkConstraints": {
-        "users_email_lower": {
-          "name": "users_email_lower",
-          "value": "\"users\".\"email\" = lower(\"users\".\"email\") and length(\"users\".\"email\") <= 320"
+        "users_email_normal": {
+          "name": "users_email_normal",
+          "value": "\"users\".\"email\" = lower(normalize(btrim(\"users\".\"email\"), NFC)) and length(\"users\".\"email\") <= 320\n          and \"users\".\"email\" ~ '^[^@[:space:]]+@[^@[:space:]]+$'"
+        },
+        "users_no_image": {
+          "name": "users_no_image",
+          "value": "\"users\".\"image\" is null"
         },
         "users_name_length": {
           "name": "users_name_length",

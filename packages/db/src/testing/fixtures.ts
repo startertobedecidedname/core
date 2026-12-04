@@ -20,9 +20,12 @@ export function createTestBusiness(
   });
 }
 
-/** Creates a fictional account (an `example.invalid` address, which can never receive mail). */
-export async function createTestUser(db: Database): Promise<{ id: string; email: string }> {
-  const [user] = await db
+/**
+ * Creates a fictional account (an `example.invalid` address, which can never receive mail). `authDb`
+ * is the app_auth database (TestDatabase.authDb): no other application role may write accounts.
+ */
+export async function createTestUser(authDb: Database): Promise<{ id: string; email: string }> {
+  const [user] = await authDb
     .insert(users)
     .values({ email: `user-${randomId(6)}@example.invalid` })
     .returning({ id: users.id, email: users.email });

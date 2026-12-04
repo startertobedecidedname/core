@@ -12,11 +12,9 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run"
   },
-  "dependencies": {
-    "@platform/db": "workspace:*"
-  },
   "devDependencies": {
     "@platform/config": "workspace:*",
+    "@platform/db": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",

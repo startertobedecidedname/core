@@ -1,26 +1,39 @@
-// Business roles and the permission map (ROADMAP P0-10, product-lead ruling 2026-12-03): the one
-// place that decides what a member of a business may do. Route guards and repositories ask
-// `can(role, permission)`; nothing else compares role names.
+// Business roles and the permission map (ROADMAP P0-10): the one place that decides what a member
+// of a business may do. Route guards and repositories ask `can(role, permission)` and
+// `canChangeMember(...)`; nothing else compares role names. No I/O: safe to import anywhere.
 //
-// The defaults below are a proposal for the product lead to confirm (listed in the P0-10 PR).
-// Billing, payments and the payments connection stay with the owner and managers: no cashier,
-// kitchen or driver permission reaches them.
-import { schema } from '@platform/db';
+// The defaults below are a proposal for the product lead to confirm (listed in the P0-10 PR). They
+// start safe: the payment provider connection, payouts and the platform billing stay with the owner;
+// no cashier, kitchen or driver permission reaches billing, payments or members.
 
-/** The roles a member of a business can hold, in the database's order (business_role). */
-export const BUSINESS_ROLES = schema.businessRole.enumValues;
+/**
+ * The roles a member of a business can hold, in the database's order. The database's
+ * business_role enum must match (packages/auth's tests compare them).
+ */
+export const BUSINESS_ROLES = Object.freeze([
+  'owner',
+  'manager',
+  'cashier',
+  'kitchen',
+  'driver',
+] as const);
 export type BusinessRole = (typeof BUSINESS_ROLES)[number];
 
+/** The roles a manager may give, change or take away. */
+export const STAFF_ROLES: readonly BusinessRole[] = Object.freeze(['cashier', 'kitchen', 'driver']);
+
 /** Everything a business member can be allowed to do. */
-export const PERMISSIONS = [
+export const PERMISSIONS = Object.freeze([
   /** Business details, opening hours, settings. */
   'business.manage',
-  /** Add and remove members, change their roles. */
+  /** Add and remove members, change their roles (within canChangeMember). */
   'members.manage',
   /** The platform subscription and fee invoices. */
   'billing.manage',
-  /** The business's payment provider connection, refunds, payouts. */
-  'payments.manage',
+  /** The business's payment provider connection and payouts. */
+  'payments.connect',
+  /** Refund a customer's payment. */
+  'payments.refund',
   /** The catalogue: items, prices, availability. */
   'catalogue.manage',
   /** See orders and bookings. */
@@ -33,24 +46,44 @@ export const PERMISSIONS = [
   'deliveries.work',
   /** Reports and exports. */
   'reports.view',
-] as const;
+] as const);
 export type Permission = (typeof PERMISSIONS)[number];
 
-const ALL: readonly Permission[] = PERMISSIONS;
+const OWNER_ONLY: readonly Permission[] = ['billing.manage', 'payments.connect'];
 
-/** Role → permissions. Every role is listed; a permission not listed is refused. */
-export const PERMISSION_MAP: Readonly<Record<BusinessRole, readonly Permission[]>> = {
-  owner: ALL,
-  manager: ALL.filter((p) => p !== 'billing.manage'),
-  cashier: ['orders.view', 'orders.manage'],
-  kitchen: ['orders.view', 'kitchen.work'],
-  driver: ['deliveries.work'],
-};
+const grants = (list: readonly Permission[]): readonly Permission[] => Object.freeze([...list]);
 
-/** Whether `role` may do `permission`. An unknown role or permission is refused. */
-export function can(role: string, permission: string): boolean {
-  const granted = Object.hasOwn(PERMISSION_MAP, role)
-    ? PERMISSION_MAP[role as BusinessRole]
-    : undefined;
-  return granted !== undefined && (granted as readonly string[]).includes(permission);
+/** Role → permissions. Every role is listed; a permission not listed is refused. Frozen. */
+export const PERMISSION_MAP: Readonly<Record<BusinessRole, readonly Permission[]>> = Object.freeze({
+  owner: grants(PERMISSIONS),
+  manager: grants(PERMISSIONS.filter((p) => !OWNER_ONLY.includes(p))),
+  cashier: grants(['orders.view', 'orders.manage']),
+  kitchen: grants(['orders.view', 'kitchen.work']),
+  driver: grants(['deliveries.work']),
+});
+
+function isRole(value: unknown): value is BusinessRole {
+  return typeof value === 'string' && Object.hasOwn(PERMISSION_MAP, value);
+}
+
+/** Whether `role` may do `permission`. An unknown role or permission, or a non-string, is refused. */
+export function can(role: unknown, permission: unknown): boolean {
+  if (!isRole(role) || typeof permission !== 'string') return false;
+  return (PERMISSION_MAP[role] as readonly string[]).includes(permission);
+}
+
+/**
+ * Whether a member in `actorRole` may change another membership from `from` to `to`: `from` null
+ * adds a member, `to` null removes one. The owner may make any change; a manager only among
+ * cashier, kitchen and driver, so a manager can neither make anyone (themselves included) an owner
+ * or a manager, nor change or remove an owner or another manager. Keeping at least one owner is the
+ * membership repository's rule (P0-10 part 2), not this one.
+ */
+export function canChangeMember(actorRole: unknown, from: unknown, to: unknown): boolean {
+  if (!can(actorRole, 'members.manage')) return false;
+  if ((from !== null && !isRole(from)) || (to !== null && !isRole(to))) return false;
+  if (from === null && to === null) return false;
+  if (actorRole === 'owner') return true;
+  const staff = STAFF_ROLES as readonly unknown[];
+  return (from === null || staff.includes(from)) && (to === null || staff.includes(to));
 }

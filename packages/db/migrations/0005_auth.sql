@@ -26,9 +26,10 @@ CREATE TABLE "passkeys" (
 	"device_type" text NOT NULL,
 	"backed_up" boolean NOT NULL,
 	"transports" text,
-	"created_at" timestamp with time zone DEFAULT now(),
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"aaguid" text,
-	CONSTRAINT "passkeys_credential_id_unique" UNIQUE("credential_id")
+	CONSTRAINT "passkeys_credential_id_unique" UNIQUE("credential_id"),
+	CONSTRAINT "passkeys_counter_check" CHECK ("passkeys"."counter" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "sessions" (
@@ -53,8 +54,10 @@ CREATE TABLE "users" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "users_email_unique" UNIQUE("email"),
-	CONSTRAINT "users_email_lower" CHECK ("users"."email" = lower("users"."email") and length("users"."email") <= 320),
-	CONSTRAINT "users_name_length" CHECK (length("users"."name") <= 200)
+	CONSTRAINT "users_email_normal" CHECK ("users"."email" = lower(normalize(btrim("users"."email"), NFC)) and length("users"."email") <= 320
+          and "users"."email" ~ '^[^@[:space:]]+@[^@[:space:]]+$'),
+	CONSTRAINT "users_name_length" CHECK (length("users"."name") <= 200),
+	CONSTRAINT "users_no_image" CHECK ("users"."image" is null)
 );
 --> statement-breakpoint
 CREATE TABLE "verifications" (
@@ -69,18 +72,36 @@ CREATE TABLE "verifications" (
 ALTER TABLE "memberships" ALTER COLUMN "role" SET DATA TYPE text;--> statement-breakpoint
 DROP TYPE "public"."business_role";--> statement-breakpoint
 CREATE TYPE "public"."business_role" AS ENUM('owner', 'manager', 'cashier', 'kitchen', 'driver');--> statement-breakpoint
-ALTER TABLE "memberships" ALTER COLUMN "role" SET DATA TYPE "public"."business_role" USING "role"::"public"."business_role";--> statement-breakpoint
+-- Hand-edited: a membership in the old `staff` role becomes `cashier`, the role with the least
+-- access of the new ones that serve customers. FORCE RLS would hide every row from these statements,
+-- run as the owner, so it is lifted inside the migration's own transaction and restored below.
+ALTER TABLE "memberships" NO FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "memberships" ALTER COLUMN "role" SET DATA TYPE "public"."business_role" USING (CASE "role" WHEN 'staff' THEN 'cashier' ELSE "role" END)::"public"."business_role";--> statement-breakpoint
 ALTER TABLE "accounts" ADD CONSTRAINT "accounts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "passkeys" ADD CONSTRAINT "passkeys_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "accounts_user_id_idx" ON "accounts" USING btree ("user_id");--> statement-breakpoint
-CREATE INDEX "accounts_provider_account_idx" ON "accounts" USING btree ("provider_id","account_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "accounts_provider_account_key" ON "accounts" USING btree ("provider_id","account_id");--> statement-breakpoint
+CREATE INDEX "memberships_user_id_idx" ON "memberships" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "passkeys_user_id_idx" ON "passkeys" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "sessions_user_id_idx" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "verifications_identifier_idx" ON "verifications" USING btree ("identifier");--> statement-breakpoint
+-- Still without FORCE: adding a foreign key checks the existing rows as the owner, and FORCE RLS
+-- would hide them all, so the key would be marked valid unchecked (ENGINEERING-LESSONS). A row for
+-- an account that does not exist fails here: reset the local database (pnpm db:reset).
 ALTER TABLE "memberships" ADD CONSTRAINT "memberships_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "memberships" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 -- Hand-written from here (replay cannot see grants; identity.db.test.ts checks them).
--- The identity tables are global (a person's account belongs to no business) and are used only
--- through packages/auth (a census keeps every other package off them). app_user reads and writes
--- them, never TRUNCATE; no other application role touches them.
-GRANT SELECT, INSERT, UPDATE, DELETE ON "users", "sessions", "accounts", "verifications", "passkeys" TO app_user;
+-- The identity tables are global (a person's account belongs to no business). Only app_auth, the
+-- role sign-in runs as (packages/auth), has grants on them: a business request (app_user) can
+-- neither read nor change any account, session, sign-in method or passkey. A membership's foreign
+-- key to users needs no grant: Postgres checks it as the table owner.
+GRANT SELECT, INSERT, UPDATE, DELETE ON "users", "sessions", "accounts", "verifications", "passkeys" TO app_auth;--> statement-breakpoint
+GRANT USAGE ON SCHEMA public TO app_auth;--> statement-breakpoint
+-- CONNECT as for the other application roles (migration 0000); the test harness applies the same to
+-- every cloned database.
+DO $$
+BEGIN
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO app_auth', current_database());
+END
+$$;

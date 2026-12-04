@@ -303,7 +303,7 @@ describe('the database keeps the platform log append-only', () => {
     const granted = await asAdmin(async (c) => {
       const r = await c.query<{ x: string }>(
         `select r || ':' || f as x
-           from unnest(array['app_user', 'app_platform', 'app_marketplace']) as r,
+           from unnest(array['app_user', 'app_platform', 'app_marketplace', 'app_auth']) as r,
                 unnest(array['audit_log_digest', 'platform_audit_log_digest']) as f
           where has_function_privilege(r, f::regproc, 'EXECUTE')`,
       );
@@ -327,7 +327,7 @@ describe('the database keeps the platform log append-only', () => {
   });
 
   it('gives no application role any grant on the chain head', async () => {
-    for (const role of ['app_user', 'app_platform', 'app_marketplace'] as const) {
+    for (const role of ['app_user', 'app_platform', 'app_marketplace', 'app_auth'] as const) {
       for (const statement of [
         'select * from platform_audit_chain_head',
         `update platform_audit_chain_head set seq = 0`,
@@ -344,7 +344,7 @@ describe('the database keeps the platform log append-only', () => {
     const privileges = await asAdmin(async (c) => {
       const r = await c.query<{ x: string }>(
         `select r || ':' || t || ':' || p as x
-           from unnest(array['app_user', 'app_platform', 'app_marketplace']) as r,
+           from unnest(array['app_user', 'app_platform', 'app_marketplace', 'app_auth']) as r,
                 unnest(array['platform_audit_logs', 'platform_audit_chain_head']) as t,
                 unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES',
                              'TRIGGER']) as p

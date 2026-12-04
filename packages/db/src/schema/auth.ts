@@ -1,13 +1,18 @@
 // Identity tables (ARCHITECTURE §1 Auth, ROADMAP P0-10): the accounts and sessions behind sign-in,
-// read and written by Better Auth through packages/auth only. They are global: a person's account is
-// not owned by any business. One account can be a customer and a member of several businesses
-// (PRODUCT "Decision — one app"); the business side lives in `memberships`, under the tenant policy.
+// read and written by Better Auth through packages/auth, as the app_auth role: the only role with
+// grants on them (migration 0005). They are global: a person's account is not owned by any business.
+// One account can be a customer and a member of several businesses (PRODUCT "Decision — one app");
+// the business side lives in `memberships`, under the tenant policy.
 //
 // The property names are the fields Better Auth expects (its Drizzle adapter maps them); the column
-// names follow ours. packages/auth tests that every field Better Auth needs exists here.
+// names follow ours. P0-10 part 2 (sign-in) must add a test that every field Better Auth needs exists
+// here.
 //
-// Collect the minimum (GUARDRAILS §3.1): sessions keep no IP address, user agent or other device
-// data, and accounts keep no provider tokens (packages/auth clears them before every write).
+// Collect the minimum (GUARDRAILS §3.1), enforced by check constraints: sessions keep no IP address
+// or user agent, accounts keep no provider tokens or passwords, and users keep no profile image.
+// Better Auth writes some of these by default, so P0-10 part 2 must clear them before every write
+// (until it does, such a write fails closed). The passkey fields are what WebAuthn needs to verify a
+// sign-in (the authenticator's AAGUID, transports and device type come with the credential).
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -17,6 +22,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -38,7 +44,14 @@ export const users = pgTable(
   },
   (t) => [
     // Better Auth stores emails lower-cased; anything else would allow two accounts per address.
-    check('users_email_lower', sql`${t.email} = lower(${t.email}) and length(${t.email}) <= 320`),
+    // One form per address: trimmed, NFC, lower-case, one `@`. lower() follows the database's
+    // collation, so packages/auth normalises the same way before every write (P0-10 part 2).
+    check(
+      'users_email_normal',
+      sql`${t.email} = lower(normalize(btrim(${t.email}), NFC)) and length(${t.email}) <= 320
+          and ${t.email} ~ '^[^@[:space:]]+@[^@[:space:]]+$'`,
+    ),
+    check('users_no_image', sql`${t.image} is null`),
     check('users_name_length', sql`length(${t.name}) <= 200`),
   ],
 );
@@ -87,7 +100,8 @@ export const accounts = pgTable(
   },
   (t) => [
     index('accounts_user_id_idx').on(t.userId),
-    index('accounts_provider_account_idx').on(t.providerId, t.accountId),
+    // One provider identity signs in to one account only.
+    uniqueIndex('accounts_provider_account_key').on(t.providerId, t.accountId),
     check(
       'accounts_no_secrets',
       sql`${t.accessToken} is null and ${t.refreshToken} is null and ${t.idToken} is null
@@ -100,7 +114,8 @@ export const verifications = pgTable(
   'verifications',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // For a magic link, a hash of the token (packages/auth stores tokens hashed), never the token.
+    // For a magic link, P0-10 part 2 must store a hash of the token (Better Auth's default is the
+    // token itself).
     identifier: text('identifier').notNull(),
     value: text('value').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -123,8 +138,11 @@ export const passkeys = pgTable(
     deviceType: text('device_type').notNull(),
     backedUp: boolean('backed_up').notNull(),
     transports: text('transports'),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     aaguid: text('aaguid'),
   },
-  (t) => [index('passkeys_user_id_idx').on(t.userId)],
+  (t) => [
+    index('passkeys_user_id_idx').on(t.userId),
+    check('passkeys_counter_check', sql`${t.counter} >= 0`),
+  ],
 );

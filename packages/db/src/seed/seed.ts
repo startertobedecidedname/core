@@ -1,6 +1,7 @@
 // Writes the seed businesses (fixtures.ts) to a database, as app_user, each inside its own tenant
-// context. Idempotent: rows are keyed by the fixtures' fixed ids, a row already present is left as
-// it is (never overwritten), and a missing one is added. So a second run adds nothing, and a run
+// context; their members' fictional accounts are written first, as app_auth (the only role with
+// grants on the identity tables). Idempotent: rows are keyed by the fixtures' fixed ids, a row
+// already present is left as it is (never overwritten), and a missing one is added. So a second run adds nothing, and a run
 // after a partial wipe fills the gaps.
 //
 // Written now: businesses (inactive, as every new business starts) and their staff memberships.
@@ -26,12 +27,30 @@ export interface SeedResult {
 
 /**
  * Adds whichever of `seed` (default: the committed seed businesses) is missing from `db`. Refuses to
- * run as any role but app_user, the least-privileged one (the seed must not need more).
+ * run as any role but app_user, the least-privileged one (the seed must not need more), and to write
+ * accounts through `authDb` as any role but app_auth.
  */
 export async function seedDatabase(
   db: Database,
+  authDb: Database,
   seed: readonly SeedBusiness[] = SEED_BUSINESSES,
 ): Promise<SeedResult> {
+  // Each member's fictional account first (an example.invalid address, which receives no mail).
+  const people = seed.flatMap((b) => b.staff.map((s) => s.userId));
+  await authDb.transaction(async (tx) => {
+    const [who] = (await tx.execute<{ role: string }>(sql`select current_user as role`)).rows;
+    if (who?.role !== 'app_auth') {
+      throw new Error(
+        `seedDatabase() writes accounts as app_auth only, not ${who?.role ?? 'unknown'}`,
+      );
+    }
+    if (people.length > 0) {
+      await tx
+        .insert(users)
+        .values([...new Set(people)].map((id) => ({ id, email: seedEmail(id) })))
+        .onConflictDoNothing({ target: users.id });
+    }
+  });
   const counts = {
     businesses: { inserted: 0, present: 0 },
     memberships: { inserted: 0, present: 0 },
@@ -55,13 +74,6 @@ export async function seedDatabase(
         })
         .onConflictDoNothing({ target: businesses.id })
         .returning({ id: businesses.id });
-      // Each member's fictional account first (an example.invalid address, which receives no mail).
-      if (b.staff.length > 0) {
-        await ctx.tx
-          .insert(users)
-          .values(b.staff.map((s) => ({ id: s.userId, email: seedEmail(s.userId) })))
-          .onConflictDoNothing({ target: users.id });
-      }
       const staff =
         b.staff.length === 0
           ? []

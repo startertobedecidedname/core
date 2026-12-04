@@ -47,7 +47,7 @@ async function createTenant(name: string): Promise<Tenant> {
      values ($1, $2, 'PT', 'EUR', 'Europe/Lisbon', 'pt-PT')`,
     [id, name],
   );
-  const user = await createTestUser(testDb.db);
+  const user = await createTestUser(testDb.authDb);
   const m = await asBusiness<{ id: string }>(
     testDb.pool(),
     id,

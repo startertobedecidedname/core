@@ -33,7 +33,7 @@ const reach = (found: boolean): Reach => (found ? 'ok' : 'not_found');
 
 // Fixtures and checks use the untracked repositories; only `act` calls through `api`.
 const addMember = async (owner: Fixture, role: repositories.BusinessRole = 'cashier') => {
-  const user = await createTestUser(testDb.db);
+  const user = await createTestUser(testDb.authDb);
   return withBusiness(testDb.db, owner.id, (ctx) =>
     repositories.addMembership(ctx, { userId: user.id, role }),
   );
@@ -109,7 +109,7 @@ const cases = [
       ).map((m) => m.id),
     }),
     act: async (actor, target) => {
-      const user = await createTestUser(testDb.db);
+      const user = await createTestUser(testDb.authDb);
       const added = await withBusiness(testDb.db, actor.id, (ctx) =>
         api.addMembership(ctx, { userId: user.id, role: 'cashier' }),
       );

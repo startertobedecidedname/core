@@ -78,7 +78,9 @@ export async function createDatabase(
   );
   // Database privileges are not copied from the template: apply the ones migration 0000 sets.
   await client.query(`revoke all on database ${db} from public`);
-  await client.query(`grant connect on database ${db} to app_user, app_platform, app_marketplace`);
+  await client.query(
+    `grant connect on database ${db} to app_user, app_platform, app_marketplace, app_auth`,
+  );
 }
 
 export async function dropDatabase(client: pg.Client, name: string): Promise<void> {

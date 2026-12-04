@@ -3,8 +3,10 @@
 export {
   BUSINESS_ROLES,
   can,
+  canChangeMember,
   PERMISSION_MAP,
   PERMISSIONS,
+  STAFF_ROLES,
   type BusinessRole,
   type Permission,
 } from './roles.js';

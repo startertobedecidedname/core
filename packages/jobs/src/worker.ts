@@ -1,5 +1,5 @@
 // The job worker runtime (ARCHITECTURE §11). It runs pg-boss as app_platform, against the schema
-// migration 0002 created (pg-boss is started with `migrate: false`), and at start:
+// migration 0005 created (pg-boss is started with `migrate: false`), and at start:
 // 1. creates every queue in the registry and its dead-letter queue, and applies the queue's policy
 //    (retries with exponential back-off, a timeout, the dead-letter queue; dead letters are kept
 //    DEAD_LETTER_RETENTION_SECONDS). A policy change reaches only jobs sent after it: pg-boss
@@ -163,7 +163,7 @@ export async function startJobWorker<R extends Registry>(
   const boss = new PgBoss({
     connectionString: options.connectionString,
     schema: PGBOSS_SCHEMA,
-    // The schema belongs to the migrations (0002); pg-boss refuses to start on another version.
+    // The schema belongs to the migrations (0005); pg-boss refuses to start on another version.
     migrate: false,
     createSchema: false,
     // Rebuilding indexes needs table ownership, which app_platform does not have.

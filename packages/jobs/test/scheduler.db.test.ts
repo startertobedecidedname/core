@@ -1,6 +1,6 @@
 // The scheduler and its heartbeat (ROADMAP P0-12): /ready's check fails before the first beat and
 // when the last one is stale; a scheduled heartbeat makes it pass; a schedule sends each occurrence
-// once however many workers run it; pg-boss runs only on the schema version migration 0002 made.
+// once however many workers run it; pg-boss runs only on the schema version migration 0005 made.
 import { useTestDatabase } from '@platform/db/testing';
 import pg from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -137,7 +137,7 @@ describe('schedules', () => {
   });
 });
 
-describe('the pg-boss schema (migration 0002)', () => {
+describe('the pg-boss schema (migration 0005)', () => {
   it('is the schema version the installed pg-boss expects', async () => {
     const { rows } = await pool('app_platform').query<{ version: string }>(
       'select version from pgboss.version',

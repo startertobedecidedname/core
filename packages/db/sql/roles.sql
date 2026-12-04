@@ -21,6 +21,12 @@ BEGIN
       'ALTER ROLE %I LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION',
       r
     );
+    -- The application roles resolve names in public only, whatever the database's setting (which
+    -- its owner, app_owner, may change) or a schema named after the role: a role's own setting
+    -- wins over the database's, and only a superuser or CREATEROLE may change it.
+    IF r <> 'app_owner' THEN
+      EXECUTE format('ALTER ROLE %I SET search_path = public', r);
+    END IF;
   END LOOP;
 END
 $$;

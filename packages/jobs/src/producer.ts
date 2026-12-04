@@ -49,7 +49,7 @@ export async function enqueueJob<Q extends QueueDefinition<string, unknown, 'bus
   const key = assertJobKey(options.key);
   const parsed = queue.parse(payload) as Record<string, unknown>;
   const { jobOutbox } = schema;
-  // Only the four columns app_user may write (migration 0002): the id, the time and the relay's
+  // Only the four columns app_user may write (migration 0005): the id, the time and the relay's
   // columns are never the caller's to choose.
   const inserted = await ctx.tx.execute<{ id: string }>(sql`
     insert into job_outbox (business_id, queue, key, payload)

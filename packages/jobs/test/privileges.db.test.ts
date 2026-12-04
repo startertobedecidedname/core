@@ -1,4 +1,4 @@
-// Privileges on the pg-boss schema and the jobs tables (migration 0002), measured on the migrated
+// Privileges on the pg-boss schema and the jobs tables (migration 0005), measured on the migrated
 // database: app_user and app_marketplace reach nothing in pgboss; app_platform runs pg-boss but can
 // create, alter or drop nothing, and cannot store a table name pg-boss would splice into SQL.
 import { useTestDatabase } from '@platform/db/testing';

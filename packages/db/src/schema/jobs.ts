@@ -1,4 +1,4 @@
-// Jobs (ARCHITECTURE §11). The queues live in the `pgboss` schema, created in migration 0002 from
+// Jobs (ARCHITECTURE §11). The queues live in the `pgboss` schema, created in migration 0005 from
 // pg-boss's own construction SQL; replay does not see that schema, so its privileges are checked by
 // the jobs package's tests (packages/jobs/test/privileges.db.test.ts). This file declares our own
 // tables in `public`: the transactional outbox and the worker heartbeat.

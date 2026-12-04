@@ -1,4 +1,4 @@
-// pg-boss's own construction SQL, as migration 0002 holds it. pg-boss can create and migrate its
+// pg-boss's own construction SQL, as migration 0005 holds it. pg-boss can create and migrate its
 // schema itself at start, but here the schema is created by a reviewed SQL migration run by
 // app_owner, like every other object (ARCHITECTURE §1, CI.md §3), and the worker starts pg-boss with
 // `migrate: false` and `createSchema: false`. pg-boss checks the schema version at start.

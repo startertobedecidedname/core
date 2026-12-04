@@ -1,9 +1,225 @@
 {
-  "id": "28f61cdb-7f89-4824-87cf-2ca511c5b451",
+  "id": "a1889dc6-679d-443b-99c7-bdaecbb96d0a",
   "prevId": "b37fd2bc-59a2-47f2-971c-330ad7c254bf",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.audit_chain_heads": {
+      "name": "audit_chain_heads",
+      "schema": "",
+      "columns": {
+        "business_id": {
+          "name": "business_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "audit_chain_heads_business_id_businesses_id_fk": {
+          "name": "audit_chain_heads_business_id_businesses_id_fk",
+          "tableFrom": "audit_chain_heads",
+          "tableTo": "businesses",
+          "columnsFrom": [
+            "business_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "audit_chain_heads_seq_check": {
+          "name": "audit_chain_heads_seq_check",
+          "value": "\"audit_chain_heads\".\"seq\" >= 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.audit_logs": {
+      "name": "audit_logs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "business_id": {
+          "name": "business_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actor_type": {
+          "name": "actor_type",
+          "type": "audit_actor_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject_type": {
+          "name": "subject_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject_id": {
+          "name": "subject_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meta": {
+          "name": "meta",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "prev_hash": {
+          "name": "prev_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "audit_logs_business_id_businesses_id_fk": {
+          "name": "audit_logs_business_id_businesses_id_fk",
+          "tableFrom": "audit_logs",
+          "tableTo": "businesses",
+          "columnsFrom": [
+            "business_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "audit_logs_business_seq_key": {
+          "name": "audit_logs_business_seq_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "business_id",
+            "seq"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
+          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "audit_logs_seq_check": {
+          "name": "audit_logs_seq_check",
+          "value": "\"audit_logs\".\"seq\" >= 1"
+        },
+        "audit_logs_action_check": {
+          "name": "audit_logs_action_check",
+          "value": "\"audit_logs\".\"action\" ~ '^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$' and length(\"audit_logs\".\"action\") <= 128"
+        },
+        "audit_logs_actor_check": {
+          "name": "audit_logs_actor_check",
+          "value": "(\"audit_logs\".\"actor_type\" = 'system') = (\"audit_logs\".\"actor_id\" is null)"
+        },
+        "audit_logs_subject_type_check": {
+          "name": "audit_logs_subject_type_check",
+          "value": "\"audit_logs\".\"subject_type\" ~ '^[a-z][a-z_]*$' and length(\"audit_logs\".\"subject_type\") <= 64"
+        },
+        "audit_logs_subject_id_check": {
+          "name": "audit_logs_subject_id_check",
+          "value": "\"audit_logs\".\"subject_id\" ~ '^[A-Za-z0-9_-]{1,128}$'"
+        },
+        "audit_logs_meta_check": {
+          "name": "audit_logs_meta_check",
+          "value": "audit_meta_ok(\"audit_logs\".\"meta\")"
+        },
+        "audit_logs_hash_check": {
+          "name": "audit_logs_hash_check",
+          "value": "\"audit_logs\".\"hash\" ~ '^[0-9a-f]{64}$' and (\"audit_logs\".\"prev_hash\" = '' or \"audit_logs\".\"prev_hash\" ~ '^[0-9a-f]{64}$')"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "public.businesses": {
       "name": "businesses",
       "schema": "",
@@ -100,157 +316,6 @@
       },
       "isRLSEnabled": true
     },
-    "public.job_outbox": {
-      "name": "job_outbox",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "business_id": {
-          "name": "business_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "queue": {
-          "name": "queue",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payload": {
-          "name": "payload",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "relayed_at": {
-          "name": "relayed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rejected_at": {
-          "name": "rejected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reject_code": {
-          "name": "reject_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "job_outbox_pending": {
-          "name": "job_outbox_pending",
-          "columns": [
-            {
-              "expression": "business_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "relayed_at is null and rejected_at is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "job_outbox_business_id_businesses_id_fk": {
-          "name": "job_outbox_business_id_businesses_id_fk",
-          "tableFrom": "job_outbox",
-          "tableTo": "businesses",
-          "columnsFrom": [
-            "business_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "job_outbox_business_queue_key": {
-          "name": "job_outbox_business_queue_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "business_id",
-            "queue",
-            "key"
-          ]
-        }
-      },
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ],
-          "using": "business_id = nullif(current_setting('app.business_id', true), '')::uuid",
-          "withCheck": "business_id = nullif(current_setting('app.business_id', true), '')::uuid"
-        },
-        "job_outbox_relay_scan": {
-          "name": "job_outbox_relay_scan",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "app_platform"
-          ],
-          "using": "relayed_at is null and rejected_at is null"
-        }
-      },
-      "checkConstraints": {
-        "job_outbox_queue_format": {
-          "name": "job_outbox_queue_format",
-          "value": "queue ~ '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$' and queue !~ '^platform\\.' and queue !~ '\\.dead$' and length(queue) <= 100"
-        },
-        "job_outbox_key_format": {
-          "name": "job_outbox_key_format",
-          "value": "key ~ '^[A-Za-z0-9_.:-]{1,200}$'"
-        },
-        "job_outbox_payload_object": {
-          "name": "job_outbox_payload_object",
-          "value": "jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 4096"
-        },
-        "job_outbox_one_outcome": {
-          "name": "job_outbox_one_outcome",
-          "value": "(relayed_at is null or rejected_at is null) and ((rejected_at is null) = (reject_code is null))"
-        },
-        "job_outbox_reject_code_format": {
-          "name": "job_outbox_reject_code_format",
-          "value": "reject_code ~ '^[a-z][a-z_]{0,63}$'"
-        }
-      },
-      "isRLSEnabled": true
-    },
     "public.memberships": {
       "name": "memberships",
       "schema": "",
@@ -330,40 +395,18 @@
       },
       "checkConstraints": {},
       "isRLSEnabled": true
-    },
-    "public.worker_heartbeats": {
-      "name": "worker_heartbeats",
-      "schema": "",
-      "columns": {
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "beat_at": {
-          "name": "beat_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "worker_heartbeats_name_format": {
-          "name": "worker_heartbeats_name_format",
-          "value": "name ~ '^[a-z][a-z0-9_]{0,63}$'"
-        }
-      },
-      "isRLSEnabled": false
     }
   },
   "enums": {
+    "public.audit_actor_type": {
+      "name": "audit_actor_type",
+      "schema": "public",
+      "values": [
+        "user",
+        "system",
+        "platform"
+      ]
+    },
     "public.business_role": {
       "name": "business_role",
       "schema": "public",

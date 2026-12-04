@@ -1,4 +1,4 @@
-// The queue registry, job ids, and pg-boss's construction SQL as migration 0002 holds it.
+// The queue registry, job ids, and pg-boss's construction SQL as migration 0005 holds it.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -125,9 +125,9 @@ describe('pg-boss construction SQL', () => {
     expect(() => pgBossSchemaVersion('select 1')).toThrow('no version insert');
   });
 
-  it('migration 0002 holds exactly the SQL the installed pg-boss generates', () => {
+  it('migration 0005 holds exactly the SQL the installed pg-boss generates', () => {
     const migration = readFileSync(
-      fileURLToPath(new URL('../../db/migrations/0002_jobs.sql', import.meta.url)),
+      fileURLToPath(new URL('../../db/migrations/0005_jobs.sql', import.meta.url)),
       'utf8',
     );
     const block =

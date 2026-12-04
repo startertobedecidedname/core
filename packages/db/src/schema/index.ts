@@ -4,3 +4,10 @@
 // global one (tenancy-coverage.db.test.ts).
 export { jobOutbox, workerHeartbeats } from './jobs.js';
 export { businessRole, businessStatus, businesses, memberships } from './tenancy.js';
+export {
+  auditActorType,
+  auditChainHeads,
+  auditLogs,
+  platformAuditChainHead,
+  platformAuditLogs,
+} from './audit.js';

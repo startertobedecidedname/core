@@ -5,3 +5,12 @@ export { DB_ROLES, roleUrl, type DbRole } from './roles.js';
 export { MIGRATIONS_FOLDER, runMigrations } from './migrate.js';
 export { closePool, createPool } from './pool.js';
 export * from './tenancy/index.js';
+// The platform audit log: global, not a tenant repository (no business context).
+export {
+  META_KEYS,
+  listPlatformAuditLog,
+  platformAudit,
+  verifyPlatformAuditChain,
+  type PlatformAuditLogEntry,
+  type PlatformAuditWriter,
+} from './audit/index.js';

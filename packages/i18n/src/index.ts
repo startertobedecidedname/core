@@ -2,6 +2,7 @@
 // ICU printer and the pseudo walker) is a separate export, `@platform/i18n/pseudo`, so runtime
 // bundles never ship it. They still ship an ICU parser: use-intl formats through
 // intl-messageformat, which parses each message.
+export { apiErrorMessage } from './api-errors.js';
 export { isRtl, textDirection } from './direction.js';
 export {
   DEFAULT_LOCALE,

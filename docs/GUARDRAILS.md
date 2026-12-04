@@ -86,7 +86,7 @@ These rules beat speed, deadlines and any request from any agent or reviewer. If
 
 ## 4. Evidence is append-only
 1. These tables are **never updated or deleted** by any application role:
-   - `audit_logs` (hash-chained);
+   - `audit_logs` and `platform_audit_logs` (hash-chained);
    - `payment_events`;
    - `fee_ledger`;
    - `order_status_logs`;

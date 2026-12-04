@@ -33,7 +33,7 @@
    - Fixture businesses are created inactive unless activation is the subject of the test.
 5. **Never pass a possibly-undefined id into a delete or update filter.** In most ORMs, `undefined` means "no filter". Guard it, or use a helper that throws.
 6. **Random fixture values fed to a validator must come from that validator's alphabet.** Random identifiers spliced into SQL identifiers must be stripped to `[a-z0-9_]`.
-7. **Time comes from an injected `Clock`.** Tests never sleep on wall time, and never mix database time with app time.
+7. **Time comes from an injected `Clock`.** Tests never sleep on wall time, and never mix database time with app time. One deliberate exception: an audit entry's `at` is the database's time (ARCHITECTURE §12), so tests compare it only with other database times.
 8. **Never "fix" another area's failing test to get your PR green** without evidence that your change caused it. Check whether main is green first.
 9. **A green suite is the weakest signal.** Before pushing, run the suite, typecheck and lint (the whole package glob), plus a behavioural probe of the feature.
 

@@ -18,14 +18,15 @@ How the gates in `docs/QUALITY.md` §2 are implemented, how to run them locally,
 | 3. Lint | `pnpm lint` (ESLint in every workspace, whole glob) and `pnpm format:check` (Prettier) | same |
 | 4. Unit and integration tests | `pnpm test` (unit), then `pnpm test:db` against a Postgres 16 service container (see §3) | `pnpm db:up`, then the same |
 | 5. Migration replay | `drizzle-kit check`, the journal check (`db:check-history <base>`), then `pnpm db:replay` | `pnpm db:up`, then the same |
+| 6. API contract | The OpenAPI snapshot test (with the unit tests), then `openapi:check <base>` (see §2) | `pnpm --filter @platform/api openapi:check origin/main` |
 | 8. Secret scan | gitleaks over the full history of the checked-out ref, merge commits included (`.github/actions/secret-scan`) | `pnpm secrets:scan` |
 | 9. Licence check | `pnpm licenses:check` | same |
 | 10. Vulnerability audit | `pnpm audit:check` (`pnpm audit --audit-level high`) | same |
 | 13. Mutation residue | `pnpm residue:scan <base>`: the lines added since the PR's base (on `main`, since the previous push) | `pnpm residue:scan origin/main` |
 
-Gates 6, 7, 11, 12 and 14 are added by their roadmap items (P0-09, P0-17, P0-15, P1-30 and P3-06).
+Gates 7, 11, 12 and 14 are added by their roadmap items (P0-17, P0-15, P1-30 and P3-06).
 
-**The base of the diff-based gates** (the journal check and the residue scan): on a PR, the PR's base; on `main`, the push's previous head. A first push, such as the one that creates `main`, has no previous head, and GitHub sends the all-zero object id. Both gates then compare with git's empty tree, so they check the whole tree (`tools/ci/src/base.ts`). Any other base that git cannot resolve still fails the gate.
+**The base of the diff-based gates** (the journal check, the API contract check and the residue scan): on a PR, the PR's base; on `main`, the push's previous head. A first push, such as the one that creates `main`, has no previous head, and GitHub sends the all-zero object id. The journal check and the residue scan then compare with git's empty tree, so they check the whole tree (`tools/ci/src/base.ts`); the API contract check treats it as "no base contract". Any other base that git cannot resolve still fails the gate.
 - **Limit:** with no previous head there is no merged journal to compare with, so the journal check cannot see an edit to an already-merged migration on such a push. That happens only if `main` is deleted and pushed again, which branch protection forbids (§4). The residue scan stays whole-tree.
 
 ## 2. Gate details
@@ -50,6 +51,24 @@ Gates 6, 7, 11, 12 and 14 are added by their roadmap items (P0-09, P0-17, P0-15,
 ### Vulnerability audit
 - `pnpm audit --audit-level high` fails on any high or critical advisory.
 - A documented exception goes in `pnpm.auditConfig.ignoreGhsas` in the root `package.json`, with the advisory id, the reason and a review date recorded in the PR that adds it.
+
+### API contract
+- The OpenAPI document is generated from the routes' zod schemas (`apps/api/src/openapi.ts`) and committed as `packages/contracts/openapi.json`. After changing a route, run `pnpm --filter @platform/api openapi:write` and commit the file. The snapshot test fails until you do.
+- `openapi:check <base>` fails if the committed file is not what the routes generate, or if it breaks the base's contract while `API_VERSION` (`packages/contracts`) keeps the base's major version. With no contract on the base (or the all-zero base) there is nothing to break.
+- **Breaking** means, for a client built against the base:
+  - a removed operation, response status, content type or parameter (a strict query string refuses a parameter it no longer lists, and the document does not say which query strings are strict);
+  - a new required parameter, a request body that becomes required, or a request field that becomes required at any depth;
+  - a changed type anywhere (parameter, request or response, record values included), a request field that gains a type, a request field that no longer accepts `null`, or a response field that may now be `null`;
+  - a request enum value removed, or an enum added where any value was accepted;
+  - a request constraint tightened (a lower `maxLength`, `maxItems`, `maxProperties` or `maximum`, a higher `min*`, a new or changed `pattern`, `format`, `multipleOf` or exclusive bound, `uniqueItems`, or `additionalProperties: false`), or a response constraint loosened (the same keywords, the other way), or a response field that loses its type;
+  - any change to an `anyOf`, `oneOf` or `allOf` schema (other than a lone `allOf` member), including a change to a named schema it reaches, which the check cannot compare member by member: it fails closed;
+  - a request field removed from an object that refuses unknown fields (`additionalProperties: false`), or whose unknown fields must match a schema the field's old type does not;
+  - unknown fields: a request object that starts limiting their values; a response object that starts allowing them (`false` to open) or stops typing their values; a response array that stops typing its items, or a request array that starts;
+  - a schema the check cannot resolve (a missing `$ref`), or one nested deeper than 64 levels;
+  - a change to any schema keyword the check does not compare (`not`, `discriminator`, `readOnly`, `default` and the rest; only `description`, `title`, `example(s)`, `deprecated` and `externalDocs` are free): it fails closed;
+  - a response field removed, or no longer always present, at any depth.
+- Additions are compatible, including new response enum values: clients must handle unknown values (error codes grow). A lone `allOf` member (an optional or nullable named schema) is compared as that schema, keeping the wrapper's `nullable`. A recursive schema is walked once, whether it refers to itself directly or through such a wrapper; where it is reached again only the wrapper's `nullable` is compared. Inside a schema, a keyword the check does not compare fails closed. Not compared yet, so left to the snapshot review: a parameter's serialisation (`style`, `explode`) and response headers.
+- A base whose contract file exists but cannot be read or parsed fails the check; it never passes as "no base".
 
 ### Mutation-residue scan
 - Code: `tools/ci/src/residue.ts`. Allow-list: `tools/ci/residue-allowlist.json` (entries `{ file, rule, match, reason }`).

@@ -38,7 +38,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 | P0-07 | i18n package | i18n | P0-01 |
 | P0-08 | International data: countries, phone, address | intl | P0-01 |
 | P0-09 | API skeleton | api | P0-01, P0-03 |
-| P0-10 | Auth and roles | auth | P0-04, P0-09 |
+| P0-10 | Auth and roles | auth | P0-04, P0-09, P0-11 |
 | P0-11 | Append-only audit log | db | P0-03 |
 | P0-12 | Jobs and outbox (pg-boss) and worker | jobs | P0-03, P0-09 |
 | P0-13 | Credentials vault | security | P0-03, P0-11 |
@@ -47,9 +47,10 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 | P0-16 | Design system v1 | web | P0-15 |
 | P0-17 | Census framework and first censuses | quality | P0-02, P0-03 |
 | P0-18 | Observability | infra | P0-09, P0-15 |
-| P0-19 | Environments and deploy pipeline | infra | P0-02, P0-09, P0-12, P0-15 |
+| P0-19 | Environments and deploy pipeline | infra | P0-02, P0-09, P0-12, P0-15 (production step: P0-22) |
 | P0-20 | Platform settings and feature flags | db | P0-04, P0-11 |
 | P0-21 | Seed data and dev fixtures | db | P0-04, P0-05, P0-06 |
+| P0-22 | Audit head anchoring | security | P0-11, P0-12 |
 
 **P0-01 Monorepo scaffold.**
 - pnpm workspaces and Turborepo, with the layout from ARCHITECTURE §2: empty packages, each with a `test` script.
@@ -121,10 +122,11 @@ All contact details in seed data are fictional: `example.com` addresses and rese
   - A `staff` user cannot open billing or payments routes; each refusal is its own test.
   - Sessions can be revoked.
   - The login and magic-link routes are rate-limited.
+  - Sign-ins and other events with no business are audited in the platform chain (ARCHITECTURE §12), never held until a business is known.
   - Two reviewers.
 
 **P0-11 Append-only audit log.**
-- An `audit_logs` table hash-chained to the previous row, with a trigger that rejects UPDATE and DELETE, no UPDATE or DELETE grant for `app_user`, and a helper `audit(tx, action, subject, meta)`.
+- An `audit_logs` table hash-chained to the previous row, with a trigger that rejects UPDATE and DELETE, no UPDATE or DELETE grant for `app_user`, and a helper `audit(ctx, { actor, action, subject, meta })`.
 - *Accept:* an update or delete by `app_user` fails, and by `app_owner` the trigger rejects it. A chain verification test detects a tampered row.
 
 **P0-12 Jobs, outbox and worker.**
@@ -172,6 +174,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 **P0-19 Environments and deploy pipeline.**
 - Infrastructure as code for staging and production, the secret manager, a pipeline that runs migrations before the release, and per-PR web previews.
 - A production deploy needs a manual approval step.
+- The production step stays closed until audit head anchoring (P0-22) is live; staging does not wait for it.
 - *Accept:* a staging deploy from main is green end to end, and the rollback is documented and rehearsed on staging.
 
 **P0-20 Platform settings and feature flags.**
@@ -184,6 +187,12 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 - The six fictional businesses above, with catalogues, hours and staff, through a single `pnpm seed`.
 - *Accept:* the seed is idempotent, and every edge case in the table above is present.
 - As built: the data is `packages/db/seed/businesses.json`, validated by the shared packages at load (geographic zones, the country's currency, valid hours, whole minor-unit prices, unknown fields refused). `pnpm seed` creates and migrates the local `platform_dev` database and writes the businesses (inactive) and their staff memberships. The hours and catalogues are validated fixtures until their tables exist: P1-05 (hours), P1-02 (catalogue) and P0-10 (users for the staff) each extend `seedDatabase()` to write them.
+
+**P0-22 Audit head anchoring.**
+- At least hourly, a job publishes every audit chain head (each business's and the platform chain's), and the entries added since the last run, outside the database: to write-once storage with object lock, which this item provisions. The job needs a read grant on every chain and head that no role has today: add it as its own reviewed role.
+- A verifier job checks each chain against its last published head (`verifyAuditChain` and `verifyPlatformAuditChain` with the known head, which recompute hashes and check the table's catalog in the application) and the exported entries against the live ones, and alerts on a mismatch: a rewrite, a cut tail or a changed table (`schema`).
+- Must land before the first production deploy (product-lead ruling): P0-19's production step depends on it; its staging deploys do not.
+- *Accept:* a head is published within the hour after an entry. A chain rewritten by the table owner, or cut, after its head was published raises an alert (tested), and so does a rewrite by a superuser that also forged the catalog (caught by the exported entries). A published head cannot be overwritten or deleted before its retention ends.
 
 ---
 
@@ -1054,6 +1063,7 @@ Rules for these IDs:
 
 **API-04 Resource coverage v1.**
 - Read and write for catalogue, inventory, locations; read and status changes for orders and bookings; read for fulfilment. No endpoint creates, captures or refunds money in this item.
+- Adds the `app` (or key) actor type to both audit logs (a reviewed migration of the enum and the verifiers' expected catalog facts).
 - *Accept:* every route is in the isolation matrix (A's token cannot touch B; 404). Every write is audited with the app or key as the actor.
 
 **API-05 Sandbox businesses.**

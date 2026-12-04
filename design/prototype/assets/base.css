@@ -949,11 +949,6 @@ label.row:active {
 }
 
 /* Perforation divider (receipts, tracking) */
-.perf {
-  height: 12px;
-  background: radial-gradient(circle at 6px 6px, var(--canvas) 5px, transparent 5.5px) 0 0 / 16px
-    12px repeat-x;
-}
 
 /* ---------- Skeleton (exact size of content, shimmer off under reduced motion) ---------- */
 .sk {
@@ -1866,7 +1861,6 @@ body:not(.store):not(.admin):not(.kds):not(.onb) h1,
 body:not(.store):not(.admin):not(.kds):not(.onb) h2 {
   font-family: var(--font-platform);
   letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
 }
 .ltitle,
 .onb h1,
@@ -1922,25 +1916,64 @@ body:not(.store):not(.admin):not(.kds):not(.onb) h2 {
   background-image: url(img/pastor-wide.webp);
 }
 
-/* One selection language on customer pages: a single choice among short options (tip, category, day,
-   time) fills with the business colour; a selected card (payment method, service) gets an ink border
-   and a filled radio. */
-.store .chip[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border-color: var(--accent);
+/* One selected state on customer pages: a 2 px ink border on a light tint, for tips, chips, days,
+   times, product options and payment cards alike. The business colour fills only the main action. */
+body .store .chip[aria-pressed='true'],
+body.store .chip[aria-pressed='true'],
+body .tile input:checked + label,
+body .day[aria-pressed='true'],
+body .slot[aria-pressed='true'],
+body .variant input:checked + label,
+body .paym:has(input:checked) {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
 }
-.tile input:checked + label {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border-color: var(--accent);
-  box-shadow: none;
+body .tile input:checked + label small,
+body .day[aria-pressed='true'] .day__dow {
+  color: var(--text-2);
+  opacity: 1;
 }
-.tile input:checked + label small {
-  color: inherit;
-  opacity: 0.85;
+body .day[aria-pressed='true'] .day__dot {
+  background: var(--text);
 }
-/* Long labels (other languages): tip options fold to two per row instead of clipping. */
 .tiles--fold {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ledger__label:has(.ledger__base) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.ledger__base {
+  flex-basis: 100%;
+  order: 9;
+  font-size: var(--t-sm);
+  color: var(--text-2);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* No orphans: running text and names balance their last line. */
+body {
+  text-wrap: pretty;
+}
+/* Multi-line choices: the control sits on the first line of text, in every row of a list. */
+.choice:has(.choice__main br),
+.choice:has(.work) {
+  align-items: flex-start;
+}
+.choice:has(.choice__main br) .choice__ctl,
+.choice:has(.work) .choice__ctl {
+  margin-top: 1px;
+}
+
+/* One overlay for every modal (sheets, dialogs, the command palette, the dashboard's side panel on
+   small screens): ink at 40 %. Written as a literal because ::backdrop does not reliably inherit tokens. */
+dialog::backdrop,
+dialog.sheet::backdrop,
+dialog.palette::backdrop {
+  background: rgb(14 14 12 / 0.4);
+  backdrop-filter: none;
+  animation: none;
 }

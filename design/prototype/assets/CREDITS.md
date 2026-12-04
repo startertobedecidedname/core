@@ -52,4 +52,4 @@ at the size the prototype draws them (covers 1440 × 810, cards 720 × 405, dish
 
 | File | Typeface | Source | Licence |
 |---|---|---|---|
-| `fonts/bricolage.woff2` | Bricolage Grotesque (variable, weight 400–800, width fixed at 100, Latin subset) | https://github.com/ateliertriay/bricolage | SIL Open Font License 1.1 (`fonts/OFL-bricolage.txt`) |
+| `fonts/schibsted.woff2` | Schibsted Grotesk (variable, weight 400–900, Latin subset) | https://github.com/schibsted/schibsted-grotesk | SIL Open Font License 1.1 (`fonts/OFL-schibsted.txt`) |

@@ -273,3 +273,27 @@ A fresh critic saw only the screenshots and pages.
 | S2 | Booking deposit top cramped. | 24 px above the title; the deposit split and how it is paid sit above the button. |
 | S3 | Cart serif chip and count; duplicate dashboard titles; empty Orders without actions; marketplace gap, card offset and truncation; product title wrap and option grid; billing bars; reorder shown too early; phone placeholder; brand-picker button; Back alignment; index lead. | All fixed. The billing chart's text alternative had a wrong currency on one week, now corrected. |
 | S2 | Included-mode checkout changes line prices. | Kept, per §3.2 (the total is identical in both modes); a note says the menu and cart show the same included prices in that mode. D-Q1 stays open. |
+
+## Round 7
+
+Fresh critic, screenshots and pages only. Overall 7.5. "Looks AI-generated or template-like?": FAIL on index, brand, themes and signup-account; PASS elsewhere. Best: signup-review, dash-orders, kitchen, store-taqueria (phone), track, booking-slot, app-biz-orders-offline, app-biz-camera.
+
+### Fixed after round 7
+
+| Sev | Finding | Fix |
+|---|---|---|
+| FAIL / S1 | Brand generic: coloured period, a trendy display face, a numbered editorial spread. | New mark: the bowls of d, a and o are the rounded rings of a QR position marker; the o is a whole marker with an ember centre. Every printed QR code uses the same marker shape in the business's colour, so the mark and the product share one form. Platform face is now Schibsted Grotesk (OFL, 50 KB). `brand.html` is a usage sheet: primary mark, icon, ink / ember / one-colour versions, construction on its module grid, clear space and minimum sizes, the mark in product (table card, header, footer), the colour table with contrast, type, four misuse examples and the monoline alternative. |
+| FAIL / S1 | Signup step 1: tilted card over a cropped browser. | One object at actual size, straight on: the table card with the real QR code and address, updating as the link is typed. "Step 1 of 5" eyebrow; the form edge matches the logo. |
+| FAIL | Index read as a stock landing page. | A review board: a one-line title, a facts list, eight screenshot thumbnails to start with, then the dense directory. |
+| FAIL | Themes: three identical heroes. | Each column shows the item sheet, where the business colour drives the add button, the selected option and the links; logos and photos never change. |
+| S1 | Fee looked wrong against the subtotal. | The fee line states its base: "8 % de $159.48 sin IVA", in the cart, checkout and tracking. |
+| S2 | Middots and questions in labels. | "Accept for 11:48", "Continue", "Paused while offline"; chart titles are plain nouns ("Service fees by week"). |
+| S2 | Scalloped receipt rows. | Removed; dotted leaders stay on totals only. |
+| S2 | Desktop customer pages on a different column. | One 1136 px column, the storefront's, for cart, checkout, tracking and booking; banners and progress start on the content edge. |
+| S2 | Orphans. | `text-wrap: pretty`; portion sizes and times use no-break spaces; the deposit box stacks on phones; "With banneton". |
+| S2 | Selection styles. | One selected state everywhere on customer pages: ink border on a light tint. The business colour fills only the main action. DESIGN.md updated. |
+| S2 | Booking said "next free today 15:00" against a full Thursday. | "Next free Fri 10:30"; radios align to the first line of each row. |
+| S2 | Skeletons did not match the loaded table. | Skeleton columns take the loaded widths; the header says "Loading your menu…" instead of dashes. |
+| S2 | Overlays differed. | One overlay: ink at 40 % for sheets, dialogs, the palette and the side panel. |
+| S2 | Duplicate shortcut, weak status-bar scrim, marketplace without images above the fold. | One ⌘K (search); a stronger top scrim; 60 px photos in Soonest. |
+| S3 | Prep times to the second, "Busy +10", duplicate "2 new", camera price mismatch, mixed time-of-day icons, basket badge on the glyph, sold-out tile looked selected. | Rounded to minutes; "Add 10 min to quotes"; one count; prices match; plain labels; badge offset; sold-out tile has no fill. |

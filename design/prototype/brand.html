@@ -3,771 +3,681 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Wordmark, type and palette · Dalo prototype</title>
+    <title>Brand sheet · Dalo prototype</title>
     <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/base.css" />
     <script src="assets/accent.js"></script>
     <script src="assets/proto.js"></script>
+    <script src="assets/qr.js"></script>
     <style>
       body {
         background: var(--canvas);
       }
-      .bk {
-        max-width: 1200px;
+      .sheet {
+        max-width: 1240px;
         margin: 0 auto;
         padding: 0 32px 96px;
       }
-      .bk-top {
+      .sheet__top {
         display: flex;
         align-items: center;
         gap: 16px;
         height: 64px;
+        border-bottom: 1px solid var(--hairline);
+        margin-bottom: 24px;
       }
-      .bk-top .grow {
+      .sheet__top h1 {
+        font-size: var(--t-md);
+        font-weight: 600;
+        letter-spacing: 0;
+      }
+      .sheet__top .grow {
         flex: 1;
       }
-      .bk-sec {
+      .g {
         display: grid;
-        grid-template-columns: 260px minmax(0, 1fr);
-        gap: 48px;
-        padding-block: 56px;
-        border-top: 1px solid var(--hairline);
+        gap: 16px;
+        margin-top: 16px;
       }
-      .bk-sec > header h2 {
-        font-size: var(--t-xl);
-        line-height: 1.2;
-        font-weight: 800;
+      .g--hero {
+        grid-template-columns: 2fr 1fr;
       }
-      .bk-sec > header p {
+      .g--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .g--2 {
+        grid-template-columns: 3fr 2fr;
+      }
+      .g--4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .ab {
+        position: relative;
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+        background: var(--surface);
+        min-height: 240px;
+        display: grid;
+        place-items: center;
+        padding: 52px 28px 72px;
+        overflow: hidden;
+      }
+      .ab__l {
+        position: absolute;
+        top: 14px;
+        inset-inline-start: 16px;
+        font-size: var(--t-xs);
+        font-weight: 600;
+        letter-spacing: var(--track-caps);
+        text-transform: uppercase;
         color: var(--text-2);
-        margin-top: 8px;
-        font-size: var(--t-md);
-        line-height: 1.5;
       }
-      .bk-num {
-        font-family: var(--font-platform);
+      .ab__n {
+        position: absolute;
+        bottom: 14px;
+        inset-inline-start: 16px;
+        inset-inline-end: 16px;
         font-size: var(--t-sm);
         color: var(--text-2);
-        font-variant-numeric: tabular-nums;
-        display: block;
-        margin-bottom: 10px;
       }
-      /* hero */
-      .hero {
-        padding: 56px 0 64px;
+      .ab--paper {
+        background: #f7f6f3;
+        color: #161614;
       }
-      .hero .wordmark {
-        font-size: clamp(120px, 17vw, 232px);
+      .ab--paper .ab__l,
+      .ab--paper .ab__n {
+        color: #5e5e58;
+      }
+      .ab--ink {
+        background: #161614;
+        border-color: #161614;
+        color: #f3f3ef;
+        --wm-o: #f0784a;
+      }
+      .ab--ink .ab__l,
+      .ab--ink .ab__n {
+        color: #b9b9b2;
+      }
+      .ab--ember {
+        background: #c8431a;
+        border-color: #c8431a;
+        color: #ffffff;
+        --wm-o: #161614;
+      }
+      .ab--ember .ab__l,
+      .ab--ember .ab__n {
+        color: #ffe9df;
+      }
+      .ab--mono {
+        --wm-o: currentColor;
+      }
+      .ab .wordmark {
+        color: inherit;
+      }
+      .xl {
+        min-height: 360px;
+      }
+      .xl .wordmark {
+        font-size: 150px;
+      }
+      .lg .wordmark {
+        font-size: 76px;
+      }
+      .icons {
+        display: flex;
+        align-items: flex-end;
+        gap: 18px;
+      }
+      /* construction */
+      .cons {
+        width: 100%;
+        max-width: 640px;
         color: var(--text);
       }
-      .hero p {
-        max-width: 56ch;
-        color: var(--text-2);
-        font-size: var(--t-lg);
-        line-height: 1.5;
+      .cons svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        overflow: visible;
+      }
+      .cons .grid line {
+        stroke: var(--info);
+        stroke-width: 0.5;
+        opacity: 0.35;
+      }
+      .cons .ann {
+        font: 600 7px/1 var(--font-sans);
+        fill: var(--info);
+      }
+      .cons .box {
+        fill: none;
+        stroke: var(--info);
+        stroke-width: 0.8;
+        stroke-dasharray: 3 2;
+      }
+      .clear {
+        position: relative;
+        padding: 30px;
+        outline: 1px dashed var(--info);
+        outline-offset: 0;
+      }
+      .clear .wordmark {
+        font-size: 64px;
+      }
+      .clear i {
+        position: absolute;
+        background: color-mix(in srgb, var(--info) 14%, transparent);
+      }
+      .mins {
+        display: flex;
+        align-items: flex-end;
+        gap: 24px;
         margin-top: 28px;
       }
-      .hero p b {
-        color: var(--text);
-      }
-      /* the point: receipt */
-      .why {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 340px;
-        gap: 40px;
-        align-items: center;
-      }
-      .receipt {
-        background: var(--surface);
-        border: 1px solid var(--hairline);
-        border-radius: 4px;
-        padding: 24px 24px 28px;
-        box-shadow: var(--e-1);
-        font-size: var(--t-md);
-        position: relative;
-      }
-      .receipt::after {
-        content: '';
-        position: absolute;
-        inset: auto 0 -7px 0;
-        height: 8px;
-        background: radial-gradient(circle at 6px -2px, transparent 6px, var(--surface) 6.5px) 0 0 /
-          12px 8px repeat-x;
-      }
-      .receipt h3 {
-        font-size: var(--t-sm);
-        text-transform: uppercase;
-        letter-spacing: var(--track-caps);
-        color: var(--text-2);
-        font-weight: 600;
-        margin-bottom: 14px;
-      }
-      .receipt .ledger__row--total {
-        font-weight: 800;
-        font-size: var(--t-lg);
-        margin-top: 6px;
-        padding-top: 12px;
-        border-top: 1px solid var(--hairline);
-      }
-      .receipt .pt {
-        display: inline-block;
-        width: 0.42em;
-        height: 0.42em;
-        border-radius: 50%;
-        background: var(--brand);
-        margin-inline-start: 2px;
-      }
-      .why .wordmark {
-        font-size: 112px;
-      }
-      .why p {
-        color: var(--text-2);
-        max-width: 46ch;
-        margin-top: 20px;
-        line-height: 1.55;
-      }
-      /* options */
-      .opts {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-      }
-      .opt {
-        border-top: 3px solid var(--text);
-        padding-top: 20px;
-        display: grid;
-        gap: 20px;
-        align-content: start;
-      }
-      .opt--alt {
-        border-top-color: var(--hairline);
-      }
-      .opt__art {
-        height: 200px;
-        display: flex;
-        align-items: center;
-        gap: 28px;
-        padding-inline: 28px;
-        background: var(--surface);
-        border: 1px solid var(--hairline);
-        border-radius: var(--r-md);
-      }
-      .opt__art .wordmark {
-        font-size: 72px;
-      }
-      .opt h3 {
-        font-size: var(--t-lg);
-        font-weight: 800;
-        display: flex;
-        gap: 10px;
-        align-items: baseline;
-      }
-      .opt h3 span {
-        font-size: var(--t-sm);
-        color: var(--text-2);
-        font-weight: 600;
-      }
-      .opt p {
-        color: var(--text-2);
-        line-height: 1.55;
-      }
-      .opt ul {
+      .mins figure {
         display: grid;
         gap: 6px;
-        font-size: var(--t-md);
-      }
-      .opt li {
-        display: flex;
-        gap: 8px;
-      }
-      .opt li .icon {
-        flex: none;
-        margin-top: 2px;
-      }
-      /* in use */
-      .uses {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 16px;
-      }
-      .use {
-        background: var(--surface);
-        border: 1px solid var(--hairline);
-        border-radius: var(--r-md);
-        overflow: hidden;
-        display: grid;
-        grid-template-rows: 1fr auto;
-      }
-      .use figcaption {
-        padding: 10px 14px;
-        font-size: var(--t-sm);
+        justify-items: start;
+        font-size: var(--t-xs);
         color: var(--text-2);
-        border-top: 1px solid var(--hairline);
       }
-      .use figcaption b {
-        color: var(--text);
-        font-weight: 600;
+      /* in product */
+      .card9 {
+        width: 210px;
+        background: #fff;
+        color: #161614;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #e4e4e0;
       }
-      .use__s {
-        padding: 20px;
+      .card9 b {
         display: flex;
         align-items: center;
-        gap: 14px;
-        min-height: 120px;
+        gap: 8px;
+        padding: 8px 12px;
+        background: #2e5b3f;
+        color: #fff;
+        font-size: 12px;
       }
-      .use--w3 {
-        grid-column: span 3;
+      .card9 b img {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
       }
-      .use--w2 {
-        grid-column: span 2;
+      .card9 div {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        padding: 12px;
       }
-      .chrome {
+      .card9 .qr {
+        width: 132px;
+        height: 132px;
+      }
+      .card9 .qr svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .card9 small {
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .hdr {
         width: 100%;
         display: flex;
         align-items: center;
         gap: 12px;
         height: 52px;
-        border-bottom: 1px solid var(--hairline);
-        padding-inline: 4px;
+        padding-inline: 14px;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--surface);
       }
-      .chrome .wordmark {
+      .hdr .wordmark {
         font-size: 22px;
       }
-      .chrome .s {
+      .hdr span.s {
         flex: 1;
-        height: 34px;
-        border-radius: 17px;
+        height: 32px;
+        border-radius: 16px;
         background: var(--surface-2);
       }
       .foot {
-        width: 100%;
         display: flex;
-        justify-content: center;
         align-items: center;
         gap: 6px;
         color: var(--text-2);
         font-size: var(--t-sm);
       }
       .foot .wordmark {
-        font-size: 15px;
+        font-size: 14px;
         color: var(--text-2);
       }
-      .icons {
-        display: flex;
-        align-items: flex-end;
-        gap: 16px;
-      }
-      .dark-s {
-        background: #161614;
-      }
-      .dark-s .wordmark {
-        color: #f3f3ef;
-        --wm-o: #f0784a;
-      }
-      .ember-s {
-        background: #c8431a;
-      }
-      .ember-s .wordmark {
-        color: #ffffff;
-        --wm-o: #161614;
-      }
-      /* type */
-      .type {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-      }
-      .spec {
-        background: var(--surface);
-        border: 1px solid var(--hairline);
-        border-radius: var(--r-md);
-        padding: 28px;
-        display: grid;
-        gap: 16px;
-        align-content: start;
-      }
-      .spec__aa {
-        font-family: var(--font-platform);
-        font-weight: 800;
-        font-size: 120px;
-        line-height: 0.9;
-        letter-spacing: -0.04em;
-      }
-      .spec__h {
-        font-family: var(--font-platform);
-        font-weight: 800;
-        font-size: 36px;
-        line-height: 1.1;
-        letter-spacing: -0.025em;
-      }
-      .spec__n {
-        font-family: var(--font-platform);
-        font-weight: 700;
-        font-size: 30px;
-        font-variant-numeric: tabular-nums;
-        letter-spacing: -0.01em;
-      }
-      .spec__b {
-        font-size: var(--t-base);
-        line-height: 1.55;
-        color: var(--text-2);
-      }
-      .spec__sys {
-        font-size: 44px;
-        font-weight: 700;
-        line-height: 1.1;
-        letter-spacing: -0.02em;
-      }
-      .spec dl {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 6px 16px;
-        font-size: var(--t-sm);
-        padding-top: 14px;
-        border-top: 1px solid var(--hairline);
-      }
-      .spec dt {
-        color: var(--text-2);
-      }
-      /* palette */
-      .prop {
-        display: flex;
-        height: 120px;
-        border-radius: var(--r-md);
-        overflow: hidden;
-        border: 1px solid var(--hairline);
-      }
-      .prop i {
-        display: grid;
-        align-content: end;
-        padding: 12px;
-        font-style: normal;
-        font-size: var(--t-sm);
-        font-weight: 600;
-      }
-      .pal {
-        margin-top: 24px;
-        background: var(--surface);
-        border: 1px solid var(--hairline);
-        border-radius: var(--r-md);
-        padding: 8px 24px;
-      }
-      .pal .ledger__row {
-        padding-block: 12px;
-        border-bottom: 1px solid var(--hairline);
+      /* colour table */
+      .ct {
+        width: 100%;
+        border-collapse: collapse;
         font-size: var(--t-md);
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+        overflow: hidden;
       }
-      .pal .ledger__row:last-child {
+      .ct th {
+        text-align: start;
+        font-size: var(--t-xs);
+        font-weight: 600;
+        letter-spacing: var(--track-caps);
+        text-transform: uppercase;
+        color: var(--text-2);
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .ct td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--hairline);
+        vertical-align: middle;
+        font-variant-numeric: tabular-nums;
+      }
+      .ct tr:last-child td {
         border-bottom: 0;
       }
-      .chip-c {
-        width: 22px;
-        height: 22px;
+      .ct .sw {
+        display: inline-block;
+        width: 28px;
+        height: 28px;
         border-radius: 6px;
         border: 1px solid var(--hairline);
-        flex: none;
-        align-self: center;
+        vertical-align: middle;
+        margin-inline-end: 10px;
       }
-      .pal .v {
-        font-variant-numeric: tabular-nums;
-        color: var(--text-2);
-        white-space: nowrap;
+      .ct code {
+        font-size: var(--t-sm);
       }
-      .pal .v b {
-        color: var(--text);
-        font-weight: 600;
-      }
-      /* rules */
-      .rl {
+      /* type */
+      .ty {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 0 40px;
+        gap: 16px;
+        margin-top: 16px;
       }
-      .rl li {
-        display: flex;
+      .ty .ab {
+        place-items: start;
+        align-content: start;
         gap: 12px;
-        padding-block: 14px;
-        border-bottom: 1px solid var(--hairline);
-        line-height: 1.5;
+        padding-bottom: 28px;
       }
-      .rl li .icon {
-        flex: none;
-        margin-top: 3px;
+      .ty__d {
+        font-family: var(--font-platform);
+        font-weight: 800;
+        font-size: 44px;
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+      }
+      .ty__n {
+        font-family: var(--font-platform);
+        font-weight: 700;
+        font-size: 28px;
+      }
+      .ty__s {
+        font-size: 40px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+      .ty p.m {
+        color: var(--text-2);
+        font-size: var(--t-md);
+        line-height: 1.5;
+        max-width: 52ch;
+      }
+      /* misuse */
+      .no .ab {
+        min-height: 170px;
+        padding-bottom: 28px;
+      }
+      .no .wordmark {
+        font-size: 46px;
+      }
+      .no .x {
+        position: absolute;
+        top: 12px;
+        inset-inline-end: 14px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--danger);
+        color: #fff;
+        display: grid;
+        place-items: center;
+      }
+      .no .x .icon {
+        width: 14px;
+        height: 14px;
+      }
+      .no .bad-col {
+        --wm-o: #2457d6;
+      }
+      .no .bad-fx .wordmark {
+        filter: drop-shadow(0 4px 6px rgb(200 67 26 / 0.55));
+      }
+      .no .bad-photo {
+        background: #2a2420 url(assets/img/cover-taqueria.webp) center / cover;
+        color: #fff;
+      }
+      .no .bad-photo .ab__l,
+      .no .bad-photo .ab__n {
+        color: #fff;
+        text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+      }
+      .no .bad-squash .wordmark svg {
+        transform: scaleX(1.35);
+        transform-origin: center;
+      }
+      h2.s {
+        font-size: var(--t-xs);
+        font-weight: 600;
+        letter-spacing: var(--track-caps);
+        text-transform: uppercase;
+        color: var(--text-2);
+        margin-top: 48px;
       }
       @media (max-width: 900px) {
-        .bk-sec,
-        .why,
-        .opts,
-        .type,
-        .rl {
+        .g--hero,
+        .g--3,
+        .g--2,
+        .g--4,
+        .ty {
           grid-template-columns: minmax(0, 1fr);
         }
-        .uses {
-          grid-template-columns: minmax(0, 1fr);
-        }
-        .use--w3,
-        .use--w2 {
-          grid-column: auto;
+        .xl .wordmark {
+          font-size: 90px;
         }
       }
     </style>
   </head>
   <body>
-    <div class="bk">
-      <header class="bk-top">
+    <div class="sheet">
+      <header class="sheet__top">
+        <h1>Brand sheet</h1>
         <span class="caps">Working name · trademark clearance pending</span>
         <span class="grow"></span>
         <span class="themectl" data-theme-control></span>
       </header>
 
-      <section class="hero" aria-labelledby="h-hero">
-        <h1 id="h-hero" class="sr-only">Dalo brand</h1>
-        <span class="wordmark" role="img" aria-label="Dalo"></span>
-        <p>
-          <b>"Dalo" comes from "¡dale!": go on, do it.</b> Lowercase letters in ink and one ember
-          point. The letters are Bricolage Grotesque ExtraBold, kerned by hand and turned into
-          outlines, so the mark looks the same everywhere and needs no font.
-        </p>
-      </section>
-
-      <section class="bk-sec" aria-labelledby="h-pt">
-        <header>
-          <span class="bk-num">01</span>
-          <h2 id="h-pt">The point</h2>
-          <p>Where the mark comes from, and why it is the only colour in it.</p>
-        </header>
-        <div class="why">
-          <div>
-            <span class="wordmark" role="img" aria-label="Dalo"></span>
-            <p>
-              Every receipt in the product ends the same way: dotted leaders run to one settled
-              total. The wordmark ends there too. The ember point is that total. It is the one
-              coloured element in the platform's own chrome, so it stays rare.
-            </p>
-          </div>
-          <div class="receipt" aria-label="Receipt from the checkout, for comparison">
-            <h3>Larch &amp; Lane Coffee · order 1043</h3>
-            <div class="ledger">
-              <div class="ledger__row">
-                <span class="ledger__label">Oat latte, large</span><span class="ledger__lead"></span
-                ><span>CA$7.25</span>
-              </div>
-              <div class="ledger__row">
-                <span class="ledger__label">Breakfast sandwich</span
-                ><span class="ledger__lead"></span><span>CA$10.00</span>
-              </div>
-              <div class="ledger__row">
-                <span class="ledger__label">2 more items</span><span class="ledger__lead"></span
-                ><span>CA$12.50</span>
-              </div>
-              <div class="ledger__row">
-                <span class="ledger__label">HST 13%</span><span class="ledger__lead"></span
-                ><span>CA$3.87</span>
-              </div>
-              <div class="ledger__row">
-                <span class="ledger__label">Service fee 8%</span><span class="ledger__lead"></span
-                ><span>CA$2.38</span>
-              </div>
-              <div class="ledger__row ledger__row--total">
-                <span class="ledger__label">Total</span><span class="ledger__lead"></span
-                ><span>CA$36.00<i class="pt" aria-hidden="true"></i></span>
-              </div>
-            </div>
-          </div>
+      <div class="g g--hero">
+        <div class="ab ab--paper xl">
+          <span class="ab__l">Primary mark</span
+          ><span class="wordmark" role="img" aria-label="Dalo"></span
+          ><span class="ab__n"
+            >The bowls of d, a and o are the rings of a QR position marker. The o is a whole marker,
+            its centre in ember: your link, ready to scan.</span
+          >
         </div>
-      </section>
+        <div class="ab">
+          <span class="ab__l">App icon</span
+          ><span class="icons"
+            ><span class="appicon" style="--s: 144px" role="img" aria-label="App icon"></span></span
+          ><span class="ab__n">The d with the ember centre.</span>
+        </div>
+      </div>
 
-      <section class="bk-sec" aria-labelledby="h-opt">
-        <header>
-          <span class="bk-num">02</span>
-          <h2 id="h-opt">One recommendation, one alternative</h2>
-          <p>Both end in the same point. Pick one before trademark filing.</p>
-        </header>
-        <div class="opts">
-          <article class="opt">
-            <div class="opt__art">
-              <span class="wordmark" role="img" aria-label="Dalo"></span
-              ><span
-                class="appicon"
-                style="--s: 64px"
-                role="img"
-                aria-label="App icon, recommended"
-              ></span>
-            </div>
-            <h3>Grotesk <span>Recommended</span></h3>
-            <p>
-              Heavy, slightly condensed letters with ink traps you only notice up close. It feels
-              printed rather than drawn in a startup tool, and it matches the display type the
-              product already uses for titles and totals.
-            </p>
-            <ul>
-              <li>
-                <svg class="icon icon--sm" style="color: var(--success)" aria-hidden="true">
-                  <use href="#i-check" /></svg
-                >Reads at 14 px in the marketplace header and at 230 px on a sign.
-              </li>
-              <li>
-                <svg class="icon icon--sm" style="color: var(--success)" aria-hidden="true">
-                  <use href="#i-check" /></svg
-                >The app icon is the d and the point: no second symbol to learn.
-              </li>
-            </ul>
-          </article>
-          <article class="opt opt--alt">
-            <div class="opt__art">
+      <div class="g g--3">
+        <div class="ab ab--ink lg">
+          <span class="ab__l">On ink</span
+          ><span class="wordmark" role="img" aria-label="Dalo on ink"></span
+          ><span class="ab__n">Dark mode, print, signage</span>
+        </div>
+        <div class="ab ab--ember lg">
+          <span class="ab__l">On ember</span
+          ><span class="wordmark" role="img" aria-label="Dalo on ember"></span
+          ><span class="ab__n">Marketing only, never in product chrome</span>
+        </div>
+        <div class="ab ab--paper ab--mono lg">
+          <span class="ab__l">One colour</span
+          ><span class="wordmark" role="img" aria-label="Dalo in one colour"></span
+          ><span class="ab__n">Stamps, receipts, embossing</span>
+        </div>
+      </div>
+
+      <div class="g g--2">
+        <div class="ab">
+          <span class="ab__l">Construction</span>
+          <div class="cons" id="cons" aria-label="The mark on its module grid"></div>
+          <span class="ab__n"
+            >Drawn on a 14-unit module. Rings are 5 modules square and 1 module thick, corners 19 /
+            5 units; stems are 1 module wide; the centre is 1.6 modules square.</span
+          >
+        </div>
+        <div class="ab" style="place-items: start; align-content: center">
+          <span class="ab__l">Clear space and minimum size</span>
+          <div class="clear">
+            <span class="wordmark" role="img" aria-label="Dalo with clear space"></span>
+          </div>
+          <div class="mins">
+            <figure>
               <span
                 class="wordmark"
+                style="font-size: 14px"
                 role="img"
-                aria-label="Dalo, monoline alternative"
-                data-style="mono"
-              ></span
-              ><span
-                class="appicon appicon--mono"
-                style="--s: 64px"
-                role="img"
-                aria-label="App icon, alternative"
+                aria-label="Dalo at 14 px"
               ></span>
-            </div>
-            <h3>Monoline <span>Alternative</span></h3>
-            <p>
-              Circles and straight stems of one weight, drawn from geometry. Friendlier and more
-              open, and easy to make into a sign or a stamp.
-            </p>
-            <ul>
-              <li>
-                <svg class="icon icon--sm" style="color: var(--warning)" aria-hidden="true">
-                  <use href="#i-alert" /></svg
-                >Rounded lowercase geometry is common among consumer apps, so it is harder to own.
-              </li>
-              <li>
-                <svg class="icon icon--sm" style="color: var(--warning)" aria-hidden="true">
-                  <use href="#i-alert" /></svg
-                >Below 20 px the a and the o start to look alike.
-              </li>
-            </ul>
-          </article>
+              <figcaption>Wordmark 14 px</figcaption>
+            </figure>
+            <figure>
+              <span
+                class="appicon"
+                style="--s: 20px"
+                role="img"
+                aria-label="App icon at 20 px"
+              ></span>
+              <figcaption>Icon 20 px</figcaption>
+            </figure>
+            <figure>
+              <img src="assets/dalo-icon.svg" width="16" height="16" alt="Favicon at 16 px" />
+              <figcaption>Favicon 16 px</figcaption>
+            </figure>
+          </div>
+          <span class="ab__n">Clear space on every side: the height of the o.</span>
         </div>
-      </section>
+      </div>
 
-      <section class="bk-sec" aria-labelledby="h-use">
-        <header>
-          <span class="bk-num">03</span>
-          <h2 id="h-use">In use</h2>
-          <p>Real sizes. The mark is identical at every size; below 14 px use the icon.</p>
-        </header>
-        <div class="uses">
-          <figure class="use use--w3">
-            <div class="use__s">
-              <div class="chrome">
-                <span class="wordmark" role="img" aria-label="Dalo"></span><span class="s"></span>
-              </div>
+      <h2 class="s">In product</h2>
+      <div class="g g--3">
+        <div class="ab">
+          <span class="ab__l">Table card QR</span>
+          <div class="card9" aria-label="A business's table card">
+            <b><img src="assets/logos/larch-lane.svg" alt="" />Larch &amp; Lane Coffee</b>
+            <div>
+              <span class="qr js-qr" data-url="https://larch-lane.example" data-eye="#2E5B3F"></span
+              ><small>larch-lane.example</small>
             </div>
-            <figcaption><b>Marketplace header</b> · 22 px</figcaption>
-          </figure>
-          <figure class="use use--w3">
-            <div class="use__s">
-              <div class="foot">
-                Made with <span class="wordmark" role="img" aria-label="Dalo"></span>
-              </div>
-            </div>
-            <figcaption>
-              <b>Storefront footer</b> · grey letters, ember point · Pro plans can remove it
-            </figcaption>
-          </figure>
-          <figure class="use use--w2">
-            <div class="use__s">
-              <div class="icons">
-                <span
-                  class="appicon"
-                  style="--s: 96px"
-                  role="img"
-                  aria-label="App icon, 96 px"
-                ></span
-                ><span
-                  class="appicon"
-                  style="--s: 60px"
-                  role="img"
-                  aria-label="App icon, 60 px"
-                ></span
-                ><span
-                  class="appicon"
-                  style="--s: 32px"
-                  role="img"
-                  aria-label="App icon, 32 px"
-                ></span
-                ><img src="assets/dalo-icon.svg" width="16" height="16" alt="Favicon, 16 px" />
-              </div>
-            </div>
-            <figcaption><b>App icon</b> · 96, 60, 32 and 16 px</figcaption>
-          </figure>
-          <figure class="use use--w2 dark-s">
-            <div class="use__s">
-              <span class="wordmark" style="font-size: 56px" role="img" aria-label="Dalo"></span>
-            </div>
-            <figcaption style="background: var(--surface)">
-              <b>On ink</b> · dark mode and print
-            </figcaption>
-          </figure>
-          <figure class="use use--w2 ember-s">
-            <div class="use__s">
-              <span class="wordmark" style="font-size: 56px" role="img" aria-label="Dalo"></span>
-            </div>
-            <figcaption style="background: var(--surface)">
-              <b>On ember</b> · marketing only
-            </figcaption>
-          </figure>
+          </div>
+          <span class="ab__n"
+            >Every QR code we print uses the marker shape, with the centre in the business's colour.
+            It scans like any QR code.</span
+          >
         </div>
-      </section>
+        <div class="ab">
+          <span class="ab__l">Platform header · 22 px</span>
+          <div class="hdr">
+            <span class="wordmark" role="img" aria-label="Dalo"></span><span class="s"></span>
+          </div>
+          <span class="ab__n"
+            >Marketplace and sign-in only. A business's storefront carries its own logo, not
+            ours.</span
+          >
+        </div>
+        <div class="ab">
+          <span class="ab__l">Storefront footer · 14 px</span>
+          <div class="foot">
+            Made with <span class="wordmark" role="img" aria-label="Dalo"></span>
+          </div>
+          <span class="ab__n">Grey letters, ember centre. Pro plans can remove it.</span>
+        </div>
+      </div>
 
-      <section class="bk-sec" aria-labelledby="h-type">
-        <header>
-          <span class="bk-num">04</span>
-          <h2 id="h-type">Type</h2>
-          <p>
-            One display face for the platform's own titles and big figures. Everything else stays on
-            the phone's system font, which costs nothing to load and covers every script.
+      <h2 class="s">Colour</h2>
+      <div style="margin-top: 16px">
+        <table class="ct" id="ct">
+          <thead>
+            <tr>
+              <th>Colour</th>
+              <th>Token</th>
+              <th>Light</th>
+              <th>Dark</th>
+              <th>Use</th>
+              <th>Text contrast</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h2 class="s">Type</h2>
+      <div class="ty">
+        <div class="ab">
+          <span class="ab__l">Platform display · Schibsted Grotesk</span>
+          <p class="ty__d">Thursday 3 December</p>
+          <p class="ty__n">CA$1,965.30 · 14:18</p>
+          <p class="m">
+            Page titles and large figures on platform surfaces: dashboard, app large titles, kitchen
+            ticket numbers, onboarding, marketplace. 400–900, SIL Open Font License, 50 KB Latin
+            subset, preloaded, <code>font-display: optional</code>. Never on a business's
+            storefront.
           </p>
-        </header>
-        <div class="type">
-          <div class="spec">
-            <span class="spec__aa" aria-hidden="true">Aa</span>
-            <p class="spec__h">Thursday 3 December</p>
-            <p class="spec__n">CA$1,965.30 · 14:18</p>
-            <dl>
-              <dt>Face</dt>
-              <dd>Bricolage Grotesque, weights 400–800, SIL Open Font License</dd>
-              <dt>Where</dt>
-              <dd>Platform titles, dashboard figures, app large titles, kitchen ticket numbers</dd>
-              <dt>Never</dt>
-              <dd>On a business's storefront: that uses the business's own heading style</dd>
-              <dt>Load</dt>
-              <dd>
-                83 KB, Latin subset, preloaded, <code>font-display: optional</code>, metric-matched
-                fallback
-              </dd>
-            </dl>
-          </div>
-          <div class="spec">
-            <span class="spec__sys" aria-hidden="true">System sans</span>
-            <p class="spec__b">
-              Body text, labels, tables and every control. San Francisco on Apple devices, Segoe UI
-              on Windows and Roboto on Android, with Noto for Arabic, Devanagari and the rest. Item
-              names and descriptions carry the business's language so each phone picks the right
-              glyphs.
-            </p>
-            <dl>
-              <dt>Sizes</dt>
-              <dd>12 · 13 · 15 · 17 · 20 · 24 · 30 px; 17 px is the body size on phones</dd>
-              <dt>Figures</dt>
-              <dd>Always tabular, so prices and times line up in columns</dd>
-              <dt>Storefronts</dt>
-              <dd>Headings in Clean, Classic or Friendly, chosen by the business</dd>
-            </dl>
-          </div>
         </div>
-      </section>
-
-      <section class="bk-sec" aria-labelledby="h-pal">
-        <header>
-          <span class="bk-num">05</span>
-          <h2 id="h-pal">Palette</h2>
-          <p>
-            Paper and ink with one ember accent, used in about this proportion. A business's own
-            colour replaces ember on its storefront; status colours never change.
+        <div class="ab">
+          <span class="ab__l">Everything else · system sans</span>
+          <p class="ty__s">System sans</p>
+          <p class="m">
+            Body text, labels, tables and controls: San Francisco, Segoe UI, Roboto, with Noto for
+            Arabic, Devanagari and other scripts. Zero download. Figures are always tabular.
+            Storefront headings use the business's choice of Clean, Classic or Friendly.
           </p>
-        </header>
-        <div>
-          <div class="prop" aria-label="Proportion of use">
-            <i style="flex: 62; background: var(--canvas); color: var(--text)">Paper 62%</i>
-            <i
-              style="
-                flex: 24;
-                background: var(--surface);
-                color: var(--text);
-                border-inline-start: 1px solid var(--hairline);
-              "
-              >Surface 24%</i
-            >
-            <i style="flex: 11; background: #161614; color: #f3f3ef">Ink 11%</i>
-            <i style="flex: 3; background: #c8431a; color: #fff" title="Ember 3%"></i>
-          </div>
-          <div class="pal ledger" id="sw"></div>
         </div>
-      </section>
+      </div>
 
-      <section class="bk-sec" aria-labelledby="h-rules">
-        <header>
-          <span class="bk-num">06</span>
-          <h2 id="h-rules">Rules</h2>
-        </header>
-        <ul class="rl">
-          <li>
-            <svg class="icon" style="color: var(--success)" aria-hidden="true">
-              <use href="#i-check" /></svg
-            >Lowercase "dalo" in the mark; "Dalo" in running text.
-          </li>
-          <li>
-            <svg class="icon" style="color: var(--success)" aria-hidden="true">
-              <use href="#i-check" /></svg
-            >One ember element per view. Primary buttons in the product stay ink.
-          </li>
-          <li>
-            <svg class="icon" style="color: var(--success)" aria-hidden="true">
-              <use href="#i-check" /></svg
-            >Clear space around the mark: the height of the o.
-          </li>
-          <li>
-            <svg class="icon" style="color: var(--success)" aria-hidden="true">
-              <use href="#i-check" /></svg
-            >Business logos are artwork files and never take the platform's or a theme's colour.
-          </li>
-          <li>
-            <svg class="icon" style="color: var(--danger)" aria-hidden="true">
-              <use href="#i-x" /></svg
-            >No gradients, glows, outlines or shadows on the mark.
-          </li>
-          <li>
-            <svg class="icon" style="color: var(--danger)" aria-hidden="true">
-              <use href="#i-x" /></svg
-            >Never recolour the point to a business colour, or put the mark on a business's cover
-            photo.
-          </li>
-        </ul>
-      </section>
+      <h2 class="s">Don't</h2>
+      <div class="g g--4 no">
+        <div class="ab bad-col">
+          <span class="x"
+            ><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></span
+          ><span class="ab__l">Recolour the centre</span
+          ><span class="wordmark" role="img" aria-label="Wrong: recoloured centre"></span>
+        </div>
+        <div class="ab bad-squash">
+          <span class="x"
+            ><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></span
+          ><span class="ab__l">Stretch or redraw</span
+          ><span class="wordmark" role="img" aria-label="Wrong: stretched"></span>
+        </div>
+        <div class="ab bad-fx">
+          <span class="x"
+            ><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></span
+          ><span class="ab__l">Add shadows or glows</span
+          ><span class="wordmark" role="img" aria-label="Wrong: shadow"></span>
+        </div>
+        <div class="ab bad-photo">
+          <span class="x"
+            ><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></span
+          ><span class="ab__l">Place on a business's photo</span
+          ><span class="wordmark" role="img" aria-label="Wrong: on a photo"></span>
+        </div>
+      </div>
+
+      <h2 class="s">Alternative, if the primary does not clear trademark</h2>
+      <div class="g g--2">
+        <div class="ab lg">
+          <span class="ab__l">Monoline</span
+          ><span
+            class="wordmark"
+            role="img"
+            aria-label="Dalo, monoline alternative"
+            data-style="mono"
+          ></span
+          ><span class="ab__n"
+            >Circles and stems of one weight with an ember point. Friendlier, but rounded lowercase
+            marks are common among consumer apps and harder to own.</span
+          >
+        </div>
+        <div class="ab">
+          <span class="ab__l">Its icon</span
+          ><span
+            class="appicon appicon--mono"
+            style="--s: 96px"
+            role="img"
+            aria-label="Alternative app icon"
+          ></span>
+        </div>
+      </div>
     </div>
     <script>
       document.addEventListener('proto:ready', function () {
-        var S = [
-          ['Ember', '--brand', 'Wordmark point, links, selected chips'],
-          ['Ember text', '--brand-text', 'Ember used as text'],
-          ['Ink', '--ink', 'Text and primary buttons'],
+        document.querySelectorAll('.js-qr').forEach(function (el) {
+          el.innerHTML = QR.svg(el.dataset.url, { quiet: 0, markers: true, eye: el.dataset.eye });
+        });
+        // construction drawing: the mark with its module grid and one annotated ring
+        var M = Wordmark.svg().replace(
+          '<svg viewBox="-2 -114 288 116"',
+          '<svg viewBox="-12 -124 308 150"',
+        );
+        var grid = '<g class="grid">';
+        for (var x = 0; x <= 284; x += 14)
+          grid += '<line x1="' + x + '" y1="-114" x2="' + x + '" y2="0"/>';
+        for (var y = 0; y >= -112; y -= 14)
+          grid += '<line x1="0" y1="' + y + '" x2="284" y2="' + y + '"/>';
+        grid +=
+          '</g><rect class="box" x="214" y="-70" width="70" height="70"/><text class="ann" x="214" y="12">position marker · 5 × 5</text><text class="ann" x="0" y="12">ring · 5 × 5</text><text class="ann" x="180" y="-118">stem · 1</text>';
+        document.getElementById('cons').innerHTML = M.replace('</svg>', grid + '</svg>');
+        var R = [
+          ['Ember', '--brand', 'Mark centre, platform links, selected platform chips'],
+          ['Ember text', '--brand-text', 'Ember used as text', 1],
+          ['Ink', '--ink', 'Text, primary buttons, the mark', 1],
           ['Paper', '--canvas', 'Page background'],
           ['Surface', '--surface', 'Cards and sheets'],
           ['Sand', '--surface-2', 'Fills and tracks'],
           ['Hairline', '--hairline', 'Dividers only'],
-          ['Allergy', '--allergen', 'Allergy blocks only'],
+          ['Allergy', '--allergen', 'Allergy blocks only, with white text'],
         ];
-        var TEXT = { '--brand-text': 1, '--ink': 1 };
+        var html = document.documentElement;
+        function val(t, theme) {
+          var prev = html.getAttribute('data-theme');
+          html.setAttribute('data-theme', theme);
+          var v = getComputedStyle(html).getPropertyValue(t).trim();
+          if (prev) html.setAttribute('data-theme', prev);
+          else html.removeAttribute('data-theme');
+          return v.toUpperCase();
+        }
         function draw() {
-          var css = getComputedStyle(document.documentElement),
-            surf = css.getPropertyValue('--surface').trim();
-          document.getElementById('sw').innerHTML = S.map(function (s) {
-            var v = css.getPropertyValue(s[1]).trim();
-            var c = TEXT[s[1]]
-              ? ' · <b>' + Accent.contrast(v, surf).toFixed(1) + ':1</b> on surface'
-              : '';
+          var cs = getComputedStyle(html),
+            surf = cs.getPropertyValue('--surface').trim();
+          document.querySelector('#ct tbody').innerHTML = R.map(function (r) {
+            var c = r[3]
+              ? Accent.contrast(cs.getPropertyValue(r[1]).trim(), surf).toFixed(1) + ':1 on surface'
+              : '<span class="muted">not for text</span>';
+            if (r[1] === '--allergen')
+              c =
+                Accent.contrast(cs.getPropertyValue(r[1]).trim(), '#FFFFFF').toFixed(1) +
+                ':1 with white';
             return (
-              '<div class="ledger__row"><span class="chip-c" style="background:var(' +
-              s[1] +
-              ')"></span><span class="ledger__label"><b>' +
-              s[0] +
-              '</b><span class="muted t-sm">' +
-              s[2] +
-              '</span></span><span class="ledger__lead"></span><span class="v">' +
-              v.toUpperCase() +
+              '<tr><td><span class="sw" style="background:var(' +
+              r[1] +
+              ')"></span><b>' +
+              r[0] +
+              '</b></td><td><code>' +
+              r[1] +
+              '</code></td><td>' +
+              val(r[1], 'light') +
+              '</td><td>' +
+              val(r[1], 'dark') +
+              '</td><td>' +
+              r[2] +
+              '</td><td>' +
               c +
-              '</span></div>'
+              '</td></tr>'
             );
           }).join('');
         }

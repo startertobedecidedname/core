@@ -296,7 +296,7 @@ document.addEventListener('proto:ready', function () {
         x.setAttribute('aria-pressed', x === b);
       });
       var a = $('[data-accept]');
-      if (a) a.firstChild.textContent = 'Accept · ready ' + b.dataset.at + ' ';
+      if (a) a.firstChild.textContent = 'Accept for ' + b.dataset.at + ' ';
     });
   });
   $$('[data-accept]').forEach(function (b) {
@@ -410,6 +410,31 @@ document.addEventListener('proto:ready', function () {
     var tb = $('tbody', table),
       cols = $$('thead th', table).length;
     var ths = $$('thead th', table);
+    // Skeletons keep the loaded table's geometry: lay out first (without the detail panel, which has
+    // nothing to show yet), measure the real columns, then pin those widths.
+    if (panel) {
+      panel.hidden = true;
+      if (scrim) scrim.hidden = true;
+    }
+    var split0 = $('.split');
+    if (split0) split0.style.gridTemplateColumns = '1fr';
+    if (st === 'loading') {
+      var widths = ths.map(function (th) {
+        return th.getBoundingClientRect().width;
+      });
+      ths.forEach(function (th, i) {
+        th.style.width = widths[i] + 'px';
+      });
+      table.style.tableLayout = 'fixed';
+    }
+    $$('.js-count').forEach(function (n) {
+      if (st === 'empty') n.textContent = 'No items yet';
+      else
+        n.parentNode.textContent =
+          st === 'loading'
+            ? 'Loading your menu\u2026'
+            : 'Your menu could not load. Nothing on your storefront has changed.';
+    });
     if (st === 'loading')
       tb.innerHTML = [0, 1, 2, 3, 4, 5, 6]
         .map(function () {
@@ -423,9 +448,11 @@ document.addEventListener('proto:ready', function () {
                   '"><span class="sk" style="width:' +
                   (i === 0
                     ? 16
-                    : th.classList.contains('r') || th.classList.contains('pinend')
-                      ? 64
-                      : 40 + ((i * 37) % 90)) +
+                    : th.classList.contains('pinend')
+                      ? 20
+                      : th.classList.contains('r')
+                        ? 56
+                        : 40 + ((i * 37) % 90)) +
                   'px"></span></td>'
                 );
               })

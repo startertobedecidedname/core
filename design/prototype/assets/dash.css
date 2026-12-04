@@ -1644,63 +1644,61 @@ body.onb {
   text-underline-offset: 3px;
 }
 
-/* Signup step 1: the claim on the left, what the link becomes on the right (live: the address, the
-   QR on the table card and the storefront all follow the slug as it is typed). */
-.onb__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--t-sm);
-  font-weight: var(--w-semibold);
-  color: var(--text-2);
-}
-.onb__eyebrow i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--brand);
-}
+/* Signup step 1: the claim on the left; on the right the table card the link becomes, straight on and
+   at actual size (about 9 cm wide). The QR code and address follow the slug as it is typed. */
 .onb__split h1 {
-  margin-top: 14px;
+  margin-top: 6px;
 }
 .stage {
-  position: relative;
   margin-top: 40px;
   display: grid;
   justify-items: center;
+  gap: 14px;
 }
 .tcard {
-  width: 236px;
-  background: #fbf8f2;
+  width: 300px;
+  background: #ffffff;
   color: #161614;
-  border-radius: 6px;
-  padding: 18px 18px 16px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e4e4e0;
   box-shadow:
-    0 1px 1px rgb(0 0 0 / 0.08),
-    0 18px 40px rgb(40 30 20 / 0.18);
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-  text-align: center;
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 12px 32px rgb(40 30 20 / 0.1);
+}
+.tcard__band {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #a8321e;
+  color: #ffffff;
+  font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+  font-size: 17px;
+  font-weight: 600;
 }
 .tcard__logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+}
+.tcard__b {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px 24px 22px;
+  text-align: center;
 }
 .tcard__t {
   font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
-  font-size: 22px;
+  font-size: 26px;
   line-height: 1.1;
   font-weight: 600;
 }
-.tcard__s {
-  font-size: 12px;
-  color: #5e5e58;
-}
 .tcard__qr {
-  width: 156px;
-  height: 156px;
+  width: 196px;
+  height: 196px;
   color: #161614;
 }
 .tcard__qr svg {
@@ -1709,31 +1707,31 @@ body.onb {
   display: block;
 }
 .tcard__url {
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.tcard__foot {
-  font-size: 10.5px;
+.tcard__s {
+  font-size: 13px;
   color: #5e5e58;
-  border-top: 1px dashed #cfc8bb;
-  padding-top: 8px;
-  width: 100%;
 }
-.win {
-  display: none;
+.stage__cap {
+  font-size: var(--t-sm);
+  color: var(--text-2);
+  text-align: center;
+  max-width: 34ch;
 }
 @media (min-width: 1024px) {
   body.onb:has([data-step-panel='1']:not([hidden])) {
     background: linear-gradient(90deg, var(--surface) 50%, var(--stage-bg) 50%);
   }
   .onb {
-    --stage-bg: #ede7dc;
+    --stage-bg: #efebe3;
   }
   [data-theme='dark'] .onb,
   .onb[data-theme='dark'] {
-    --stage-bg: #23211d;
+    --stage-bg: #22201c;
   }
   .onb__split {
     max-width: none;
@@ -1746,11 +1744,11 @@ body.onb {
     align-items: stretch;
   }
   .onb__split .onb__form {
-    padding: 72px 72px 64px max(var(--gutter), calc(50vw - 520px));
+    padding: 64px 72px 64px max(var(--gutter), calc(50vw - 496px));
     max-width: none;
   }
   .onb__split .onb__form > * {
-    max-width: 520px;
+    max-width: 500px;
   }
   .onb__split h1 {
     font-size: 56px;
@@ -1767,77 +1765,15 @@ body.onb {
   }
   .stage {
     margin: 0;
-    display: block;
-    overflow: hidden;
-    min-height: 100%;
-  }
-  .win {
-    display: block;
-    position: absolute;
-    top: 72px;
-    left: 64px;
-    width: 1100px;
-    height: 900px;
-    background: var(--surface);
-    border-radius: 12px 0 0 0;
-    box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.08),
-      0 30px 60px rgb(40 30 20 / 0.14);
-    overflow: hidden;
-  }
-  .win__bar {
-    height: 40px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-inline: 14px;
-    border-bottom: 1px solid var(--hairline);
-    background: var(--surface-2);
-  }
-  .win__dots {
-    display: flex;
-    gap: 6px;
-  }
-  .win__dots i {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--border);
-  }
-  .win__addr {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 26px;
-    padding-inline: 12px;
-    border-radius: 13px;
-    background: var(--surface);
-    font-size: 13px;
-    color: var(--text-2);
-    min-width: 300px;
-  }
-  .win__addr b {
-    color: var(--text);
-    font-weight: 600;
-  }
-  .win iframe {
-    width: 1280px;
-    height: 1720px;
-    border: 0;
-    transform: scale(0.66);
-    transform-origin: 0 0;
-    pointer-events: none;
-    display: block;
+    align-content: start;
+    padding-top: 64px;
   }
   .tcard {
-    position: absolute;
-    left: 36px;
-    bottom: 28px;
-    transform: rotate(-2.5deg);
-    z-index: 2;
+    width: 340px;
   }
-  .onb:has([data-step-panel='1']:not([hidden])) .onb__top .progress {
-    visibility: hidden;
+  .tcard__qr {
+    width: 224px;
+    height: 224px;
   }
 }
 .onb__foot .js-back {

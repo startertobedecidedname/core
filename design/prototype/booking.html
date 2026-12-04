@@ -233,7 +233,7 @@
                 ></span
                 ><span class="choice__main"
                   ><span class="strong">Anyone available</span><br /><span class="t-sm muted"
-                    >Most times to choose from · next free today 15:00</span
+                    >Most times to choose from · next free Fri&nbsp;10:30</span
                   ></span
                 ></label
               >
@@ -243,7 +243,7 @@
                 ></span
                 ><span class="choice__main"
                   ><span class="strong">Tolu A.</span><br /><span class="t-sm muted"
-                    >Senior stylist · knotless and beads · next free Fri 10:30</span
+                    >Senior stylist · knotless and beads · next free Fri&nbsp;10:30</span
                   ><span class="work" aria-label="Recent work by Tolu"
                     ><span class="ph ph--work-beads"></span
                     ><span class="ph ph--work-knotless"></span></span></span
@@ -254,7 +254,7 @@
                 ></span
                 ><span class="choice__main"
                   ><span class="strong">Ada O.</span><br /><span class="t-sm muted"
-                    >Braider · cornrows and feed-ins · next free Sat 09:00</span
+                    >Braider · cornrows and feed-ins · next free Sat&nbsp;09:00</span
                   ><span class="work" aria-label="Recent work by Ada"
                     ><span class="ph ph--work-cornrows"></span
                     ><span class="ph ph--work-twobraids"></span></span></span
@@ -307,25 +307,19 @@
               </button>
             </div>
             <div data-pressed-group>
-              <p class="groupt">
-                <svg class="icon icon--sm"><use href="#i-sun" /></svg>Morning
-              </p>
+              <p class="groupt">Morning</p>
               <div class="slots pad">
                 <button class="slot" aria-pressed="false">09:00</button
                 ><button class="slot" aria-pressed="true">10:30</button
                 ><button class="slot" aria-pressed="false">11:00</button>
               </div>
-              <p class="groupt">
-                <svg class="icon icon--sm"><use href="#i-clock" /></svg>Afternoon
-              </p>
+              <p class="groupt">Afternoon</p>
               <div class="slots pad">
                 <button class="slot" aria-pressed="false">12:30</button
                 ><button class="slot" aria-pressed="false">13:00</button
                 ><button class="slot" aria-pressed="false">14:30</button>
               </div>
-              <p class="groupt">
-                <svg class="icon icon--sm"><use href="#i-moon" /></svg>Evening
-              </p>
+              <p class="groupt">Evening</p>
               <p class="pad t-md muted">No evening times for a 5-hour service.</p>
             </div>
             <p class="t-sm muted pad" style="padding-block: 20px 24px">
@@ -428,7 +422,6 @@
                 </button>
               </div>
             </div>
-            <div class="perf flush" style="margin-block: 12px" aria-hidden="true"></div>
             <div class="ledger">
               <div class="ledger__row">
                 <span class="ledger__label">Knotless braids</span><span class="ledger__lead"></span
@@ -465,12 +458,7 @@
       document.addEventListener('proto:ready', function () {
         var flow = document.querySelector('[data-flow]'),
           next = document.querySelector('.js-next');
-        var label = {
-          1: 'Continue',
-          2: 'Continue',
-          3: 'Continue · Fri 4 Dec, 10:30',
-          4: 'Pay ₦10,000 deposit',
-        };
+        var label = { 1: 'Continue', 2: 'Continue', 3: 'Continue', 4: 'Pay ₦10,000 deposit' };
         function upd(n) {
           next.dataset.goto = Math.min(4, n + 1);
           next.textContent = label[n];
@@ -505,7 +493,7 @@
           document.querySelectorAll('[data-goto="3"].link').forEach(function (b) {
             b.textContent = whenSet ? 'Change' : 'Choose';
           });
-          if (slot) label[3] = 'Continue · Fri 4 Dec, ' + slot.textContent;
+          if (slot) label[3] = 'Continue';
           if (+flow.dataset.at === 3) upd(3);
         }
         function endOf(t) {

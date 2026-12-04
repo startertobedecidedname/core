@@ -249,23 +249,102 @@
     return mod;
   }
 
+  // opts.markers: draw the three position markers as rounded rings with a rounded centre (the brand's
+  // mark), centre colour opts.eye; the data modules stay square.
+  function rr(x, y, w, r) {
+    return (
+      'M' +
+      (x + r) +
+      ' ' +
+      y +
+      'h' +
+      (w - 2 * r) +
+      'a' +
+      r +
+      ' ' +
+      r +
+      ' 0 0 1 ' +
+      r +
+      ' ' +
+      r +
+      'v' +
+      (w - 2 * r) +
+      'a' +
+      r +
+      ' ' +
+      r +
+      ' 0 0 1 -' +
+      r +
+      ' ' +
+      r +
+      'h-' +
+      (w - 2 * r) +
+      'a' +
+      r +
+      ' ' +
+      r +
+      ' 0 0 1 -' +
+      r +
+      ' -' +
+      r +
+      'v-' +
+      (w - 2 * r) +
+      'a' +
+      r +
+      ' ' +
+      r +
+      ' 0 0 1 ' +
+      r +
+      ' -' +
+      r +
+      'z'
+    );
+  }
   function svg(text, opts) {
     opts = opts || {};
     var mod = build(text),
       n = mod.length,
       q = opts.quiet == null ? 2 : opts.quiet,
-      d = '';
+      d = '',
+      rings = '',
+      eyes = '';
+    function inMarker(x, y) {
+      return (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
+    }
     for (var y = 0; y < n; y++)
-      for (var x = 0; x < n; x++) if (mod[y][x]) d += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z';
+      for (var x = 0; x < n; x++)
+        if (mod[y][x] && !(opts.markers && inMarker(x, y)))
+          d += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z';
+    if (opts.markers)
+      [
+        [0, 0],
+        [n - 7, 0],
+        [0, n - 7],
+      ].forEach(function (c) {
+        var x = c[0] + q,
+          y = c[1] + q;
+        rings += rr(x, y, 7, 1.9) + rr(x + 1, y + 1, 5, 0.9);
+        eyes += rr(x + 2, y + 2, 3, 0.6);
+      });
     var s = n + 2 * q;
     return (
       '<svg viewBox="0 0 ' +
       s +
       ' ' +
       s +
-      '" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="' +
+      '" aria-hidden="true" focusable="false"><path fill="currentColor" shape-rendering="crispEdges" d="' +
       d +
-      '"/></svg>'
+      '"/>' +
+      (opts.markers
+        ? '<path fill="currentColor" fill-rule="evenodd" d="' +
+          rings +
+          '"/><path fill="' +
+          (opts.eye || 'currentColor') +
+          '" d="' +
+          eyes +
+          '"/>'
+        : '') +
+      '</svg>'
     );
   }
 

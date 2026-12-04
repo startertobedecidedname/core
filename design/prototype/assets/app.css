@@ -641,7 +641,7 @@ body.napp {
 .ascrim {
   position: absolute;
   inset: 0;
-  background: var(--scrim);
+  background: rgb(14 14 12 / 0.4);
   z-index: 25;
 }
 .mode {
@@ -758,6 +758,6 @@ body.napp {
   height: 96px;
   align-items: flex-start;
   padding-top: 19px;
-  background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
+  background: linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25) 60%, transparent);
   z-index: 2;
 }

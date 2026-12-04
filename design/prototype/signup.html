@@ -65,11 +65,11 @@
       <!-- 1. Account -->
       <main class="onb__wrap onb__split" data-step-panel="1">
         <div class="onb__form">
-          <p class="onb__eyebrow"><i aria-hidden="true"></i>Free for your first month</p>
+          <p class="caps">Step 1 of 5</p>
           <h1>Take orders and bookings from your own link</h1>
           <p class="onb__lead">
-            Customers scan a QR code or tap your link, order or book, and pay you directly. No card
-            to start, and no app for them to download.
+            Customers scan your QR code or tap your link, then order or book and pay you directly.
+            The first month is free and needs no card.
           </p>
           <div class="claim">
             <label class="field__label" for="slug">Your link</label>
@@ -128,35 +128,30 @@
           </p>
         </div>
         <aside class="stage" aria-label="What your link becomes">
-          <div class="win" aria-hidden="true">
-            <div class="win__bar">
-              <span class="win__dots"><i></i><i></i><i></i></span
-              ><span class="win__addr"
-                ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock" /></svg
-                ><span><b class="js-slug">tres-comales</b>.example</span></span
-              >
+          <div
+            class="tcard"
+            role="img"
+            aria-label="Table card with your QR code and link, as printed from your dashboard"
+          >
+            <div class="tcard__band">
+              <img
+                class="tcard__logo"
+                src="assets/logos/tres-comales.svg"
+                alt=""
+                width="44"
+                height="44"
+              /><span lang="es">Taquería Tres Comales</span>
             </div>
-            <iframe
-              src="store-taqueria.html?shot=1&amp;theme=light"
-              title="Example storefront"
-              tabindex="-1"
-              loading="eager"
-            ></iframe>
+            <div class="tcard__b">
+              <p class="tcard__t" lang="es">Pide y paga aquí</p>
+              <span class="tcard__qr js-qr"></span>
+              <p class="tcard__url"><span class="js-slug">tres-comales</span>.example</p>
+              <p class="tcard__s" lang="es">Escanea con la cámara. Sin app, sin cuenta.</p>
+            </div>
           </div>
-          <div class="tcard" role="img" aria-label="Printed table card with your QR code and link">
-            <img
-              class="tcard__logo"
-              src="assets/logos/tres-comales.svg"
-              alt=""
-              width="40"
-              height="40"
-            />
-            <p class="tcard__t" lang="es">Pide y paga aquí</p>
-            <p class="tcard__s" lang="es">Escanea con la cámara. Sin app.</p>
-            <span class="tcard__qr js-qr"></span>
-            <p class="tcard__url"><span class="js-slug">tres-comales</span>.example</p>
-            <p class="tcard__foot">Print one for every table</p>
-          </div>
+          <p class="stage__cap">
+            Your table card, actual size. It updates as you type and prints from your dashboard.
+          </p>
         </aside>
       </main>
 
@@ -305,19 +300,19 @@
                   <h4>Tacos</h4>
                   <ul>
                     <li class="f">
-                      <span>Al pastor <small>orden de 3</small></span
+                      <span>Al pastor <small>orden&nbsp;de&nbsp;3</small></span
                       ><b>75</b>
                     </li>
                     <li class="f blur">
-                      <span>Suadero <small>orden de 3</small></span
+                      <span>Suadero <small>orden&nbsp;de&nbsp;3</small></span
                       ><b>78</b>
                     </li>
                     <li class="f">
-                      <span>Hongos <small>orden de 3 · vegano</small></span
+                      <span>Hongos <small>orden&nbsp;de&nbsp;3 · vegano</small></span
                       ><b>72</b>
                     </li>
                     <li class="f">
-                      <span>Campechanos <small>orden de 3</small></span
+                      <span>Campechanos <small>orden&nbsp;de&nbsp;3</small></span
                       ><b></b>
                     </li>
                   </ul>
@@ -407,19 +402,19 @@
                 <h4>Tacos</h4>
                 <ul>
                   <li class="">
-                    <span>Al pastor <small>orden de 3</small></span
+                    <span>Al pastor <small>orden&nbsp;de&nbsp;3</small></span
                     ><b>75</b>
                   </li>
                   <li class="hl blur">
-                    <span>Suadero <small>orden de 3</small></span
+                    <span>Suadero <small>orden&nbsp;de&nbsp;3</small></span
                     ><b>78</b>
                   </li>
                   <li class="">
-                    <span>Hongos <small>orden de 3 · vegano</small></span
+                    <span>Hongos <small>orden&nbsp;de&nbsp;3 · vegano</small></span
                     ><b>72</b>
                   </li>
                   <li class="">
-                    <span>Campechanos <small>orden de 3</small></span
+                    <span>Campechanos <small>orden&nbsp;de&nbsp;3</small></span
                     ><b></b>
                   </li>
                 </ul>
@@ -454,7 +449,7 @@
               Tacos <span class="t-sm muted" style="font-weight: 400">4 items</span>
             </div>
             <div class="ritem">
-              <span class="ritem__n" lang="es">Tacos al pastor · orden de 3</span
+              <span class="ritem__n" lang="es">Tacos al pastor · orden&nbsp;de&nbsp;3</span
               ><span class="mwrap" data-cur="MX$"
                 ><input
                   class="minput"
@@ -467,7 +462,7 @@
               >
             </div>
             <div class="ritem ritem--check">
-              <span class="ritem__n" lang="es">Tacos de suadero · orden de 3</span
+              <span class="ritem__n" lang="es">Tacos de suadero · orden&nbsp;de&nbsp;3</span
               ><span class="mwrap" data-cur="MX$"
                 ><input
                   class="minput"
@@ -482,7 +477,7 @@
               >
             </div>
             <div class="ritem">
-              <span class="ritem__n" lang="es">Tacos de hongos · orden de 3</span
+              <span class="ritem__n" lang="es">Tacos de hongos · orden&nbsp;de&nbsp;3</span
               ><span class="mwrap" data-cur="MX$"
                 ><input
                   class="minput"
@@ -498,7 +493,7 @@
               >
             </div>
             <div class="ritem ritem--check">
-              <span class="ritem__n" lang="es">Campechanos · orden de 3</span
+              <span class="ritem__n" lang="es">Campechanos · orden&nbsp;de&nbsp;3</span
               ><span class="mwrap" data-cur="MX$"
                 ><input
                   class="minput"
@@ -517,7 +512,7 @@
               Bebidas <span class="t-sm muted" style="font-weight: 400">2 items</span>
             </div>
             <div class="ritem">
-              <span class="ritem__n" lang="es">Agua de jamaica · 500 ml</span
+              <span class="ritem__n" lang="es">Agua de jamaica&nbsp;· 500&nbsp;ml</span
               ><span class="mwrap" data-cur="MX$"
                 ><input
                   class="minput"
@@ -611,12 +606,7 @@
           back = document.querySelector('.js-back'),
           foot = document.querySelector('.js-foot'),
           hint = document.querySelector('.js-hint');
-        var L = {
-          2: 'Continue',
-          3: 'Review the draft',
-          4: 'Looks right · continue',
-          5: 'Preview and publish',
-        };
+        var L = { 2: 'Continue', 3: 'Review the draft', 4: 'Continue', 5: 'Preview and publish' };
         var H = {
           3: 'Reading your menu · about 20 s',
           4: '2 items stay hidden until you fix them',
@@ -656,7 +646,11 @@
             el.textContent = s || 'your-name';
           });
           document.querySelectorAll('.js-qr').forEach(function (el) {
-            el.innerHTML = QR.svg('https://' + (s || 'your-name') + '.example', { quiet: 0 });
+            el.innerHTML = QR.svg('https://' + (s || 'your-name') + '.example', {
+              quiet: 0,
+              markers: true,
+              eye: '#A8321E',
+            });
           });
           ok.textContent =
             s.length < 3

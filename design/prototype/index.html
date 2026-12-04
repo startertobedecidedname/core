@@ -21,45 +21,43 @@
       .top {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 16px;
+        height: 56px;
+        border-bottom: 1px solid var(--hairline);
       }
       .top .wordmark {
-        font-size: 26px;
+        font-size: 22px;
       }
-      .intro {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 10px;
-        padding: 48px 0 32px;
-        border-bottom: 1px solid var(--hairline);
+      .top .grow {
+        flex: 1;
       }
-      .intro h1 {
-        font-size: var(--t-3xl);
-        line-height: var(--lh-3xl);
-        font-weight: var(--w-bold);
-        letter-spacing: var(--track-tighter);
-        max-width: 20ch;
-      }
-      .intro p {
+      .top .crumb {
         color: var(--text-2);
-        max-width: 64ch;
-      }
-      .facts {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        border-bottom: 1px solid var(--hairline);
-      }
-      .facts div {
-        padding: 16px 16px 16px 0;
         font-size: var(--t-sm);
+      }
+      .lede {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+        gap: 32px;
+        padding: 28px 0 24px;
+        border-bottom: 1px solid var(--hairline);
+        font-size: var(--t-md);
         color: var(--text-2);
       }
-      .facts b {
-        display: block;
+      .lede h1 {
+        font-size: var(--t-xl);
+        line-height: 1.25;
         color: var(--text);
-        font-size: var(--t-md);
-        margin-bottom: 2px;
+        font-weight: 700;
+      }
+      .lede dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 16px;
+      }
+      .lede dt {
+        color: var(--text);
+        font-weight: 600;
       }
       h2 {
         font-size: var(--t-lg);
@@ -67,37 +65,63 @@
         letter-spacing: var(--track-tight);
       }
       .start {
-        padding-top: 32px;
+        padding-top: 28px;
       }
       .start ol {
         list-style: none;
-        margin: 12px 0 0;
+        margin: 14px 0 0;
         padding: 0;
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        border-top: 1px solid var(--text);
-      }
-      .start li {
-        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 24px 16px;
       }
       .start li a {
         display: grid;
-        align-content: start;
         gap: 4px;
-        padding: 14px 16px 16px 0;
-        min-height: 96px;
-        border-bottom: 1px solid var(--hairline);
+        align-content: start;
+      }
+      .thumb {
+        display: block;
+        aspect-ratio: 4 / 3;
+        border-radius: 6px;
+        overflow: hidden;
+        background: var(--surface-2);
+        border: 1px solid var(--hairline);
+        margin-bottom: 8px;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top left;
+        display: block;
+      }
+      .thumb img.ph {
+        width: 56%;
+        margin: 12px auto 0;
+        height: auto;
+        border-radius: 4px 4px 0 0;
+        box-shadow: 0 0 0 1px var(--hairline);
       }
       .start li a b {
         font-size: var(--t-base);
       }
-      .start li a span {
+      .start li a > span:last-child {
         color: var(--text-2);
         font-size: var(--t-sm);
       }
       .start li a:hover b {
         text-decoration: underline;
         text-underline-offset: 3px;
+      }
+      @media (max-width: 860px) {
+        .start ol {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .lede {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+        }
       }
       .grp {
         padding-top: 40px;
@@ -160,99 +184,102 @@
     <div class="wrap">
       <div class="top">
         <span class="wordmark" role="img" aria-label="Dalo"></span
+        ><span class="crumb">Design system v1 · prototype</span><span class="grow"></span
         ><span class="themectl" data-theme-control></span>
       </div>
-      <section class="intro">
-        <p
-          class="t-xs"
-          style="text-transform: uppercase; letter-spacing: 0.08em; font-weight: var(--w-semibold)"
-        >
-          Design system v1 · static prototype
-        </p>
-        <h1>Order, book and sell from your own link.</h1>
-        <p>
-          One app and one link for small businesses: customers order, book and pay the business
-          directly, with no app to install. Every screen below is clickable; start on a phone-sized
-          window and widen it for tablet and desktop. All businesses, people and numbers are
-          fictional.
-        </p>
+      <section class="lede">
+        <h1>Every screen of the first release, clickable.</h1>
+        <dl>
+          <dt>Businesses</dt>
+          <dd>
+            Taquería Tres Comales, Mexico City · Larch &amp; Lane Coffee, Toronto · Hollow Oak
+            Bakery, London · Ìrísí Hair Studio, Lagos. All fictional.
+          </dd>
+          <dt>Widths</dt>
+          <dd>Phone first; widen the window for tablet and desktop.</dd>
+          <dt>Controls</dt>
+          <dd>
+            The dark pill in the corner switches theme, fee display, brand colour and text-only
+            menu. Add <code>?lang=en-XA</code> or <code>?dir=rtl</code> to any page.
+          </dd>
+        </dl>
       </section>
-      <div class="facts">
-        <div>
-          <b>Four sample businesses</b>Taquería Tres Comales, Mexico City · Larch &amp; Lane Coffee,
-          Toronto · Hollow Oak Bakery, London · Ìrísí Hair Studio, Lagos
-        </div>
-        <div>
-          <b>Language follows the viewer</b>The menu stays in the business's language; prices stay
-          in its currency.
-        </div>
-        <div>
-          <b>Prototype controls</b>The dark pill in the corner: theme, fee display, brand colour,
-          text-only menu. Add <code>?lang=en-XA</code> or <code>?dir=rtl</code> to any page.
-        </div>
-      </div>
       <section class="start">
         <h2>Start here</h2>
         <ol>
           <li>
             <a href="dash-orders.html"
-              ><b>Orders inbox</b
-              ><span
-                >Keyboard-first table, a detail panel with the receipt ledger, allergy flags.
-                Toronto.</span
-              ></a
+              ><span class="thumb"
+                ><img src="../screens/dash-orders-1440.webp" alt="" loading="lazy" /></span
+              ><b>Orders inbox</b><span>Keyboard-first table, detail panel, allergy flags.</span></a
             >
           </li>
           <li>
             <a href="signup.html#step=4"
+              ><span class="thumb"
+                ><img src="../screens/signup-review-1440.webp" alt="" loading="lazy" /></span
               ><b>Menu import, checked</b
-              ><span
-                >The photo beside the draft; the line being checked is outlined. Mexico City.</span
-              ></a
+              ><span>The photo beside the draft; the doubtful line outlined.</span></a
             >
           </li>
           <li>
-            <a href="dash-home.html"
-              ><b>Dashboard home</b
-              ><span>Live orders first, then today against last Thursday.</span></a
+            <a href="kitchen.html"
+              ><span class="thumb"
+                ><img src="../screens/kitchen-1440.webp" alt="" loading="lazy" /></span
+              ><b>Kitchen display</b><span>Readable at arm's length, coloured by age.</span></a
             >
           </li>
           <li>
             <a href="store-taqueria.html"
+              ><span class="thumb"
+                ><img
+                  class="ph"
+                  src="../screens/store-taqueria-390.webp"
+                  alt=""
+                  loading="lazy" /></span
               ><b>Taquería storefront</b
-              ><span
-                >A restaurant page a customer opens from a QR code. Mexico City, MXN, Spanish.</span
-              ></a
+              ><span>Opened from a QR code. Mexico City, Spanish.</span></a
             >
           </li>
           <li>
             <a href="track.html"
-              ><b>Order tracking</b
-              ><span
-                >One time range, a timeline, and the time zone of the business. Mexico City.</span
-              ></a
+              ><span class="thumb"
+                ><img class="ph" src="../screens/track-390.webp" alt="" loading="lazy" /></span
+              ><b>Order tracking</b><span>One time range and a timeline.</span></a
             >
           </li>
           <li>
             <a href="booking.html#step=3"
-              ><b>Booking a time</b
-              ><span
-                >Full and closed days, no evening slots for a five-hour service. Lagos.</span
-              ></a
+              ><span class="thumb"
+                ><img
+                  class="ph"
+                  src="../screens/booking-slot-390.webp"
+                  alt=""
+                  loading="lazy" /></span
+              ><b>Booking a time</b><span>Full and closed days, the salon's time zone.</span></a
             >
           </li>
           <li>
-            <a href="shop-product.html"
-              ><b>Product page</b
-              ><span>A bakery kit with options, stock and three ways to get it. London.</span></a
+            <a href="app.html#screen=biz-orders"
+              ><span class="thumb"
+                ><img
+                  class="ph"
+                  src="../screens/app-biz-orders-390.webp"
+                  alt=""
+                  loading="lazy" /></span
+              ><b>App · business mode</b><span>Accept with a ready time at the counter.</span></a
             >
           </li>
           <li>
-            <a href="app.html#screen=biz-orders-offline"
-              ><b>App · offline</b
-              ><span
-                >The counter phone loses signal: what still works and what waits. Toronto.</span
-              ></a
+            <a href="app.html#screen=biz-camera"
+              ><span class="thumb"
+                ><img
+                  class="ph"
+                  src="../screens/app-biz-camera-390.webp"
+                  alt=""
+                  loading="lazy" /></span
+              ><b>App · menu by camera</b
+              ><span>Point at a printed menu; lines are read live.</span></a
             >
           </li>
         </ol>
@@ -463,10 +490,8 @@
           </li>
           <li>
             <a href="brand.html"
-              ><b>Working name and palette</b
-              ><span
-                >The ledger wordmark (recommended), one alternative, the icon, the palette.</span
-              ><em></em
+              ><b>Brand sheet</b
+              ><span>The mark, its construction, the icon, colour, type and misuse.</span><em></em
             ></a>
           </li>
         </ol>

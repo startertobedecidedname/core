@@ -327,8 +327,8 @@ created → requires_action → processing → succeeded | failed | canceled
   - **What the chain proves.** `app_user` cannot change or remove an entry at all. The table owner (`app_owner`, the migration role) and a superuser can disable the triggers and then rewrite the chain consistently or cut its tail. The chain alone does not show that. Recording heads outside the database closes the gap:
     - `verifyAuditChain(ctx, knownHead?)` checks numbering, links and hashes;
     - with a head recorded earlier (`{ seq, hash }`), it also reports a cut tail (`missing`) or a rewrite (`anchor`);
-    - anchoring heads outside the database on a schedule is a later item.
-  - **Not yet covered:** events with no business (a sign-in, platform staff actions) need their own chain. P0-10 decides where they go.
+    - **Anchoring (P0-22, product-lead ruling):** at least hourly, every chain head is published outside the database, to write-once storage (object lock) and to the deploy log, and a verifier job checks each chain against its last published head and alerts on a mismatch. It must land before the first production deploy (a P0-19 dependency). Until then the chain proves nothing against the table owner or a superuser.
+  - **The platform chain (product-lead ruling).** Events with no business (sign-ins, platform staff actions, billing-system actions) go in one separate platform-level chain, with the same rules: append-only, hash-chained, nothing personal, anchored with the business chains. Business-scoped events stay in their business's chain. An auth event never waits for a business context. P0-10 builds the platform chain, since sign-ins are its first writer.
 
 ## 13. Environments
 | Env | Purpose | Data |

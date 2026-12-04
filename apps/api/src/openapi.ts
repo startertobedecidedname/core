@@ -319,12 +319,14 @@ function schemaBreaks(
   const baseTyped = typeof baseValues === 'object';
   const headTyped = typeof headValues === 'object';
   if (baseTyped && headTyped) walk(baseValues, headValues, `${where}{}`);
-  const baseOpen = baseValues !== false && !baseTyped;
-  const headOpen = headValues !== false && !headTyped;
+  const baseClosed = baseValues === false;
+  const headClosed = headValues === false;
+  const baseOpen = !baseClosed && !baseTyped;
+  const headOpen = !headClosed && !headTyped;
   if (mode === 'request' && headTyped && baseOpen) {
     out.push(`${where} now limits the values of unknown fields`);
   }
-  if (mode === 'response' && baseValues === false && headValues !== false) {
+  if (mode === 'response' && baseClosed && !headClosed) {
     out.push(`${where} may now carry unknown fields`);
   }
   if (mode === 'response' && baseTyped && headOpen) {

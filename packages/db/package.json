@@ -17,9 +17,13 @@
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "db:replay": "tsx src/cli/replay.ts",
-    "db:check-history": "tsx src/cli/check-migrations.ts"
+    "db:check-history": "tsx src/cli/check-migrations.ts",
+    "seed": "tsx src/cli/seed.ts"
   },
   "dependencies": {
+    "@platform/intl-data": "workspace:*",
+    "@platform/money": "workspace:*",
+    "@platform/time": "workspace:*",
     "drizzle-orm": "catalog:",
     "pg": "catalog:"
   },

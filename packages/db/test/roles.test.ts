@@ -68,8 +68,9 @@ describe('roleUrl', () => {
     );
   });
 
-  it('knows the four roles from ARCHITECTURE §3', () => {
+  it('knows the five roles from ARCHITECTURE §3', () => {
     expect([...DB_ROLES].sort()).toEqual([
+      'app_auth',
       'app_marketplace',
       'app_owner',
       'app_platform',

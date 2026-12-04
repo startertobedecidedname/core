@@ -1,5 +1,11 @@
 /** Database roles (ARCHITECTURE §3). Created by sql/roles.sql. */
-export const DB_ROLES = ['app_owner', 'app_user', 'app_platform', 'app_marketplace'] as const;
+export const DB_ROLES = [
+  'app_owner',
+  'app_user',
+  'app_platform',
+  'app_marketplace',
+  'app_auth',
+] as const;
 export type DbRole = (typeof DB_ROLES)[number];
 
 /** `cluster_name` of the Docker Compose database (docker-compose.yml). */

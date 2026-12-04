@@ -8,7 +8,7 @@
 // - an existing database that `pnpm seed` did not create (it marks its own with a comment), so it
 //   never migrates or writes into another database that app_owner happens to own.
 // The database is PLATFORM_DEV_DATABASE (default platform_dev). Apps that use a database will
-// connect to it as app_user.
+// connect to it as app_user; sign-in (packages/auth) as app_auth.
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { createDatabase, ensureRoles, withAdmin } from '../admin.js';
@@ -71,8 +71,12 @@ async function main(): Promise<void> {
   await runMigrations(roleUrl(adminUrl, 'app_owner', database));
 
   const pool = createPool({ connectionString: roleUrl(adminUrl, 'app_user', database), max: 2 });
+  const authPool = createPool({
+    connectionString: roleUrl(adminUrl, 'app_auth', database),
+    max: 1,
+  });
   try {
-    const result = await seedDatabase(drizzle({ client: pool }));
+    const result = await seedDatabase(drizzle({ client: pool }), drizzle({ client: authPool }));
     const where = `${database} on ${describeServer(adminUrl)}`;
     console.log(`${created ? 'Created and seeded' : 'Seeded'} ${where}`);
     console.log(
@@ -84,7 +88,7 @@ async function main(): Promise<void> {
         `${String(result.memberships.present)} already present`,
     );
   } finally {
-    await closePool(pool);
+    await Promise.all([closePool(pool), closePool(authPool)]);
   }
 }
 

@@ -36,6 +36,13 @@
       "when": 1796351099354,
       "tag": "0004_platform_audit_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796352874324,
+      "tag": "0005_auth",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,7 @@ We have learned each of these the expensive way. Each one is a rule. The rule's 
 26. **Long-lived evidence deleted by test cleanup.** Suites passed, then failed in teardown because they tried to delete audit, consent or status-log rows. Rule: evidence tables are DB-enforced append-only, and cleanup goes through the parent.
 27. **New tables or money columns forgotten in registries.** CI went red several times for the same reason. Rule: before shipping a schema change, run the tenant-coverage and money censuses locally.
 28. **Bulk cleanups by heuristic.** "Remove everything that looks idle" deleted live work. Rule: destructive operations take an explicit list, never a guess.
+29. **A foreign key marked valid without checking a row.** Migrations run as the table owner, and FORCE row-level security applies to the owner too, so when a migration added a foreign key to a table with forced RLS, Postgres checked the existing rows through the policy, saw none, and marked the key valid while rows broke it. The same blindness hits any data step (an `UPDATE`, a type conversion) in a migration. Rule: a migration that adds a constraint to, or changes data in, a table with forced RLS lifts FORCE inside its own transaction (`NO FORCE` ... `FORCE`) and has a test that runs it on a database with rows.
 
 ## Patterns to keep
 

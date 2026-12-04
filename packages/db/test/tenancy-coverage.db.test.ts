@@ -157,7 +157,7 @@ const otherRolesNoPrivileges = perTenantTable(async (q, table) =>
     await rows<{ role: string; privilege: string }>(
       q,
       `select r as role, p as privilege
-       from unnest(array['app_platform', 'app_marketplace']) as r,
+       from unnest(array['app_platform', 'app_marketplace', 'app_auth']) as r,
             unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES',
                          'TRIGGER']) as p
        where has_table_privilege(r, $1, p)

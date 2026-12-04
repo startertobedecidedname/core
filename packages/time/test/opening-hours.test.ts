@@ -450,9 +450,98 @@ describe('slotsForDate: options', () => {
     [{ stepMinutes: -15 }],
     [{ stepMinutes: 7.5 }],
     [{ stepMinutes: 1441 }],
+    // The grid is aligned to local midnight, so the step must divide the day.
+    [{ stepMinutes: 7 }],
+    [{ stepMinutes: 25 }],
+    [{ stepMinutes: 50 }],
+    [{ stepMinutes: 100 }],
+    [{ stepMinutes: 1000 }],
     [{ stepMinutes: 15, durationMinutes: 0 }],
     [{ stepMinutes: 15, durationMinutes: 2.5 }],
   ])('refuses the options %j', (options) => {
     expect(() => slotsForDate(hours, friday, options)).toThrow(RangeError);
+  });
+});
+
+describe('slot alignment (product-lead ruling, 2026-12-03)', () => {
+  const labels = (slots: readonly Temporal.Instant[], zone: string) =>
+    slots.map((slot) => slot.toZonedDateTimeISO(zone).toPlainDateTime().toString());
+
+  it('15-minute slots sit on :00/:15/:30/:45 even when opening at 09:10', () => {
+    const hours = hoursIn('Africa/Nairobi', {
+      weekly: [{ day: 1, opens: '09:10', closes: '10:00' }],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-06-01'), { stepMinutes: 15 });
+    expect(labels(slots, 'Africa/Nairobi')).toEqual([
+      '2026-06-01T09:15:00',
+      '2026-06-01T09:30:00',
+      '2026-06-01T09:45:00',
+    ]);
+  });
+
+  it('a step that divides the day but not the hour is counted from local midnight (45 minutes)', () => {
+    const hours = hoursIn('Africa/Nairobi', {
+      weekly: [{ day: 1, opens: '10:00', closes: '12:00' }],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-06-01'), { stepMinutes: 45 });
+    // Midnight grid: ..., 09:45, 10:30, 11:15, 12:00. A grid anchored to the hour or to the
+    // opening time would start at 10:00 instead, so opening at 10:00 costs the first 30 minutes.
+    expect(labels(slots, 'Africa/Nairobi')).toEqual(['2026-06-01T10:30:00', '2026-06-01T11:15:00']);
+  });
+
+  it('an overnight interval keeps the same grid after midnight', () => {
+    const hours = hoursIn('Africa/Nairobi', {
+      weekly: [{ day: 5, opens: '22:10', closes: '01:00' }],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-06-12'), { stepMinutes: 30 });
+    expect(labels(slots, 'Africa/Nairobi')).toEqual([
+      '2026-06-12T22:30:00',
+      '2026-06-12T23:00:00',
+      '2026-06-12T23:30:00',
+      '2026-06-13T00:00:00',
+      '2026-06-13T00:30:00',
+    ]);
+  });
+
+  it('an aligned grid time in a spring-forward gap is dropped (New York)', () => {
+    const hours = hoursIn('America/New_York', {
+      weekly: [{ day: 7, opens: '01:10', closes: '04:00' }],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-03-08'), { stepMinutes: 30 });
+    expect(labels(slots, 'America/New_York')).toEqual([
+      '2026-03-08T01:30:00',
+      '2026-03-08T03:00:00',
+      '2026-03-08T03:30:00',
+    ]);
+  });
+
+  it('an aligned grid time in a fall-back overlap is offered once, at the earlier instant', () => {
+    const hours = hoursIn('America/New_York', {
+      weekly: [{ day: 7, opens: '00:50', closes: '03:00' }],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-11-01'), { stepMinutes: 30 });
+    expect(slots.map(String)).toEqual([
+      '2026-11-01T05:00:00Z', // 01:00 EDT
+      '2026-11-01T05:30:00Z', // 01:30 EDT
+      '2026-11-01T07:00:00Z', // 02:00 EST
+      '2026-11-01T07:30:00Z', // 02:30 EST
+    ]);
+  });
+
+  it('the duration is separate from the step: 25-minute slots on the 15-minute grid', () => {
+    const hours = hoursIn('Africa/Nairobi', {
+      weekly: [{ day: 1, opens: '09:10', closes: '10:30' }],
+    });
+    const slots = slotsForDate(hours, Temporal.PlainDate.from('2026-06-01'), {
+      stepMinutes: 15,
+      durationMinutes: 25,
+    });
+    // Starts on :00/:15/:30/:45; 10:15 is on the grid but 25 minutes do not fit before 10:30.
+    expect(labels(slots, 'Africa/Nairobi')).toEqual([
+      '2026-06-01T09:15:00',
+      '2026-06-01T09:30:00',
+      '2026-06-01T09:45:00',
+      '2026-06-01T10:00:00',
+    ]);
   });
 });

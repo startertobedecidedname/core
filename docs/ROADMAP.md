@@ -80,10 +80,10 @@ All contact details in seed data are fictional: `example.com` addresses and rese
   - A query without the context returns zero rows; it does not return everything.
 
 **P0-05 Money package.**
-- The `Money` type, the ISO 4217 minor-unit table, add, subtract and multiply by basis points with half-up rounding, `allocate()`, compare, and a locale-aware format and parse.
+- The `Money` type, the ISO 4217 minor-unit table, add, subtract, multiply by basis points (fees) and by an integer ratio (`multiplyRatio`, used for tax in ppm and for proportional refunds), each with an explicit rounding mode (half up by default), `allocate()`, compare, and a locale-aware format and parse.
 - *Accept:*
   - Property tests: allocations always sum to the whole.
-  - Fee math holds for JPY, USD and KWD.
+  - Fee math, and exclusive tax at a ppm rate (8.875%), hold for JPY, USD and KWD.
   - Parsing rejects too many decimals for the currency.
   - Mixing currencies throws.
   - 0.5-minor-unit boundary cases are covered.
@@ -271,14 +271,19 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 - *Accept:* DST tests for Lisbon and Austin. The storefront refuses an order outside the hours (API test).
 
 **P1-06 Tax rates.**
-- Business-defined rates (name, bps, inclusive or exclusive), assigned per item or category, with a default and a rounding mode.
-- *Accept:* inclusive and exclusive totals are correct for EUR and JPY. The rate is snapshotted on the order.
+- Business-defined rates (name, `rate_ppm` in integer parts per million from 0 to 1000000, inclusive or exclusive; 8.875% = `88750`; ARCHITECTURE §4), assigned per item or category, with a default and a rounding mode. Branded `Ppm` and `Bps` types and a named tax helper that takes all of a line's rates keep the two units apart and check the range.
+- *Accept:*
+  - Inclusive and exclusive totals are correct for EUR, JPY and KWD, including a rate that basis points cannot express (8.875%).
+  - Two inclusive rates on one line each use the sum of the rates in the denominator, and the net is the gross minus both rounded taxes, so net plus taxes equals the gross exactly.
+  - Tax is rounded per line: in a snapshot of three lines, the order's tax equals the sum of the rounded line taxes, which differs from rounding the tax on the order total.
+  - A rate below 0 or above 1000000 is refused (API test and database `CHECK`). A typed percent with more than 4 decimals, or with a separator the locale would not use, is refused (form parser test, including a decimal-comma locale).
+  - The order snapshots each line's rates (name, ppm, inclusive or exclusive), the rounding mode and every computed tax amount; a placed order is never recomputed.
 
 **P1-07 Pricing engine.**
 - Lines with options, business discounts, the delivery or shipping charge, tax, the fee (`fee.bps` over the base from PRODUCT §3), an optional tip and the grand total. The whole quote is returned with its components.
 - *Accept:*
   - Property tests: the total equals the sum of its components.
-  - The fee base excludes tax and tip.
+  - The fee base excludes tax and tip, including tax inside tax-inclusive prices and a taxed delivery charge (PRODUCT §3).
   - JPY and KWD rounding is correct.
   - The quote computed on the server is the only one trusted; a tampered client total is refused.
 
@@ -463,7 +468,7 @@ These build `docs/STOREFRONT-STANDARD.md` on top of the P1-08 shell. Each PR cit
 - *Accept:* reorder of an order with one sold-out line and one changed price lists both before opening the cart; tokens never leave the device except to fetch their own order; an expired token is skipped silently.
 
 **P1-39 Scheduled orders.**
-- Business settings (on/off, max days ahead default 7, minimum lead time), 15-minute slots from ordering windows in the business time zone, device-zone note, `.ics`, "Scheduled" labels everywhere. Standard §4.7.
+- Business settings (on/off, max days ahead default 7, minimum lead time), 15-minute slots from ordering windows in the business time zone, aligned to :00/:15/:30/:45 (ARCHITECTURE §5), device-zone note, `.ics`, "Scheduled" labels everywhere. Standard §4.7.
 - *Accept:* no slot inside a spring-forward gap and no duplicate in a fall-back overlap (Lisbon, Austin); a slot outside the windows is refused by the API; the order stores the slot as instants; the confirmation and tracking page show the same slot.
 
 **P1-40 Tracking page v2.**

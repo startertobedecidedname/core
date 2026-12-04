@@ -50,7 +50,7 @@
 6. **API contract:** the OpenAPI snapshot. A breaking change needs an explicit version bump.
 7. **Censuses** (§4).
 8. **Secret scan:** gitleaks over the full history of the PR's commits.
-9. **Licence check:** only an allow-list of licences (MIT, Apache-2.0, BSD, ISC, MPL-2.0 for files only). Copyleft licences (GPL, AGPL) are refused.
+9. **Licence check:** only an allow-list of licences (MIT, Apache-2.0, BSD, ISC, MPL-2.0 for files only). Copyleft licences (GPL, AGPL) are refused. Data copied into the repo rather than installed (for example Unicode CLDR tables) is listed in its package's `NOTICE` with source, version and licence, and its generator is committed; Unicode-3.0 is allowed for such data.
 10. **Vulnerability audit:** no high or critical issue without a documented exception.
 11. **Web build + budgets:**
     - bundle size per route (`size-limit`);
@@ -77,7 +77,7 @@ These live in `packages/censuses`. They read source files or the migrated schema
 
 | Census | Fails when |
 |---|---|
-| Float money | `parseFloat`, `toFixed`, `Number(...)` or `* 0.0x`/`/ 100` appear on an identifier named like money (`price`, `amount`, `total`, `fee`, `tax`, `subtotal`, `*Minor`) outside `packages/money`; or a DB column named like money is not `bigint` with a sibling `currency`. |
+| Float money | `parseFloat`, `toFixed`, `Number(...)` or `* 0.0x`/`/ 100` appear on an identifier named like money (`price`, `amount`, `total`, `fee`, `tax`, `subtotal`, `*Minor`) outside `packages/money`; or a DB column named like money is not `bigint` with a sibling `currency`. Rates are not money: an `integer` column whose name ends in `_ppm` or `_bps` (`rate_ppm`, `fee_bps`) is a rate and needs a range `CHECK` instead of a currency sibling. The suffix never exempts a name from the float rules, and a `bigint` money column may not use it. |
 | Tenant coverage | A table has `business_id` but no RLS `ENABLE` + `FORCE` + policy, or no index whose first column is `business_id`. A table lacks `business_id` and is not in `GLOBAL_TABLES`, the allow-list where each entry gives a reason. |
 | Tenant access | Route or repository code queries a business table outside `withBusiness()`, or uses the raw pool. |
 | Isolation kit enrolment | A route exists in the OpenAPI spec but not in the isolation test matrix (which must actually *call* it, not just list it). |

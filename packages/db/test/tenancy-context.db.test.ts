@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { closePool, createPool } from '../src/pool.js';
 import { businesses } from '../src/schema/tenancy.js';
 import { updateBusiness } from '../src/tenancy/businesses.js';
 import { withBusiness, type Database, type TenantTransaction } from '../src/tenancy/context.js';
@@ -21,8 +22,8 @@ beforeAll(async () => {
 /** A Drizzle database over a pool with exactly one connection, so every use shares it. */
 function singleConnection(): { db: Database; end: () => Promise<void> } {
   const { connectionString } = testDb.pool().options;
-  const pool = new pg.Pool({ connectionString, max: 1 });
-  return { db: drizzle({ client: pool }), end: () => pool.end() };
+  const pool = createPool({ connectionString, max: 1 });
+  return { db: drizzle({ client: pool }), end: () => closePool(pool) };
 }
 
 /** An error's message and its causes' messages (Drizzle wraps a failed query's error as its cause). */
@@ -168,10 +169,13 @@ describe('withBusiness() refuses unsafe uses', () => {
       let late: Promise<unknown> | undefined;
       await withBusiness(db, aId, (ctx) => {
         const query = ctx.tx.select({ id: businesses.id }).from(businesses);
-        late = new Promise((resolve) => setTimeout(resolve, 20)).then(() => query);
+        // The rejection is caught where it is made: withBusiness() can take longer than 20 ms.
+        late = new Promise((resolve) => setTimeout(resolve, 20))
+          .then(() => query)
+          .catch((e: unknown) => e);
         return Promise.resolve();
       });
-      expect(causes(await late?.catch((e: unknown) => e))).toMatch(/no longer valid/);
+      expect(causes(await late)).toMatch(/no longer valid/);
     } finally {
       await end();
     }
@@ -179,19 +183,19 @@ describe('withBusiness() refuses unsafe uses', () => {
 
   it('refuses a connection that already carries a tenant setting (set at session level)', async () => {
     const { connectionString } = testDb.pool().options;
-    const pool = new pg.Pool({ connectionString, max: 1, options: `-c app.business_id=${bId}` });
+    const pool = createPool({ connectionString, max: 1, options: `-c app.business_id=${bId}` });
     try {
       await expect(
         withBusiness(drizzle({ client: pool }), aId, () => Promise.resolve()),
       ).rejects.toThrow(/already carries a tenant setting/);
     } finally {
-      await pool.end();
+      await closePool(pool);
     }
   });
 
   it('closes a refused connection instead of returning it to the pool', async () => {
     const { connectionString } = testDb.pool().options;
-    const pool = new pg.Pool({ connectionString, max: 1 });
+    const pool = createPool({ connectionString, max: 1 });
     try {
       await pool.query(`select set_config('app.business_id', $1, false)`, [bId]);
       await expect(
@@ -202,13 +206,13 @@ describe('withBusiness() refuses unsafe uses', () => {
       );
       expect(rows[0]?.s ?? '').toBe('');
     } finally {
-      await pool.end();
+      await closePool(pool);
     }
   });
 
   it('never returns a connection that still carries a setting after the transaction', async () => {
     const { connectionString } = testDb.pool().options;
-    const pool = new pg.Pool({ connectionString, max: 1 });
+    const pool = createPool({ connectionString, max: 1 });
     try {
       // fn ends the transaction itself and leaves a session-level setting behind.
       await withBusiness(drizzle({ client: pool }), aId, async (ctx) => {
@@ -221,13 +225,13 @@ describe('withBusiness() refuses unsafe uses', () => {
       expect(rows[0]?.s ?? '').toBe('');
       expect((await pool.query('select id from businesses')).rows).toEqual([]);
     } finally {
-      await pool.end();
+      await closePool(pool);
     }
   });
 
   it('accepts a pool from another copy of pg (judged by shape, not class)', async () => {
     const { connectionString } = testDb.pool().options;
-    const real = new pg.Pool({ connectionString, max: 1 });
+    const real = createPool({ connectionString, max: 1 });
     class Pool {
       totalCount = 0;
       connect() {
@@ -238,7 +242,7 @@ describe('withBusiness() refuses unsafe uses', () => {
       const db = drizzle({ client: new Pool() as unknown as pg.Pool });
       expect(await withBusiness(db, aId, (ctx) => visibleIds(ctx.tx))).toEqual([aId]);
     } finally {
-      await real.end();
+      await closePool(real);
     }
   });
 

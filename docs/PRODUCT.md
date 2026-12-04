@@ -48,7 +48,7 @@ A business can combine types; a café, for example, can both take orders and sel
   - items and options;
   - the business's own delivery or shipping charge;
   - for a booking, the service price.
-- Taxes and tips are excluded from the base. Tips go 100% to the business.
+- Taxes and tips are excluded from the base; with tax-inclusive prices, the base is each line net of its extracted tax (ARCHITECTURE §4). Tips go 100% to the business.
 - **Rounding:** the fee is computed once per order on the base total, rounded half-up to the currency's minor unit, and frozen on the order.
 - **Accrual:**
   - The fee accrues when the business accepts the order, or when the booking is completed or a no-show fee is kept.
@@ -176,6 +176,7 @@ Build these as settings with the default shown, and do not block on them.
 - **Q10.** Retention of driver location and proof-of-delivery photos. Default: raw positions 72 hours, photos 30 days.
 - **Q11.** Tax on the platform's own subscription and fee invoices to businesses, per country (EU VAT reverse charge and One Stop Shop, UK, India, Kenya, Nigeria, Ghana and others), and which business tax IDs must be collected. Needs counsel. Default: no tax line and the country marked "unconfirmed" until counsel rules.
 - **Q12.** Legal retention periods for customer receipts, booking documents and platform invoices per country, and where a named buyer must be kept after an erasure request. Needs counsel. Default: 10 years for money documents, 3 years for booking notices.
+- **Q13.** Tax base and tax structure (ARCHITECTURE §4). Build-time defaults until the product lead rules; the range, one mode per line and no compound tax are fixed rules of the build, not settings: a business discount reduces the taxed amount of the lines it applies to, split by each line's listed amount (the shown price times quantity, options included) with `allocate()`; the delivery or shipping charge is untaxed unless the business assigns it a rate, and the tax settings say so; a line's rates are all inclusive or all exclusive; compound tax (tax on tax) is not supported; a single rate is at most 100% (some excise taxes are higher).
 
 ## 7. Ecosystem
 The marketplace, the public API and apps, and the partner integrations are specified in three documents. Their roadmap items are Phase E1 (`MKT-xx`), E2 (`API-xx`) and E3 (`INT-xx`) in `docs/ROADMAP.md`.
@@ -201,6 +202,9 @@ The marketplace, the public API and apps, and the partner integrations are speci
 - OD-5: the platform's fee is reversed in full on refunds and in proportion on partial refunds, and reversed on lost chargebacks.
 - OD-6: marketplace listing is ON by default once a business is verified and published; the business can turn it off.
 - Delivery order: PowerTranz (P5-06) and PayPal (P5-01) plugs move earlier, because card processors common elsewhere do not serve the Caribbean.
+
+## Decision — tax rates in parts per million (3 Dec)
+- Tax rates are integer parts per million: 8.875% = `88750`. Fees stay in basis points. ARCHITECTURE §4 has the formulas and rounding built on this unit; the open points are in Q13.
 
 ## Decision — one app (3 Dec)
 - One app for iOS and Android, built with Expo, serving both sides:

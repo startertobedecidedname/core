@@ -4,8 +4,9 @@
 // Attributes fall into three tiers:
 // - known UI attributes (alt, title, label, placeholder, the aria-* text attributes, React Native
 //   accessibility text, and common component text props): any literal with a letter is reported;
-// - known non-UI attributes (className and any *ClassName, id, key, href, src, type, name, role,
-//   style, rel, target, data-*, the other aria-* attributes, ...): never reported;
+// - known non-UI attributes (any className or classNames map, fonts, id, key, href, src, type,
+//   name, role, style, rel, target, data-*, the other aria-* attributes, ...): never reported,
+//   and neither is anything inside their object values;
 // - any other attribute (a custom component prop, value, content, ...): reported when the literal
 //   reads like prose, that is it has two words or starts with a capital letter. So
 //   `variant="primary"` and `value="fr"` pass, while `tagline="Fresh every day"` and
@@ -135,9 +136,13 @@ const UNIT_ONLY = /^[^\p{L}]*(?:px|r?em|v[hw]|vmin|vmax|[dsl]vh|ch|ex|fr|deg|m?s
 /** @param {string} name */
 function attributeTier(name) {
   if (UI_ATTRIBUTES.has(name)) return 'ui';
+  const lower = name.toLowerCase();
   if (
     NON_UI_ATTRIBUTES.has(name) ||
-    name.endsWith('ClassName') ||
+    // Class names and class maps (`classNames={{ months: "flex …" }}`), at any depth.
+    lower.endsWith('classname') ||
+    lower.endsWith('classnames') ||
+    name === 'fonts' ||
     name.startsWith('data-') ||
     name.startsWith('aria-')
   ) {

@@ -93,8 +93,8 @@ describe('seedDatabase()', () => {
   it('leaves other businesses alone', async () => {
     const other = await createTestBusiness(testDb.db);
     const result = await seedDatabase(testDb.db);
-    // The seed rows are there (present is counted from the rows, not inferred).
     expect(result.businesses.inserted + result.businesses.present).toBe(SEED_BUSINESSES.length);
+    // The real check: the seed rows are there.
     expect((await snapshot(testDb.db)).every((r) => r.business !== undefined)).toBe(true);
     const seen = await withBusiness(testDb.db, other.id, async (ctx) => ({
       business: await getBusiness(ctx, other.id),
@@ -155,6 +155,20 @@ describe('pnpm seed (the CLI)', () => {
       env: {
         PATH: process.env.PATH ?? '',
         DATABASE_ADMIN_URL: 'postgres://postgres@203.0.113.7:5432/postgres',
+        NODE_ENV: 'development',
+      },
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('runs against a database on this machine only');
+  });
+
+  it('refuses a server named only by PGHOST that is not on this machine', () => {
+    const result = spawnSync(tsx, [cli], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH ?? '',
+        DATABASE_ADMIN_URL: 'postgres:///postgres',
+        PGHOST: '203.0.113.7',
         NODE_ENV: 'development',
       },
     });

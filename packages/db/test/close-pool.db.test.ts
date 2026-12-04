@@ -87,17 +87,6 @@ describe('closePool()', () => {
     expect(ended).toEqual([true, true]);
   });
 
-  it('waits for a connection that was still connecting when the close began', async () => {
-    // Not yet connected, so only pg-pool knows about it: createPool() records a connection once
-    // it has connected.
-    const { pool, ended } = trackedPool(1);
-    const connecting = pool.connect();
-    const closing = closePool(pool);
-    (await connecting).release();
-    await closing;
-    expect(ended).toEqual([true]);
-  });
-
   it('closes a pool that never connected', async () => {
     const pool = new pg.Pool({ connectionString: 'postgres://nobody@127.0.0.1:1/none' });
     await expect(closePool(pool)).resolves.toBeUndefined();

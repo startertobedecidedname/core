@@ -61,6 +61,9 @@ export async function closePool(
   // From here on, a connection error means the connection is going away anyway.
   pool.on('error', () => undefined);
   const clients = connectionsOf(pool);
+  // A checked-out connection has no pool listener (pg-pool removes it at checkout). If it is still
+  // open when the database goes (a forced drop after a timeout), its error must not be uncaught.
+  for (const client of clients) client.on('error', () => undefined);
   const done = Promise.all([pool.end(), ...clients.map(ended)]);
   let timer: NodeJS.Timeout | undefined;
   const deadline = new Promise<never>((_, reject) => {

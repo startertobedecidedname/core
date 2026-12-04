@@ -51,8 +51,9 @@ describe('migration replay (QUALITY §2 gate 5)', () => {
       async (_db, owner) => {
         const { rows } = await owner.query<{ name: string }>('select current_database() as name');
         name = rows[0]?.name ?? '';
-        const held = await owner.connect(); // never given back
-        held.on('error', () => undefined); // the drop terminates it
+        // Never given back. The forced drop then kills it: closePool must have given it an error
+        // listener, or that error is uncaught.
+        await owner.connect();
         throw new Error('the callback failed');
       },
       { closeTimeoutMs: 200 },

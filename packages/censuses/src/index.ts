@@ -9,3 +9,4 @@ export {
   type SourceFile,
 } from './source-files.js';
 export { checkI18nKeys, loadI18nAllowlist, loadRepoCatalogues } from './i18n-keys.js';
+export { checkQueueHandlers, QUEUE_REGISTRY_FILE, SCHEDULES_FILE } from './queue-handlers.js';

@@ -14,4 +14,8 @@ export const TENANT_TABLES: Readonly<Record<string, string>> = {
   memberships: 'business_id',
 };
 
-export const GLOBAL_TABLES: Readonly<Record<string, string>> = {};
+export const GLOBAL_TABLES: Readonly<Record<string, string>> = {
+  worker_heartbeats:
+    'liveness of the job scheduler and workers (ARCHITECTURE §11): a heartbeat name and a time, ' +
+    'no business data',
+};

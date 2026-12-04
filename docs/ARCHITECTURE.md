@@ -52,6 +52,7 @@ packages/
   auth/           auth wrapper, roles, permission checks
   payments/       PaymentProvider interface, registry, adapters (stripe/, cash/, bank/)
   billing/        plans, price book, fee ledger, invoices, billing rails, dunning
+  jobs/           pg-boss: queue registry, transactional enqueue, worker runtime, scheduler heartbeat
   vault/          envelope encryption + KeyProvider (KMS)
   notify/         channels (whatsapp, email, sms, push), templates, consent, logs
   ui/             web design system (tokens, components, motion)
@@ -295,6 +296,13 @@ created → requires_action → processing → succeeded | failed | canceled
   - has a handler registered at boot. A census fails if a queue name is enqueued with no handler.
 - Scheduled jobs (billing close, reminders, reconciliation, trial reminders) run under singleton keys, so that two workers never run the same period.
 - Health: the worker reports a heartbeat. Readiness fails if the scheduler has stalled or has never started.
+
+As built (P0-12, `packages/jobs`, `apps/worker`):
+- **Schema and roles.** Migration 0002 creates pg-boss's schema from pg-boss's own construction SQL (generated, checked by a test against the installed version); pg-boss never migrates itself (`migrate: false`). The worker runs pg-boss as `app_platform` (read and write pg-boss's tables, no DDL, owns nothing) and refuses any other role at boot. The API enqueues as `app_user`, which may only insert jobs: it cannot read job data, fetch, complete or delete jobs.
+- **Registry.** Every queue is a `defineQueue()` entry in `QUEUES`: a dotted name, a scope (`business` or `platform`), a payload parser, and a retry policy (limit, first delay doubled per retry up to a maximum, timeout). Each queue gets a `<name>.dead` dead-letter queue. The worker's handler map is typed against the registry, and the queue-handler census (QUALITY §4) checks producers and handlers in the source; pg-boss may be imported only inside `packages/jobs`.
+- **Enqueue.** `producer.enqueue(ctx, QUEUES.x, payload, { key })` runs inside the `withBusiness()` transaction (pg-boss's Drizzle adapter). The job id is a UUIDv5 of queue, business and key, so a repeated key adds nothing. Payloads hold ids and codes only: job rows are not under RLS and are kept after they run.
+- **Schedules.** `SCHEDULES` (UTC cron) are registered by every worker; pg-boss sends each occurrence once across workers.
+- **Heartbeat.** A schedule sends `platform.heartbeat` every minute; its handler writes the database's time to `worker_heartbeats`. `schedulerReadiness()` fails when there is no beat, or the last one is more than 180 s old.
 
 ## 12. Observability
 - **Logs:** pino JSON with a request id and business id.

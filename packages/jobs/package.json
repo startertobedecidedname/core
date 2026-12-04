@@ -1,0 +1,32 @@
+{
+  "name": "@platform/jobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Job queues on pg-boss: the queue registry, transactional enqueue, and scheduler readiness.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run --config vitest.config.ts",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "print-construction-sql": "tsx scripts/print-construction-sql.ts"
+  },
+  "dependencies": {
+    "@platform/db": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "pg": "catalog:",
+    "pg-boss": "catalog:"
+  },
+  "devDependencies": {
+    "@platform/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "eslint": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

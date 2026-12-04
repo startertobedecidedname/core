@@ -10,6 +10,9 @@ import { afterAll, beforeAll, inject } from 'vitest';
 import { createDatabase, dropDatabase, randomId, withAdmin } from '../admin.js';
 import { closePool, createPool } from '../pool.js';
 import { roleUrl, type DbRole } from '../roles.js';
+// The type of inject('platformDb') (a module augmentation of vitest), for every package that
+// imports this harness: their programs do not include global-setup.ts otherwise.
+import type {} from './global-setup.js';
 
 export { createTestBusiness } from './fixtures.js';
 export {

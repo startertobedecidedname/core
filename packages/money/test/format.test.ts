@@ -62,6 +62,12 @@ describe('format(): Intl, in the viewer locale, at the currency exponent', () =>
     );
   });
 
+  it('does not offer the spelled-out currency name, which can split the digits', () => {
+    expect(() =>
+      format(money(1234567, 'KWD'), 'en-DE', { currencyDisplay: 'name' } as never),
+    ).toThrow(TypeError);
+  });
+
   it('formats every currency in the table without losing a digit (property)', () => {
     fc.assert(
       fc.property(
@@ -81,6 +87,9 @@ describe('invalid locales (they come from viewers)', () => {
   it.each(['xx-invalid-locale!!', '', 'en_US_', null, ['en'], {}] as unknown as string[])(
     '%j throws InvalidLocaleError',
     (locale) => {
+      // Warm the caches first: a non-string locale must not slip through a cache hit.
+      parse('5', 'USD', 'en');
+      format(money(5, 'USD'), 'en');
       expect(() => parse('5', 'USD', locale)).toThrow(InvalidLocaleError);
       expect(() => format(money(5, 'USD'), locale)).toThrow(InvalidLocaleError);
     },
@@ -125,6 +134,9 @@ describe('parse(): typed text to minor units', () => {
     ['123.45', 'USD', 'en-DE', 12345],
     ['123,45', 'USD', 'en-DE', 12345],
     ['1,234.567', 'KWD', 'en-DE', 1234567],
+    ['1,234', 'USD', 'en-DE', 123400], // what format() shows for USD 1234 in en-DE
+    // pt-CV writes the cifrão as the decimal separator of currency amounts.
+    ['1234$56', 'USD', 'pt-CV', 123456],
     ['0.001', 'BHD', 'en-SI', 1],
     ['1.000', 'JPY', 'de-AT', 1000], // de-AT groups currency amounts with '.'
     ['1,50-', 'EUR', 'fy', -150], // fy writes the sign last
@@ -177,6 +189,14 @@ describe('parse(): typed text to minor units', () => {
     ['1,500', 'KWD', 'ar-KW', 'invalid'],
     // Read differently by the locale's two conventions: 12.5 KWD or 12 500 KWD. Refused.
     ['12.500', 'KWD', 'en-DE', 'invalid'],
+    // Too many decimals as the viewer sees amounts is final, never read the other way as
+    // thousands (a unit price of 12.995 EUR is not 12 995 EUR).
+    ['12.995', 'EUR', 'en-DE', 'too_many_decimals'],
+    ['1.234', 'USD', 'en-DE', 'too_many_decimals'],
+    ['1.500', 'CHF', 'en-DE', 'too_many_decimals'],
+    // A symbol decimal separator needs a digit before it: "$5" in pt-CV is not 0.05.
+    ['$5', 'USD', 'pt-CV', 'invalid'],
+    ['$1', 'USD', 'kea-CV', 'invalid'],
     ['1,500', 'KWD', 'en-DE', 'invalid'],
     // A leading zero group is never written, so it is never read as grouping.
     ['0,001', 'USD', 'en-US', 'invalid'],
@@ -237,6 +257,36 @@ describe('parse(): typed text to minor units', () => {
     mixedCache.set(key, mixed);
     return mixed;
   };
+
+  it('keeps the number in one piece in every display option and listed locale (property)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: -Number.MAX_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER }),
+        fc.constantFrom<CurrencyCode>('USD', 'JPY', 'KWD', 'BHD', 'EUR', 'INR', 'CHF', 'IRR'),
+        fc.constantFrom(...FORMAT_LOCALES),
+        fc.constantFrom('symbol', 'narrowSymbol', 'code'),
+        (amount, currency, locale, currencyDisplay) => {
+          const m = money(amount, currency);
+          const exponent = currencyExponent(currency);
+          const parts = new Intl.NumberFormat(locale, {
+            style: 'currency',
+            currency,
+            currencyDisplay,
+            minimumFractionDigits: exponent,
+            maximumFractionDigits: exponent,
+          }).formatToParts(toDecimalString(m) as `${number}`);
+          expect(parts.map((p) => p.value).join('')).toBe(format(m, locale, { currencyDisplay }));
+          const numeric = parts.map((p) =>
+            ['integer', 'group', 'decimal', 'fraction'].includes(p.type),
+          );
+          const first = numeric.indexOf(true);
+          const last = numeric.lastIndexOf(true);
+          expect(numeric.slice(first, last + 1).every(Boolean)).toBe(true);
+        },
+      ),
+      { numRuns: 1000 },
+    );
+  }, 60_000);
 
   it("never misreads format()'s own output, and reads it back wherever it is unambiguous (property)", () => {
     fc.assert(

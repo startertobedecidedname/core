@@ -30,9 +30,15 @@ export function toDecimalString(value: Money): string {
 }
 
 export interface FormatOptions {
-  /** How the currency is shown. Default `symbol`. */
-  currencyDisplay?: 'symbol' | 'narrowSymbol' | 'code' | 'name';
+  /**
+   * How the currency is shown. Default `symbol`. The spelled-out `name` form is not offered:
+   * Intl splits the number around the currency name in some locales ("KWD 1,234.56 Kuwaiti
+   * dinars7" in en-DE), which hides a digit.
+   */
+  currencyDisplay?: 'symbol' | 'narrowSymbol' | 'code';
 }
+
+const DISPLAYS: ReadonlySet<string> = new Set(['symbol', 'narrowSymbol', 'code']);
 
 // Formatters are costly to build, so they are cached. Locales come from viewers, so the cache is
 // bounded: past the limit it is cleared rather than allowed to grow without end.
@@ -40,7 +46,9 @@ const FORMATTER_CACHE_LIMIT = 256;
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function formatter(locale: string, currency: CurrencyCode, options: FormatOptions) {
+  if (typeof locale !== 'string') throw new InvalidLocaleError(); // before the cache lookup
   const display = options.currencyDisplay ?? 'symbol';
+  if (!DISPLAYS.has(display)) throw new TypeError('Unsupported currencyDisplay');
   const key = `${locale}\u0000${currency}\u0000${display}`;
   let nf = formatters.get(key);
   if (!nf) {
@@ -117,6 +125,8 @@ const LOOKALIKES: Readonly<Record<string, readonly string[]>> = {
   '’': ["'"], // right single quotation mark, used for grouping in de-CH
   "'": ['’'],
 };
+// Decimal separators that may start an amount (".5").
+const BARE_DECIMALS: ReadonlySet<string> = new Set(['.', ',', '٫']);
 // Bidirectional marks that Intl puts around numbers in right-to-left locales.
 const IGNORED = /[؜‎‏]/g;
 
@@ -128,6 +138,7 @@ const symbolsCache = new Map<string, LocaleSymbols>();
  * so parse() reads with both and refuses text they would read differently.
  */
 function symbolsFor(locale: string, currency?: CurrencyCode): LocaleSymbols {
+  if (typeof locale !== 'string') throw new InvalidLocaleError(); // before the cache lookup
   const key = `${locale}\u0000${currency ?? ''}`;
   const cached = symbolsCache.get(key);
   if (cached) return cached;
@@ -229,6 +240,9 @@ export function parse(text: string, currency: CurrencyCode, locale: string): Mon
   try {
     first = parseWith(text, currency, exponent, asCurrency);
   } catch (error) {
+    // Too many decimals in the convention the viewer sees is final: "12.995" EUR in en-DE is
+    // never read as 12 995 by the other convention.
+    if (error instanceof MoneyParseError && error.code === 'too_many_decimals') throw error;
     firstError = error;
   }
   let second: Money | undefined;
@@ -279,6 +293,11 @@ function parseWith(
       if (fraction === undefined) group += String(value);
       else fraction += String(value);
     } else if (symbols.decimals.has(ch) && fraction === undefined) {
+      // ".5" is fine, but a symbol used as a decimal (the cifrão in pt-CV: "1234$56") needs a
+      // digit before it, or a typed "$5" would read as 0.5.
+      if (integerGroups.length === 0 && group === '' && !BARE_DECIMALS.has(ch)) {
+        throw new MoneyParseError('invalid');
+      }
       fraction = '';
     } else if (symbols.groups.has(ch) && fraction === undefined) {
       integerGroups.push(group);

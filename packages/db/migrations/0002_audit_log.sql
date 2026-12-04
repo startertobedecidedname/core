@@ -1,13 +1,17 @@
 CREATE TYPE "public"."audit_actor_type" AS ENUM('user', 'system', 'platform');--> statement-breakpoint
 -- Hand-written (the meta check below needs it before the table exists). What an audit entry's meta
--- may hold: a flat object of at most 32 entries; keys are lower-case identifiers; values are short
--- codes or ids (no spaces, no @), integers up to 15 digits, or booleans. An entry can never be
--- changed or erased, so nothing that could be personal data may enter it (GUARDRAILS §3).
+-- may hold: a flat object of at most 32 entries; keys are lower-case identifiers with no part (split
+-- on _) that names personal data or a secret (the list is META_DENIED_WORDS in src/audit/index.ts,
+-- kept equal by a test); values are short codes or ids (no spaces, no @), integers up to 15 digits,
+-- or booleans. An entry can never be changed or erased, so nothing personal may enter it
+-- (GUARDRAILS §3). These rules bound the shape and the key names, not what a value means.
 CREATE FUNCTION audit_meta_ok(m jsonb) RETURNS boolean
   LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
   SELECT CASE WHEN jsonb_typeof(m) IS DISTINCT FROM 'object' THEN false ELSE
     (SELECT count(*) <= 32 AND bool_and(
-       e.key ~ '^[a-z][a-z0-9_]{0,63}$' AND (
+       e.key ~ '^[a-z][a-z0-9_]{0,63}$'
+       AND NOT (string_to_array(e.key, '_') && ARRAY['name', 'email', 'mail', 'phone', 'mobile', 'tel', 'address', 'street', 'postcode', 'zip', 'ip', 'ipv4', 'ipv6', 'dob', 'birth', 'birthday', 'geo', 'lat', 'lng', 'lon', 'location', 'token', 'secret', 'key', 'password', 'passwd', 'otp', 'pin', 'card', 'pan', 'cvc', 'cvv', 'iban', 'ssn']::text[])
+       AND (
          (jsonb_typeof(e.value) = 'string' AND (e.value #>> '{}') ~ '^[A-Za-z0-9_.:-]{0,128}$')
          OR (jsonb_typeof(e.value) = 'number' AND (e.value #>> '{}') ~ '^-?[0-9]{1,15}$')
          OR jsonb_typeof(e.value) = 'boolean'))
@@ -95,6 +99,9 @@ BEGIN
     VALUES (NEW.business_id, 0, '') ON CONFLICT (business_id) DO NOTHING;
   SELECT h.seq, h.hash INTO head FROM public.audit_chain_heads h
    WHERE h.business_id = NEW.business_id FOR UPDATE;
+  -- The id is the database's too: a client-chosen id could make an INSERT ... ON CONFLICT DO
+  -- NOTHING skip the row after the head had moved on, leaving a permanent gap.
+  NEW.id := gen_random_uuid();
   NEW.seq := head.seq + 1;
   NEW.prev_hash := head.hash;
   NEW.at := clock_timestamp();

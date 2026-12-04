@@ -310,7 +310,7 @@ Data use limited to the stated purpose; no resale; deletion on uninstall; incide
 4. **Webhook signing:** outbound with Standard Webhooks HMAC (§3.7); inbound from partners verified on the raw bytes with replay protection (GUARDRAILS §2.5).
 5. **Kill switch (API-12):** platform roles can suspend an app **globally** or for **one business**. Suspension revokes all tokens, stops all webhooks and hides its extensions on the next request. It is audited and reversible, with a documented rollback (GUARDRAILS §7.2). The developer can also be suspended across all their apps.
 6. **Incident response for an app leak:** see `docs/INTEGRATIONS.md` §5.5. The audit log of the app's API reads gives the scope of what it saw, so that affected businesses (the controllers) can meet their own notification duties.
-7. **Audit log:** every install, uninstall, scope change, token issue and revoke, protected data grant, suspension, and every write made by an app, with the app as the actor (P0-11). Reads by apps are counted per resource for anomaly detection; reads of protected data are logged per request without the data itself.
+7. **Audit log:** every install, uninstall, scope change, token issue and revoke, protected data grant, suspension, and every write made by an app, with the app as the actor (an `app` actor type, added to the audit log by API-06). Reads by apps are counted per resource for anomaly detection; reads of protected data are logged per request without the data itself.
 8. **Logs never contain** tokens, keys, webhook secrets or customer personal data (ARCHITECTURE §12).
 9. **Two reviews** for every change in this document's auth, token, scope, isolation or kill-switch code (CLAUDE.md, step 4).
 

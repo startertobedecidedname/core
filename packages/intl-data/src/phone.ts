@@ -4,10 +4,21 @@
 // without "+". There is no country allow-list: every country the metadata knows is accepted.
 // This is the only check that decides whether a number is stored; browser and app bundles use
 // `@platform/intl-data/phone-client`, which is smaller and looser, for instant feedback only.
-import * as max from 'libphonenumber-js/max';
+import {
+  isSupportedCountry,
+  ParseError,
+  parsePhoneNumberWithError,
+  validatePhoneNumberLength,
+} from 'libphonenumber-js/max';
 
 import { createPhoneApi } from './phone-core.js';
 
 export type { E164, PhoneFormat, PhoneParseError, PhoneParseResult } from './phone-core.js';
 
-export const { parsePhone, isE164, formatPhone } = createPhoneApi(max);
+// Named imports, not the whole namespace, so a bundler keeps only what the API uses.
+export const { parsePhone, isE164, formatPhone } = createPhoneApi({
+  isSupportedCountry,
+  ParseError,
+  parsePhoneNumberWithError,
+  validatePhoneNumberLength,
+});

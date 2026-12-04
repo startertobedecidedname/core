@@ -57,14 +57,18 @@ export function parseAddress(input: unknown): Address {
   const value = input as Record<string, unknown>;
   const issues: AddressIssue[] = [];
 
-  const { lines } = value;
+  // Each property is read once, so a value cannot change between the check and the copy.
+  const { lines, countryCode, geo } = value;
+  const copiedLines: string[] = [];
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > MAX_ADDRESS_LINES) {
     issues.push({ path: 'lines', code: 'invalid_lines' });
   } else {
-    lines.forEach((line, i) => {
-      if (typeof line !== 'string')
-        issues.push({ path: `lines.${String(i)}`, code: 'invalid_lines' });
-    });
+    // An index loop, not forEach, so a hole in a sparse array is checked too.
+    for (let i = 0; i < lines.length; i += 1) {
+      const line: unknown = lines[i];
+      if (typeof line === 'string') copiedLines.push(line);
+      else issues.push({ path: `lines.${String(i)}`, code: 'invalid_lines' });
+    }
   }
 
   const address: { -readonly [K in keyof Address]?: Address[K] } = {};
@@ -75,11 +79,10 @@ export function parseAddress(input: unknown): Address {
     else issues.push({ path: field, code: 'invalid_field' });
   }
 
-  if (!isCountryCode(value.countryCode)) {
+  if (!isCountryCode(countryCode)) {
     issues.push({ path: 'countryCode', code: 'invalid_country' });
   }
 
-  const { geo } = value;
   if (geo !== undefined && geo !== null) {
     const { lat, lng } = geo as { lat?: unknown; lng?: unknown };
     const ok =
@@ -96,12 +99,8 @@ export function parseAddress(input: unknown): Address {
     else issues.push({ path: 'geo', code: 'invalid_geo' });
   }
 
-  if (issues.length > 0) throw new AddressError(issues);
-  return {
-    lines: [...(lines as string[])],
-    ...address,
-    countryCode: value.countryCode as CountryCode,
-  };
+  if (issues.length > 0 || !isCountryCode(countryCode)) throw new AddressError(issues);
+  return { lines: copiedLines, ...address, countryCode };
 }
 
 export interface FormatAddressOptions {

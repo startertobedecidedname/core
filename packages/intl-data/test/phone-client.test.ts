@@ -1,8 +1,10 @@
-import fc from 'fast-check';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import examples from 'libphonenumber-js/examples.mobile.json';
 import { describe, expect, it } from 'vitest';
 
-import { COUNTRY_CODES, type CountryCode } from '../src/index.js';
+import { COUNTRY_CODES } from '../src/index.js';
 import * as client from '../src/phone-client.js';
 import * as server from '../src/phone.js';
 
@@ -12,18 +14,42 @@ import * as server from '../src/phone.js';
 
 const exampleCountries = COUNTRY_CODES.filter((c) => c in examples);
 
+// Every module specifier that src/<entry> loads at run time, following relative imports. Type-only
+// imports and exports are skipped: they are erased and never reach a bundle.
+function runtimeImports(entry: string): string[] {
+  const src = path.resolve(import.meta.dirname, '../src');
+  const seen = new Set<string>();
+  const found: string[] = [];
+  const visit = (file: string): void => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const text = readFileSync(path.join(src, file), 'utf8');
+    const statement = /^\s*(?:import|export)\s+(type\s+)?(?:[^;'"]*?\sfrom\s+)?['"]([^'"]+)['"]/gm;
+    for (const [, typeOnly, specifier = ''] of text.matchAll(statement)) {
+      if (typeOnly !== undefined) continue;
+      found.push(specifier);
+      if (specifier.startsWith('./')) visit(specifier.slice(2).replace(/\.js$/, '.ts'));
+    }
+  };
+  visit(entry);
+  return found;
+}
+
 describe('phone-client: the small-metadata API for browser and app bundles', () => {
-  it('accepts every number the server accepts, with the same E.164 and country (property)', () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...exampleCountries), (country: CountryCode) => {
-        const national = (examples as Record<string, string>)[country] ?? '';
-        const fromServer = server.parsePhone(national, country);
-        if (!fromServer.ok) return;
-        expect(client.parsePhone(national, country)).toEqual(fromServer);
-        expect(client.parsePhone(fromServer.e164)).toEqual(server.parsePhone(fromServer.e164));
-      }),
-      { numRuns: 500 },
-    );
+  it('accepts the example of each country that the server accepts, with the same E.164 and country', () => {
+    // One example number per country, for every country (a loop, not sampling).
+    let checked = 0;
+    for (const country of exampleCountries) {
+      const national = (examples as Record<string, string>)[country] ?? '';
+      const fromServer = server.parsePhone(national, country);
+      if (!fromServer.ok) continue;
+      checked += 1;
+      expect(client.parsePhone(national, country), country).toEqual(fromServer);
+      expect(client.parsePhone(fromServer.e164), country).toEqual(
+        server.parsePhone(fromServer.e164),
+      );
+    }
+    expect(checked).toBeGreaterThanOrEqual(240);
   });
 
   it('keeps the same refusals for input that is not a number', () => {
@@ -41,6 +67,8 @@ describe('phone-client: the small-metadata API for browser and app bundles', () 
   it('keeps phone code off the root entry, so a client bundle never pulls the full metadata', async () => {
     const root = await import('../src/index.js');
     expect(Object.keys(root).filter((name) => /phone|e164/i.test(name))).toEqual([]);
+    // No module the root entry loads at run time imports phone code, even for a side effect.
+    expect(runtimeImports('index.ts').filter((m) => /phone|libphonenumber/.test(m))).toEqual([]);
   });
 
   it('formats the same as the server', () => {

@@ -90,4 +90,20 @@ describe('countries', () => {
   it('throws for an unknown code cast past the type system', () => {
     expect(() => countryDefaults('XK' as never)).toThrow(UnknownCountryError);
   });
+
+  it('names a rejected value in the error only when it looks like a code, never free text', () => {
+    const errorFor = (value: string): UnknownCountryError => {
+      try {
+        toCountryCode(value);
+      } catch (e) {
+        if (e instanceof UnknownCountryError) return e;
+      }
+      throw new Error('expected UnknownCountryError');
+    };
+    expect(errorFor('XK').country).toBe('XK');
+    expect(errorFor('XK').message).toContain('XK');
+    const freeText = errorFor('Flat 3, Secret Lane 9');
+    expect(freeText.country).toBeUndefined();
+    expect(freeText.message).not.toContain('Secret');
+  });
 });

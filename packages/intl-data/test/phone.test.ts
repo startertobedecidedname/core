@@ -1,4 +1,3 @@
-import fc from 'fast-check';
 import examples from 'libphonenumber-js/examples.mobile.json';
 import { getCountries, getExampleNumber } from 'libphonenumber-js/max';
 import { describe, expect, it } from 'vitest';
@@ -84,12 +83,21 @@ describe.each(COUNTRIES)('parsePhone(): %s', (country) => {
   });
 });
 
+describe('parsePhone(): trailing punctuation', () => {
+  it.each(['+1 201 555 0123.', '+1 201 555 0123)'])(
+    'ignores it in %j and stores the same E.164',
+    (input) => {
+      expect(parsePhone(input)).toMatchObject({ ok: true, e164: '+12015550123' });
+    },
+  );
+});
+
 describe('parsePhone(): refusals', () => {
   it.each([
     ['', 'empty'],
     ['   ', 'empty'],
     ['abc', 'not_a_number'],
-    ['+1 800 FLOWERS', 'not_a_number'],
+    ['+1 800 EXAMPLE', 'not_a_number'],
     ['call +1 201 555 0123 now', 'not_a_number'],
     ['>> +1 201 555 0123 <<', 'not_a_number'],
     ['+1 201 555 0123 ext. 5', 'not_a_number'],
@@ -131,29 +139,24 @@ describe('every country the metadata knows', () => {
     expect(known.length).toBeGreaterThanOrEqual(240);
   });
 
-  it('parses each example number, nationally and internationally, to the same E.164 (property)', () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...known), (country) => {
-        const valid = example(country);
-        const national = parsePhone(valid.formatNational(), country);
-        const international = parsePhone(valid.formatInternational());
-        expect(national).toMatchObject({ ok: true, e164: valid.number });
-        expect(international).toMatchObject({ ok: true, e164: valid.number });
-        expect(isE164(valid.number)).toBe(true);
-      }),
-      { numRuns: known.length * 3 },
-    );
+  // Every country, every run: a loop, not sampling, so a regression in one country is always red.
+  it('parses each example number, nationally and internationally, to the same E.164', () => {
+    for (const country of known) {
+      const valid = example(country);
+      const national = parsePhone(valid.formatNational(), country);
+      const international = parsePhone(valid.formatInternational());
+      expect(national, country).toMatchObject({ ok: true, e164: valid.number });
+      expect(international, country).toMatchObject({ ok: true, e164: valid.number });
+      expect(isE164(valid.number), country).toBe(true);
+    }
   });
 
-  it('refuses each example number cut to three digits or padded past any length (property)', () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...known), (country) => {
-        const valid = example(country);
-        expect(parsePhone(valid.nationalNumber.slice(0, 3), country).ok).toBe(false);
-        expect(parsePhone(`${valid.number}000000`).ok).toBe(false);
-      }),
-      { numRuns: known.length * 3 },
-    );
+  it('refuses each example number cut to three digits or padded past any length', () => {
+    for (const country of known) {
+      const valid = example(country);
+      expect(parsePhone(valid.nationalNumber.slice(0, 3), country).ok, country).toBe(false);
+      expect(parsePhone(`${valid.number}000000`).ok, country).toBe(false);
+    }
   });
 
   it('accepts a business country that has no phone metadata (Antarctica) for "+" numbers only', () => {
@@ -168,6 +171,8 @@ describe('isE164() and formatPhone()', () => {
     expect(isE164('+1 201 555 0123')).toBe(false);
     expect(isE164('12015550123')).toBe(false);
     expect(isE164('+1201555012')).toBe(false);
+    // A valid number, but not in its exact E.164 form: the national 0 is kept after +44.
+    expect(isE164('+4402079460018')).toBe(false);
     expect(isE164('+0123456789')).toBe(false);
     expect(isE164(12015550123)).toBe(false);
     expect(isE164(undefined)).toBe(false);
@@ -185,19 +190,18 @@ describe('isE164() and formatPhone()', () => {
     expect(() => formatPhone('020 7946 0018' as E164)).toThrow(RangeError);
   });
 
-  it('round-trips: parse(format(x)) === x for every example (property)', () => {
+  it('round-trips: parse(format(x)) === x for the example of every country', () => {
     const known = getCountries()
       .map(String)
       .filter((c): c is CountryCode => (COUNTRY_CODES as readonly string[]).includes(c));
-    fc.assert(
-      fc.property(
-        fc.constantFrom(...known),
-        fc.constantFrom('international', 'e164'),
-        (country, style) => {
-          const e164 = example(country).number as E164;
-          expect(parsePhone(formatPhone(e164, style))).toMatchObject({ ok: true, e164 });
-        },
-      ),
-    );
+    for (const country of known) {
+      const e164 = example(country).number as E164;
+      for (const style of ['international', 'e164'] as const) {
+        expect(parsePhone(formatPhone(e164, style)), `${country} ${style}`).toMatchObject({
+          ok: true,
+          e164,
+        });
+      }
+    }
   });
 });

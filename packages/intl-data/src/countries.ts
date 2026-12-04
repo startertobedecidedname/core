@@ -18,10 +18,9 @@ export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type TaxMode = 'inclusive' | 'exclusive';
 
 /**
- * Countries whose default is tax-exclusive pricing. Every other country defaults to inclusive.
- * The docs name tax mode as a country default without a list, so this is the safe minimum: the
- * two countries where prices are shown before sales tax as the general rule. Open question for
- * product: extend it (for example to US territories) once a reviewed source is chosen.
+ * Countries whose default is tax-exclusive pricing; every other country defaults to inclusive.
+ * Product-lead ruling, 2026-12-03 (ARCHITECTURE §6): the US and Canada only, and the business can
+ * override it.
  */
 const TAX_EXCLUSIVE_COUNTRIES: ReadonlySet<CountryCode> = new Set<CountryCode>(['US', 'CA']);
 
@@ -50,8 +49,14 @@ export class UnknownCountryError extends Error {
   override readonly name = 'UnknownCountryError';
   readonly code = 'unknown_country';
 
-  constructor(readonly country: unknown) {
-    super(`Unknown ISO 3166-1 alpha-2 country code: ${String(country)}`);
+  /** The rejected value, kept only when it looks like a code; free text may be personal data. */
+  readonly country: string | undefined;
+
+  constructor(country: unknown) {
+    const shown =
+      typeof country === 'string' && /^[A-Za-z]{2,3}$/.test(country) ? country : undefined;
+    super(`Unknown ISO 3166-1 alpha-2 country code${shown === undefined ? '' : `: ${shown}`}`);
+    this.country = shown;
   }
 }
 

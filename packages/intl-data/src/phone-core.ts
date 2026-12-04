@@ -17,7 +17,10 @@ export type PhoneParseResult =
   | {
       ok: true;
       e164: E164;
-      /** The number's country, or undefined for a non-geographic number (e.g. +800). */
+      /**
+       * The number's ISO 3166-1 country, or undefined for a non-geographic number (e.g. +800) or
+       * a number of a territory without an ISO country code (+383 XK, +247 AC, +290 8 TA).
+       */
       country: CountryCode | undefined;
     }
   | { ok: false; error: PhoneParseError };
@@ -60,7 +63,8 @@ export function createPhoneApi(lib: PhoneLibrary): PhoneApi {
    * Parses a phone number as a person typed it.
    * - With a leading "+" (or "00" style international prefix the region understands), any country.
    * - Without one, it is read as a national number of `defaultCountry` (the business's country).
-   * The whole input must be the number: text around it, letters and extensions are refused.
+   * The input must be the number: leading text, letters and extensions are refused; trailing
+   * punctuation (".", ")") is ignored, as the library does, and never changes the E.164.
    */
   function parsePhone(input: string, defaultCountry?: CountryCode): PhoneParseResult {
     const text = input.trim();

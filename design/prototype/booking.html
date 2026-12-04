@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-NG" dir="ltr" data-theme-scope="customer" data-accent="#6E2B62">
+<html data-font="serif" lang="en-NG" dir="ltr" data-theme-scope="customer" data-accent="#6E2B62">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -97,7 +97,10 @@
             ><svg class="icon flip-rtl"><use href="#i-arrow-left" /></svg
           ></a>
         </div>
-        <div class="appbar__title">Book an appointment</div>
+        <div class="appbar__title">
+          Book an appointment
+          <div class="t-xs muted" style="font-weight: 400">Ìrísí Hair Studio</div>
+        </div>
         <div class="appbar__side appbar__side--end">
           <a class="iconbtn" href="#" aria-label="Call the business"
             ><svg class="icon"><use href="#i-phone" /></svg
@@ -114,7 +117,7 @@
           <!-- 1. Service -->
           <section data-step-panel="1" aria-labelledby="h1">
             <div class="bizhead">
-              <div class="logo" aria-hidden="true">Ìr</div>
+              <img class="logo" src="assets/logos/irisi.svg" alt="" width="56" height="56" />
               <div>
                 <h1 id="h1" class="t-xl">Ìrísí Hair Studio</h1>
                 <p class="t-sm muted">Lekki Phase 1 · Open today until 20:00</p>
@@ -133,7 +136,6 @@
                 <label class="choice"
                   ><input type="radio" name="svc" checked /><span
                     class="choice__ctl choice__ctl--radio"
-                    style="--accent: var(--ink); --accent-line: var(--ink)"
                   ></span
                   ><span class="choice__main"
                     ><span class="strong">Knotless braids · medium</span
@@ -150,34 +152,27 @@
                     ><input
                       type="checkbox"
                       data-addon="Hip length"
-                      data-minor="864000"
-                      data-fee="64000"
-                    /><span
-                      class="choice__ctl choice__ctl--check"
-                      style="--accent: var(--ink); --accent-line: var(--ink)"
-                    ></span
+                      data-minor="850000"
+                      data-fee="62963"
+                    /><span class="choice__ctl choice__ctl--check"></span
                     ><span class="choice__main t-md">Hip length · +45 min</span
-                    ><span class="choice__end">+₦8,640</span></label
+                    ><span class="choice__end">+₦8,500</span></label
                   >
                   <label class="choice"
                     ><input
                       type="checkbox"
                       data-addon="Wash before"
-                      data-minor="432000"
-                      data-fee="32000"
-                    /><span
-                      class="choice__ctl choice__ctl--check"
-                      style="--accent: var(--ink); --accent-line: var(--ink)"
-                    ></span
+                      data-minor="450000"
+                      data-fee="33333"
+                    /><span class="choice__ctl choice__ctl--check"></span
                     ><span class="choice__main t-md">Wash before · +30 min</span
-                    ><span class="choice__end">+₦4,320</span></label
+                    ><span class="choice__end">+₦4,500</span></label
                   >
                 </div>
               </div>
               <label class="choice"
                 ><input type="radio" name="svc" /><span
                   class="choice__ctl choice__ctl--radio"
-                  style="--accent: var(--ink); --accent-line: var(--ink)"
                 ></span
                 ><span class="choice__main"
                   ><span class="strong">Cornrows · straight back</span
@@ -187,7 +182,6 @@
               <label class="choice"
                 ><input type="radio" name="svc" /><span
                   class="choice__ctl choice__ctl--radio"
-                  style="--accent: var(--ink); --accent-line: var(--ink)"
                 ></span
                 ><span class="choice__main"
                   ><span class="strong">Silk press</span
@@ -202,7 +196,6 @@
               <label class="choice"
                 ><input type="radio" name="svc" /><span
                   class="choice__ctl choice__ctl--radio"
-                  style="--accent: var(--ink); --accent-line: var(--ink)"
                 ></span
                 ><span class="choice__main"
                   ><span class="strong">Wash and deep treatment</span
@@ -212,7 +205,6 @@
               <label class="choice"
                 ><input type="radio" name="svc" /><span
                   class="choice__ctl choice__ctl--radio"
-                  style="--accent: var(--ink); --accent-line: var(--ink)"
                 ></span
                 ><span class="choice__main"
                   ><span class="strong">Classic lash set</span
@@ -238,40 +230,35 @@
               <label class="choice"
                 ><input type="radio" name="staff" checked /><span
                   class="choice__ctl choice__ctl--radio"
-                  style="--accent: var(--ink); --accent-line: var(--ink)"
                 ></span
-                ><span class="avatar" style="background: var(--surface-2); color: var(--text)"
-                  ><svg class="icon"><use href="#i-users" /></svg></span
                 ><span class="choice__main"
                   ><span class="strong">Anyone available</span><br /><span class="t-sm muted"
-                    >Most times to choose from</span
+                    >Most times to choose from · next free today 15:00</span
                   ></span
                 ></label
               >
               <label class="choice"
                 ><input type="radio" name="staff" /><span
                   class="choice__ctl choice__ctl--radio"
-                  style="--accent: var(--ink); --accent-line: var(--ink)"
                 ></span
-                ><span class="avatar" style="background: #8a4b7e">TA</span
                 ><span class="choice__main"
                   ><span class="strong">Tolu A.</span><br /><span class="t-sm muted"
-                    >Senior stylist</span
-                  ></span
-                ></label
-              >
+                    >Senior stylist · knotless and beads · next free Fri 10:30</span
+                  ><span class="work" aria-label="Recent work by Tolu"
+                    ><span class="ph ph--work-beads"></span
+                    ><span class="ph ph--work-knotless"></span></span></span
+              ></label>
               <label class="choice"
                 ><input type="radio" name="staff" /><span
                   class="choice__ctl choice__ctl--radio"
-                  style="--accent: var(--ink); --accent-line: var(--ink)"
                 ></span
-                ><span class="avatar" style="background: #4f6b8a">AO</span
                 ><span class="choice__main"
                   ><span class="strong">Ada O.</span><br /><span class="t-sm muted"
-                    >Braider</span
-                  ></span
-                ></label
-              >
+                    >Braider · cornrows and feed-ins · next free Sat 09:00</span
+                  ><span class="work" aria-label="Recent work by Ada"
+                    ><span class="ph ph--work-cornrows"></span
+                    ><span class="ph ph--work-twobraids"></span></span></span
+              ></label>
             </div>
             <p class="t-sm muted pad" style="padding-block: 12px 24px">
               Only staff who offer knotless braids are listed.
@@ -354,16 +341,12 @@
             <div class="hold" role="timer" aria-live="off">
               <svg class="icon icon--sm"><use href="#i-clock" /></svg
               ><span
-                >We're holding <strong>Fri 4 Dec, 10:30</strong> for you:
-                <strong class="js-hold">9 min 41 s</strong> left</span
+                >Fri 4 Dec, 10:30 is held for you ·
+                <strong class="js-hold">9 min 41 s</strong></span
               >
             </div>
             <p class="stepname">Step 4 of 4</p>
-            <p class="pad only-sm deposit-line">
-              <strong>₦10,000 deposit now</strong> · <span class="js-bal">₦38,600</span> at the
-              salon · prices include the service fee. Free cancellation until 24 hours before.
-            </p>
-            <h2 id="h4" class="t-2xl pad" style="padding-block: 4px 16px">Your details</h2>
+            <h2 id="h4" class="t-2xl pad" style="padding-block: 20px 16px">Your details</h2>
             <div class="pad stack" style="--gap: 14px; padding-bottom: 20px">
               <div class="field">
                 <label class="field__label" for="bn">Name</label
@@ -390,6 +373,16 @@
                   ><strong>Cancellation policy.</strong> Free cancellation or rescheduling until 24
                   hours before. After that, or if you don't come, the deposit is kept.</span
                 >
+              </div>
+              <div class="payhow">
+                <p class="payhow__amt">
+                  <strong>₦10,000 deposit now</strong
+                  ><span><span class="js-bal">₦38,600</span> at the salon</span>
+                </p>
+                <p class="t-sm muted">
+                  Pay by card or bank transfer on the next screen. The deposit goes straight to
+                  Ìrísí Hair Studio; prices include the service fee.
+                </p>
               </div>
             </div>
           </section>
@@ -487,21 +480,51 @@
           upd(e.detail);
         });
         upd(+flow.dataset.at);
+        // The summary reflects what is chosen, not which step is showing: step 2 starts with "Anyone
+        // available" selected, and a time counts as soon as a slot is pressed.
         function summary(n) {
+          var staffSet = n >= 2,
+            slot = document.querySelector('.slot[aria-pressed="true"]'),
+            whenSet = n >= 3 && !!slot;
           document.querySelectorAll('.js-staff').forEach(function (e) {
-            e.textContent = n > 2 ? e.dataset.done : e.dataset.todo;
-            e.classList.toggle('muted', n <= 2);
+            e.textContent = staffSet ? e.dataset.done : e.dataset.todo;
+            e.classList.toggle('muted', !staffSet);
           });
           document.querySelectorAll('.js-when').forEach(function (e) {
-            e.textContent = n > 3 ? e.dataset.done : e.dataset.todo;
-            e.classList.toggle('muted', n <= 3);
+            e.textContent = whenSet
+              ? 'Fri 4 Dec · ' + slot.textContent + '–' + endOf(slot.textContent)
+              : e.dataset.todo;
+            e.classList.toggle('muted', !whenSet);
           });
           document.querySelectorAll('.js-when-meta').forEach(function (e) {
-            e.hidden = n <= 3;
+            e.hidden = !whenSet;
           });
+          document.querySelectorAll('[data-goto="2"].link').forEach(function (b) {
+            b.textContent = staffSet ? 'Change' : 'Choose';
+          });
+          document.querySelectorAll('[data-goto="3"].link').forEach(function (b) {
+            b.textContent = whenSet ? 'Change' : 'Choose';
+          });
+          if (slot) label[3] = 'Continue · Fri 4 Dec, ' + slot.textContent;
+          if (+flow.dataset.at === 3) upd(3);
+        }
+        function endOf(t) {
+          var p = t.split(':'),
+            m = +p[0] * 60 + +p[1] + 300;
+          return (
+            String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
+          );
         }
         flow.addEventListener('proto:step', function (e) {
           summary(e.detail);
+        });
+        document.addEventListener('click', function (e) {
+          var b = e.target.closest('.slot');
+          if (!b) return;
+          document.querySelectorAll('.slot').forEach(function (x) {
+            x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+          });
+          summary(+flow.dataset.at);
         });
         summary(+flow.dataset.at);
         function totals() {

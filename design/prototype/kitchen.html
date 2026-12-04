@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" dir="ltr" data-theme-scope="kds" data-theme-default="dark">
+<html lang="es-MX" dir="ltr" data-theme-scope="kds" data-theme-default="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Kitchen · Plancha · Taquería Tres Comales</title>
+    <title>Cocina · Plancha · Taquería Tres Comales</title>
     <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/base.css" />
@@ -16,34 +16,40 @@
       <button
         class="kds__station btn btn--ghost"
         style="padding-inline: 8px"
-        aria-label="Station: Plancha. Change station"
+        aria-label="Estación: Plancha. Cambiar estación"
       >
         <svg class="icon"><use href="#i-flame" /></svg>Plancha<svg class="icon icon--sm">
           <use href="#i-chevron-down" />
         </svg>
       </button>
       <span class="badge badge--warning only-lg"
-        ><svg class="icon"><use href="#i-zap" /></svg>Busy · customers see 22–28 min</span
+        ><svg class="icon"><use href="#i-zap" /></svg>Saturado · clientes ven 22–28 min</span
       >
       <span class="grow" style="flex: 1"></span>
-      <span class="badge badge--success"><span class="dot"></span>Online</span>
-      <span class="kds__clock" aria-label="Time">14:07</span>
+      <span class="badge badge--success"><span class="dot"></span>En línea</span>
+      <span class="kds__clock" aria-label="Hora">14:07</span>
     </header>
 
     <div class="kds__body">
-      <section class="tickets" aria-label="Open tickets, oldest first" aria-live="polite">
-        <article class="ticket age-late" aria-label="Order 4119, late">
+      <section
+        class="tickets"
+        aria-label="Comandas abiertas, la más antigua primero"
+        aria-live="polite"
+      >
+        <article class="ticket age-late" aria-label="Orden 4119, tarde">
           <div class="ticket__head">
             <span class="ticket__no">4119</span>
             <span class="ticket__age"
               ><svg class="icon"><use href="#i-alert" /></svg
-              ><span class="js-age" data-s="1094">18 min</span
-              ><span class="ticket__late">late</span></span
+              ><span class="js-age" data-s="1094">18 min</span></span
             >
             <span class="ticket__mode"
-              ><svg class="icon icon--sm"><use href="#i-truck" /></svg>Delivery · Mariana</span
+              ><svg class="icon icon--sm"><use href="#i-truck" /></svg>A domicilio<span
+                class="ticket__who"
+                >Mariana</span
+              ></span
             >
-            <span class="ticket__promise">Late · due 14:02</span>
+            <span class="ticket__promise">Tarde · 14:02</span>
           </div>
           <div class="ticket__items" lang="es">
             <button class="titem is-done">
@@ -58,10 +64,10 @@
               <span class="titem__q">1</span><span class="titem__n">Gringa de pastor</span>
             </button>
           </div>
-          <button class="btn btn--primary ticket__bump js-bump">Bump</button>
+          <button class="btn btn--primary ticket__bump js-bump">Listo</button>
         </article>
 
-        <article class="ticket age-watch" aria-label="Order 4123, nearly due">
+        <article class="ticket age-watch" aria-label="Orden 4123, casi a tiempo límite">
           <div class="ticket__head">
             <span class="ticket__no">4123</span>
             <span class="ticket__age"
@@ -69,9 +75,9 @@
               ><span class="js-age" data-s="562">9 min</span></span
             >
             <span class="ticket__mode"
-              ><svg class="icon icon--sm"><use href="#i-utensils" /></svg>Table 7</span
+              ><svg class="icon icon--sm"><use href="#i-utensils" /></svg>Mesa 7</span
             >
-            <span class="ticket__promise">Due 14:09</span>
+            <span class="ticket__promise">Para 14:09</span>
           </div>
           <div class="ticket__items" lang="es">
             <button class="titem">
@@ -82,14 +88,14 @@
               <span class="titem__q">1</span><span class="titem__n">Costra de suadero</span>
             </button>
           </div>
-          <p class="ticket__note">
-            <svg class="icon icon--sm"><use href="#i-alert" /></svg
-            ><span>Contains milk: queso, costra</span>
+          <p class="allergy allergy--block ticket__allergy" lang="es">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg
+            ><span><b>Alergia</b> Cacahuate. Sin salsa macha.</span>
           </p>
-          <button class="btn btn--primary ticket__bump js-bump">Bump</button>
+          <button class="btn btn--primary ticket__bump js-bump">Listo</button>
         </article>
 
-        <article class="ticket age-ok" aria-label="Order 4126, on time">
+        <article class="ticket age-ok" aria-label="Orden 4126, a tiempo">
           <div class="ticket__head">
             <span class="ticket__no">4126</span>
             <span class="ticket__age"
@@ -97,9 +103,12 @@
               ><span class="js-age" data-s="245">4 min</span></span
             >
             <span class="ticket__mode"
-              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Pickup · Diego</span
+              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Para llevar<span
+                class="ticket__who"
+                >Diego</span
+              ></span
             >
-            <span class="ticket__promise">Due 14:16</span>
+            <span class="ticket__promise">Para 14:16</span>
           </div>
           <div class="ticket__items" lang="es">
             <button class="titem">
@@ -111,10 +120,10 @@
               ><span class="titem__n">Quesadilla flor de calabaza</span>
             </button>
           </div>
-          <button class="btn btn--primary ticket__bump js-bump">Bump</button>
+          <button class="btn btn--primary ticket__bump js-bump">Listo</button>
         </article>
 
-        <article class="ticket age-ok" aria-label="Order 4127, on time">
+        <article class="ticket age-ok" aria-label="Orden 4127, a tiempo">
           <div class="ticket__head">
             <span class="ticket__no">4127</span>
             <span class="ticket__age"
@@ -122,9 +131,12 @@
               ><span class="js-age" data-s="118">1 min</span></span
             >
             <span class="ticket__mode"
-              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Pickup · Alex</span
+              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Para llevar<span
+                class="ticket__who"
+                >Alex</span
+              ></span
             >
-            <span class="ticket__promise">Due 14:20</span>
+            <span class="ticket__promise">Para 14:20</span>
           </div>
           <div class="ticket__items" lang="es">
             <button class="titem">
@@ -132,19 +144,22 @@
               ><span class="titem__mods">Maíz · Con todo · Verde</span>
             </button>
           </div>
-          <button class="btn btn--primary ticket__bump js-bump">Bump</button>
+          <button class="btn btn--primary ticket__bump js-bump">Listo</button>
         </article>
 
-        <article class="ticket age-ok" aria-label="Order 4130, scheduled">
+        <article class="ticket age-sched" aria-label="Orden 4130, programada">
           <div class="ticket__head">
             <span class="ticket__no">4130</span>
             <span class="ticket__age" style="color: var(--text-2)"
               ><svg class="icon"><use href="#i-calendar" /></svg>14:30</span
             >
             <span class="ticket__mode"
-              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Scheduled · Lucía</span
+              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Programado<span
+                class="ticket__who"
+                >Lucía</span
+              ></span
             >
-            <span class="ticket__promise">Fires 14:12</span>
+            <span class="ticket__promise">Entra 14:12</span>
           </div>
           <div class="ticket__items" lang="es">
             <button class="titem">
@@ -155,14 +170,14 @@
               <span class="titem__q">3</span><span class="titem__n">Suadero · orden</span>
             </button>
           </div>
-          <button class="btn btn--outline ticket__bump">Fire now</button>
+          <button class="btn btn--outline ticket__bump">Preparar ya</button>
         </article>
       </section>
 
       <aside class="allday" aria-labelledby="h-ad">
         <div class="panel__head">
-          <h2 id="h-ad">All day</h2>
-          <span class="grow" style="flex: 1"></span><span class="t-sm muted">fired</span>
+          <h2 id="h-ad">Por preparar</h2>
+          <span class="grow" style="flex: 1"></span><span class="t-sm muted">en marcha</span>
         </div>
         <ul lang="es">
           <li><span>Pastor · orden</span><b>6</b></li>
@@ -177,13 +192,13 @@
 
     <footer class="kds__foot">
       <button class="btn btn--outline">
-        <svg class="icon"><use href="#i-refresh" /></svg>Recall
+        <svg class="icon"><use href="#i-refresh" /></svg>Recuperar
       </button>
       <button class="btn btn--outline">
-        <svg class="icon"><use href="#i-pause" /></svg>Mark sold out
+        <svg class="icon"><use href="#i-pause" /></svg>Marcar agotado
       </button>
       <span class="grow" style="flex: 1"></span>
-      <span class="t-sm muted only-lg">5 open · oldest 18 min</span>
+      <span class="t-sm muted only-lg">5 abiertas · la más antigua 18 min</span>
       <button class="btn btn--outline">
         <svg class="icon"><use href="#i-clock" /></svg>+10 min
       </button>
@@ -214,7 +229,7 @@
             setTimeout(function () {
               t.remove();
             }, 150);
-            Proto.say('Bumped. Recall is in the bottom bar.');
+            Proto.say('Lista. Para recuperarla, usa la barra de abajo.');
           });
         });
       });

@@ -148,3 +148,128 @@ A third critic, also given only the screenshots, read all 87 of them.
 5. **Smaller items.** Kitchen ticket headers wrap after "Delivery ·"; marketplace copy should read "Open slot 15:30" and "Arrives 14:50"; the marketplace header and content widths differ at 1440; the 440 px store hero pushes the menu below the fold at 1440; the themes previews cut the "Recomendados" heading; camera screen controls sit on the page outline; booking deposit stacks three notices; fee-inclusive prices need a rounding rule (an open product question, not a design decision); the app's account button duplicates the Account tab; the shortcuts sheet should group each chord.
 
 **Gate status.** 7.0 in round 2, 7.7 in round 3. The prototype is not approved: under DESIGN.md §8.3 no UI code starts until a critic scores it at 8.5 or more and the owner approves it.
+
+## Round 4: after the round 3 fixes
+
+Before this round, these round 3 items were fixed:
+- photography: 34 licensed photos, listed in `prototype/assets/CREDITS.md`;
+- one radio drawing;
+- booking summary state;
+- the pseudo-locale now reaches dynamic strings;
+- the brand is narrowed to one recommendation (Ledger) and one alternative (Ring);
+- signup step 1 uses the real provider marks beside a "what happens next" list;
+- the index is now a text directory;
+- the chart shows a projection for the partial hour;
+- ⌘K hints are hidden on touch;
+- the kitchen ticket header no longer wraps;
+- marketplace copy and the store hero at 1440 are fixed;
+- themes previews, camera controls, the app account button and the shortcut chords are fixed.
+
+A fresh critic saw only the screenshots and pages. It was not given this file or the spec.
+
+**Score: 7.4 / 10.** Strongest areas: dash-orders 8.3; dash-home, dash-menu, kitchen and track 8.0.
+
+### "Looks AI-generated or template-like?" (FAILs only)
+
+| Screen | Why |
+|---|---|
+| store-taqueria-nophotos | Brand-red gradient cover and an initials tile over text cards in empty boxes. |
+| shop-product | Soft dough macro as the hero; prices like £30.24 read as computed. |
+| signup-account | Stacked provider buttons, an "or" divider and a magic-link card read as a stock auth kit. |
+| signup-import | Centred dashed dropzone, beige skeleton "paper" thumbnails. |
+| app-biz-camera | The viewfinder showed coloured bars, not a menu. |
+
+### Fixed after round 4
+
+| Sev | Finding | Fix |
+|---|---|---|
+| S1 | The taquería flow switched from Spanish (store) to English (cart, checkout, track) and from `$185` to `MX$185.00`. | Cart, checkout and track are es-MX. Amounts are `$0.00` everywhere in the flow. |
+| S1 | Fee base said "productos y el envío" on the store, "items before tax" at checkout. | One sentence everywhere: 8 % of items before tax. |
+| S1 | Initials tiles stood in for every logo. | Thirteen drawn fictional marks (`prototype/assets/marks/`) on store, booking, marketplace, app and dashboard. The initials stay only as a text fallback. |
+| S1 | Menu import showed skeleton paper. | A typeset printed menu (the taquería's own paper menu) on signup steps 3 and 4 and in the camera. Read lines are highlighted; the checked line is outlined. |
+| S1 | Product hero did not show the product. | The banneton photo leads at full resolution, then the loaf, then the starter. |
+| S1 | Fee-included prices like £30.24, ₦8,640. | The samples use round all-in prices (£30.00, ₦8,500). The rule stays an open product question (DESIGN.md D-Q1). |
+| S1 | Offline screen still said "Taking orders" in green. | Amber "Offline · reconnecting". Accept buttons read "Paused · offline" with a lock icon. |
+| S2 | Customer pages at 1440 used mismatched container edges. | App bar, booking progress, marketplace header, tabs, chips and list share the page column. |
+| S2 | Dark selected segment read as recessed. | In dark mode it rises above its track. |
+| S2 | Dark product CTA looked disabled; disabled buttons failed contrast. | Warmer bakery accent. Disabled buttons use a muted fill with text at 4.5:1 or more. |
+| S2 | Ghost divider before the pinned Total. | The edge shadow shows only while the table scrolls sideways. |
+| S2 | Status vocabulary differed between web and app tracking. | One set: placed, payment confirmed, accepted, preparing, ready. |
+| S2 | The bill added US$ and CA$ amounts. | The fees total is shown in CA$, and the plan is a separate US$ charge, never added together (DESIGN.md D-Q6). Plan prices stay as decided in the docs. |
+| S2 | en-XA: business data was pseudo-localised; tabs and Payment clipped. | Business data slots skip the pseudo-locale. View tabs scroll with a fade. The Payment column steps aside in narrow tables. |
+| S2 | Mobile live-orders header and KPI tiles wrapped badly. | The actions get their own full-width row on phones. Comparisons are shortened to "vs CA$831.10". |
+| S2 | App tracking: the progress bar touched the buttons. | 24 px gap. |
+| S3 | Kitchen said "late" four times; panel note cut mid-sentence; billing radios over-indented; two money-input styles; empty table kept an active select-all; RTL share arrow; 36 px add button; headline widows. | All fixed. |
+
+**Not changed, with reasons.**
+- **Loading and error tables use the full width.** The detail panel is closed while there is no selected order, so the same table shows more columns. The loaded table does the same when its panel is closed.
+- **Photography styles within one menu.** These are sample photos from a photo library, not a shoot. Before launch, each sample business needs one art direction.
+
+## Round 5: after the round 4 fixes
+
+A fresh critic saw only the screenshots and pages.
+
+**Score: 7.6 / 10.** It found the numbers reconcile across screens (tax, fees, tips, totals), with one exception in menu import. Strongest: dash-orders 8.5, dash-home 8.4, kitchen 8.3, shop-product 8.2.
+
+### "Looks AI-generated or template-like?" (FAILs only)
+
+| Screen | Why |
+|---|---|
+| brand | In product chrome the mark reduced to "lowercase geometric + coloured full stop", and the icon was a letter in a squircle. |
+| booking-staff | Initials on coloured circles for stylists. |
+| signup-account | Standard provider stack and a numbered checklist; the QR was a grid glyph. |
+
+### Fixed after round 5
+
+| Sev | Finding | Fix |
+|---|---|---|
+| S1 | Menu import contradicted itself (horchata 35 vs 38; 3 vs 5 categories; Tacos 5 vs 4). | Photo, draft, storefront and cart agree. "5 categories, 14 items"; Tacos 4, Bebidas 2. |
+| S1 | Desktop customer flows looked like stranded phone columns. | Business name leads the desktop app bar. Section heads 20 px; body steps up. The summary is sticky. Pairings become a 3-up grid. |
+| FAIL | Brand mark generic at chrome sizes. | The receipt leader is part of the mark at every size (three dots in chrome, seven in lockups). The app icon is three leader dots settling into the ember point, on ink. Palette and rules sit on 4- and 2-column grids. Contrast ratios are shown only for text colours. |
+| FAIL | Stylists as initials. | Each stylist shows two photos of recent work (backs of heads, no faces), specialty and next free time. |
+| FAIL | Stock sign-in. | Step 1 leads with claiming your link (with availability), then one compact row of sign-in methods, beside a live preview of a real storefront. |
+| S2 | Pictogram business marks. | Sample businesses have typographic lockups (Tres Comales, Ìrísí, little jollof, L&L). Lists use each business's own photo; card overlays are removed. |
+| S2 | No typographic voice. | Business display faces: the sample taquería, bakery and salon use the serif pair from the business font setting. The platform chrome stays sans. |
+| S2 | Mismatched food photography (studio suadero). | Suadero replaced with an overhead street-taco shot. Sold-out thumbnails keep their colour at 40% opacity. |
+| S2 | Kitchen chrome in English for a Mexico City taquería. | The KDS is in es-MX (Listo, Tarde, Preparar ya, Total del día). |
+| S2 | Shortcut chords split across the row; tabs overflowed with the panel open. | kbd chips no longer push apart. "Delivery only" moved to the filter row. |
+| S2 | Booking date strip wider than its column. | On desktop the strip fits the column exactly. |
+| S2 | Offline: Reject still enabled. | Both actions are paused while offline. |
+| S2 | Status bar unreadable on a bright cover. | Soft top scrim. |
+| S3 | Wrapping fee/IVA labels; "Sin propina" wrap; menu "0 min", "No description", "+CA$0.00"; duplicate quote time on home; fee note copy; weak item-sheet scrim; mobile price field width; push primer bell; camera showing the wrong business. | All fixed. |
+
+## Round 6
+
+A fresh critic saw only the screenshots and pages.
+
+**Score: 7.7 / 10.** The money reconciles everywhere and data carries across screens (order 4127 from checkout to the kitchen). Held back by typeset business logos, system-only type, sparse and misaligned desktop customer pages, and soft or mismatched photos. Strongest: dash-orders 8.5, dash-home 8.3, signup-review 8.3, track 8.2, dash-menu-edit 8.2.
+
+### "Looks AI-generated or template-like?" (FAILs only)
+
+| Screen | Why |
+|---|---|
+| signup-account | At 1440: a small form beside a floating phone mock with a centred caption, the stock signup composition. |
+| brand | Rounded lowercase wordmark; at chrome sizes the leader dots read as "dalo…"; a stock swatch-card guideline page. |
+
+### Fixed after round 6
+
+| Sev | Finding | Fix |
+|---|---|---|
+| FAIL | Signup step 1 composition. | Split edge to edge: a 56 px title, the link claim and sign-in on paper; on the right, the real storefront in a window whose address bar follows the typed link, and a printed table card with a working QR code (`assets/qr.js`, checked by a QR reader) that updates as you type. |
+| FAIL | Brand. | The wordmark is Bricolage Grotesque ExtraBold turned into outlines, ending in one ember point; nothing trails the point at any size. The app icon is the d and the point. The alternative is the monoline drawing with the same point. The brand page is an editorial spread: where the point comes from (a real receipt), the two options with trade-offs, real-size uses, the type pair, the palette as a ledger with a proportion bar, and the rules. |
+| S1 | Business logos typeset in CSS, overflowing their tiles. | Each sample business has an SVG logo file (three comales, a braid, a larch, a bowl of jollof). They crop to any tile and never take the theme accent. |
+| S1 | Allergy under-signalled. | `--allergen` token: a filled red block with an icon and "Allergy" / "Alergia", on the phone, the kitchen display and the dashboard (row tag and detail). Never used for anything else. |
+| S1 | Soft desktop photos. | The taquería hero uses 1440 and 2880 px sources (`image-set`); the item sheet uses a 1120 px wide crop. |
+| S2 | System font only. | Platform titles and big figures use Bricolage Grotesque (OFL, self-hosted, 83 KB). Storefronts keep the business's own heading style. |
+| S2 | Desktop customer grid. | The bar's title starts at the content edge with Back in the gutter; dividers run the content width; the end icon lines up with the summary. |
+| S2 | Pseudo-locale clipping. | Tip options fold to two per row when a label would not fit; dashboard toolbars measure themselves and drop button labels to icons when tight. |
+| S2 | Ìrísí accent cut in the app bar. | App bar titles have room for stacked accents. |
+| S2 | Recommended cards misaligned. | Names take two lines of room; prices share a baseline. |
+| S2 | Kitchen header wrap; scheduled ticket green; "Total del día". | "Tarde · 14:02"; the icon stays with its label; scheduled tickets have a neutral bar; the panel is "Por preparar". |
+| S2 | Accent recoloured a business logo. | Logos are image files. |
+| S2 | Stylist photos did not match captions. | New back-of-head braid photos with one colour grade; captions match (knotless and beads; cornrows and feed-ins). |
+| S2 | Selection styles differed. | One rule: short single choices fill with the business colour; selected cards get an ink border. |
+| S2 | Amber overloaded. | On-time states are neutral; amber only past a threshold; "Cash due" is plain text. |
+| S2 | Booking deposit top cramped. | 24 px above the title; the deposit split and how it is paid sit above the button. |
+| S3 | Cart serif chip and count; duplicate dashboard titles; empty Orders without actions; marketplace gap, card offset and truncation; product title wrap and option grid; billing bars; reorder shown too early; phone placeholder; brand-picker button; Back alignment; index lead. | All fixed. The billing chart's text alternative had a wrong currency on one week, now corrected. |
+| S2 | Included-mode checkout changes line prices. | Kept, per §3.2 (the total is identical in both modes); a note says the menu and cart show the same included prices in that mode. D-Q1 stays open. |

@@ -100,9 +100,9 @@ document.addEventListener('proto:ready', function () {
       verdict.innerHTML =
         '<svg class="icon"><use href="#i-alert"/></svg><span><strong>Too light to read on white.</strong> Buttons and links would fail contrast. We suggest <span class="num">' +
         s.suggestion +
-        '</span>. <button type="button" class="btn btn--outline btn--sm" data-hex="' +
+        '</span>.<span class="bp__act"><button type="button" class="btn btn--outline btn--sm" data-hex="' +
         s.suggestion +
-        '">Use suggestion</button></span>';
+        '">Use suggestion</button></span></span>';
       return; // refused: the store keeps its current colour
     }
     if (s.adjusted || s.dark.accent !== s.input) {

@@ -6,7 +6,7 @@ The design system, information architecture, interaction rules, performance budg
 
 **What is built.** Tokens and primitives are roadmap item P0-16 (`packages/ui`); the native set is P3-01 (`packages/ui-native`). The static prototype in `design/prototype/` is the reference for both. It is not product code: it has no i18n catalogue, no server and no tests, and it must not be copied into `apps/web` as is.
 
-**Brand.** The product name is configuration (`BRAND_NAME`, ARCHITECTURE §14) and is not written in this file. A working name, a drawn wordmark (geometry, not a font, in three directions), an app icon and the platform palette are proposed in `design/prototype/brand.html`, pending trademark clearance; the rename across the repo is a separate change. Colour, type and the mark are tokens (§4.1), so the brand can change in one file.
+**Brand.** The product name is configuration (`BRAND_NAME`, ARCHITECTURE §14) and is not written in this file. A working name, a wordmark supplied as outlines (no font needed at run time: one recommendation and one alternative), an app icon, the platform display face and the platform palette are proposed in `design/prototype/brand.html`, pending trademark clearance; the rename across the repo is a separate change. Colour, type and the mark are tokens (§4.1), so the brand can change in one file.
 
 ---
 
@@ -166,7 +166,8 @@ Source: `design/prototype/assets/tokens.css` (mirrors `packages/ui` P0-16). Comp
 | `--on-media-bg` / `--on-media-fg` | #FFFFFF / #161614 | same | Controls sitting on photos, the same in both themes |
 | `--paper` / `--paper-line` / `--paper-ink` | warm paper tones | dimmer | Illustration stand-ins only (a photographed paper menu) |
 | `--focus` | #2457D6 | #7FA6FF | Focus ring (2 px, 2 px offset) |
-| `--success` `--warning` `--danger` `--info` (+ `-bg`) | see file | see file | Status; always with icon and text |
+| `--success` `--warning` `--danger` `--info` (+ `-bg`) | see file | see file | Status; always with icon and text. Amber only once a threshold passes (late to accept, waiting too long); on-time states stay neutral |
+| `--allergen` / `--allergen-ink` | #A8141B / #FFFFFF | #C21D25 / #FFFFFF | Allergy only: a filled block with an icon and the word "Allergy" in the order's language, the same on phone, kitchen display and dashboard; never reused for timers, payments or lateness |
 | `--age-ok` `--age-watch` `--age-late` | #1B7343 / #B26A00 / #C2282F | #3FB874 / #E9A63A / #FF5D63 | Kitchen ticket age |
 
 **Business accent.** A business picks one colour; the generator (§7.2) builds the scale for both themes and guarantees contrast. Prototype businesses: taquería #A8321E, café #2E5B3F, bakery #3B2F25, salon #6E2B62; `node design/tools/check-accents.mjs` prints their light and dark scales.
@@ -190,7 +191,7 @@ Source: `design/prototype/assets/tokens.css` (mirrors `packages/ui` P0-16). Comp
 | on-media-fg on on-media-bg | 18.12 | 18.12 | 4.5 |
 | text-3 on surface (never for essential text) | 3.47 | 5.30 | 3.0 |
 
-**Type.** System font stacks (zero download, no render blocking, native script coverage): `ui-sans-serif, -apple-system, "Segoe UI Variable", Roboto, "Noto Sans", …` plus Noto fallbacks for Arabic and Devanagari. If the brand later adopts a display face, it is self-hosted, subset per script, `font-display: optional`, with a metric-matched fallback (`size-adjust`), and used for headings only.
+**Type.** System font stacks (zero download, no render blocking, native script coverage): `ui-sans-serif, -apple-system, "Segoe UI Variable", Roboto, "Noto Sans", …` plus Noto fallbacks for Arabic and Devanagari. Platform surfaces (dashboard, app chrome, kitchen display, onboarding, marketplace) set page titles and large figures in one display face, proposed as Bricolage Grotesque (SIL Open Font License; `--font-platform`): self-hosted, Latin subset (83 KB), preloaded, `font-display: optional`, with a metric-matched fallback (`size-adjust`). Body text, labels and controls stay on the system stack. Storefronts never load it: their headings use the business's font choice (§7.2).
 
 | Token | Size / line | Weight | Use |
 |---|---|---|---|
@@ -259,6 +260,8 @@ Every component ships with all states below in the gallery page (P0-16) and in s
 | Empty state | Icon disc, title, one line, one action | — | — | — | — | — | — | — |
 | Skeleton | Exact size of content, shimmer 1.4 s | — | — | — | — | — | — | — |
 
+**Selection.** One rule on customer pages: a single choice among short options (tip, category, day, time) fills with the business colour; a selected card (payment method, service, product option) gets a 2 px ink border, with a filled radio where it has one. Business logos are image files with their own colours and are never tinted by the theme accent.
+
 ### 4.4 Icons
 **Lucide** (ISC licence: permissive, on QUALITY's licence allow-list). 24 px grid, 1.75 px stroke, round caps and joins; 16 px in dense UI, 20 px default, 24 px in navigation. Icons are imported per icon (tree-shaken) on the web and as `lucide-react-native` in the app; the prototype draws its own icons in the same style so it has no dependency. Icons always sit next to text or carry an accessible name; decorative icons are `aria-hidden`. Directional icons (back, chevrons, arrows) mirror in RTL; clocks, checkmarks and media icons do not.
 
@@ -266,7 +269,7 @@ Every component ships with all states below in the gallery page (P0-16) and in s
 - **Photos are the business's own.** No platform stock photography presented as the business's food or work, and no AI-generated food photos shown as real (STOREFRONT-STANDARD D3, §7).
 - **Crops:** item photos are landscape and must survive a 1:1 crop with the subject centred; the uploader shows the crop live. Covers are 16:9 and 3:1 with a safe centre band; no text baked into images.
 - **Processing:** AVIF/WebP through the image CDN, responsive `srcset`, hero ≤ 60 KB with `fetchpriority="high"` and no lazy loading, everything else lazy in a fixed box.
-- **Fallbacks:** no cover → a field of the business accent with a subtle tonal gradient and the logo; no logo → initials on the accent; no item photo → the text-only card, never a grey "no image" box.
+- **Fallbacks:** no cover → a short neutral band (no gradient) with the logo; no logo → the business name set in its display face on its accent (a typographic lockup), never two initials; in lists, the business's own cover photo stands in for a logo; no item photo → the text-only card, never a grey "no image" box.
 - **Illustration:** we use almost none. Empty states use a single icon on a disc. No mascots, no 3D blobs, no stock people.
 - **Prototype only:** soft out-of-focus "plate" placeholders stand in for photos so screenshots read as photographic without using real images.
 
@@ -493,14 +496,14 @@ No UI code is written for a surface until its prototype has (1) an independent c
 | App, customer and business modes | `app.html` (`#screen=home`, `store`, `track`, `track-push`, `mode`, `biz-orders`, `biz-orders-offline`, `biz-menu`, `biz-camera`) | Toronto: Little Jollof, Larch & Lane Coffee |
 | Wordmark, app icon and platform palette proposal | `brand.html` | — |
 
-Screenshots: `design/screens/` (390 px at 1.5×, 834 px and 1440 px at 1×; light, plus dark for the main screens), produced by `node design/tools/shoot.mjs` (Node 22+, Google Chrome, no other dependency) and reduced by `python3 design/tools/optimise.py`. Critique and fixes: `design/CRITIQUE.md`.
+Screenshots: `node design/tools/shoot.mjs` (Node 22+, Google Chrome, no other dependency) renders the full set (390 px at 1.5×, 834 px and 1440 px at 1×; light, plus dark, `en-XA` and RTL for the main screens) into `design/screens/all/`, which git ignores; CI uploads it as a build artifact on every design change. `python3 design/tools/optimise.py` then writes the curated set of about 24 key screens to `design/screens/` as lossless WebP (under 3 MB): the only screenshots kept in the repository. Critique and fixes: `design/CRITIQUE.md`.
 
 ---
 
 ## 11. Open design questions
 Build these as settings or tokens with the default shown; do not block on them.
-- **D-Q1. Included-mode price endings.** In all-in countries, adding the fee share produces prices like £30.24. Default: show exact amounts. Option for the product lead: let businesses set fee-inclusive prices directly when they choose "business absorbs".
-- **D-Q2. Brand display face.** Default: system fonts. A display face for headings may come with the brand; it must meet §4.1 rules and the storefront JS/CSS budget.
+- **D-Q1. Included-mode price endings.** In all-in countries, adding the fee share to a business price produces prices like £30.24, which read as computed. Design recommendation (open for the product lead): in all-in mode the business types the price customers see (£30.00) and the fee share is derived inside it, so displayed prices stay round. The shop and booking samples show this; the checkout sample keeps exact derived amounts to show that the total is identical in both modes.
+- **D-Q2. Brand display face.** Proposal: Bricolage Grotesque for platform titles and big figures only (§4.1); storefronts keep system fonts and the business's heading choice, so the storefront budget is unchanged. Swap by changing `--font-platform`.
 - **D-Q3. Platform accent.** Proposal: "ember" (#C8431A light, #F0784A dark) on warm paper neutrals, in `design/prototype/brand.html`. Final colours replace four tokens and must pass `contrast.py`.
 - **D-Q4. Dark mode on customer pages.** Default: follows the system. If a business's photos look poor on dark, a per-business "light only" option may be added.
 - **D-Q5. Ratings on the storefront.** Not shown until verified reviews exist (STOREFRONT-STANDARD §8); the marketplace card layout already reserves the slot so adding them causes no shift.

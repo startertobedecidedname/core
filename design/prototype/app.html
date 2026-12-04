@@ -48,12 +48,7 @@
             /></svg
         ></span>
       </div>
-      <div class="nbar" style="padding-inline: 16px">
-        <span class="grow" style="flex: 1"></span
-        ><button class="circ" data-scr="mode" aria-label="Account and mode">
-          <svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>
-        </button>
-      </div>
+      <div style="height: 8px"></div>
       <div class="body">
         <h1 class="ltitle">
           <button class="mk-place" aria-label="Change area. Now: Leslieville, Toronto">
@@ -81,8 +76,10 @@
         </div>
         <div class="hrail">
           <div class="again">
-            <span class="ph ph--pastor"></span
-            ><span><b>Little Jollof</b>Jollof + suya · CA$29.50</span
+            <span class="ph ph--jollof"></span
+            ><span
+              ><b>Little Jollof</b><span class="again__what">Jollof and suya</span
+              ><span class="again__p">CA$29.50</span></span
             ><button class="add" aria-label="Order again from Little Jollof">
               <svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh" /></svg>
             </button>
@@ -101,22 +98,22 @@
         </div>
         <ol class="soon">
           <li>
-            <span class="soon__logo" style="--c: #3e5a3a">LL</span
+            <span class="soon__logo soon__logo--ph ph ph--cover-cafe" aria-hidden="true"></span
             ><a href="#" class="soon__name"
               >Larch &amp; Lane Coffee<small>Café · 0.2 km · pickup</small></a
             ><span class="soon__when">Ready 12:05</span>
           </li>
           <li>
-            <span class="soon__logo" style="--c: #9c3d1c">LJ</span
+            <span class="soon__logo soon__logo--ph ph ph--cover-jollof" aria-hidden="true"></span
             ><a href="#" class="soon__name"
               >Little Jollof<small>West African · 0.4 km · pickup</small></a
             ><span class="soon__when">Ready 12:15</span>
           </li>
           <li>
-            <span class="soon__logo" style="--c: #24364a">NB</span
+            <span class="soon__logo soon__logo--ph ph ph--cover-bike" aria-hidden="true"></span
             ><a href="#" class="soon__name"
               >Northway Bike Repair<small>Tune-up · 0.9 km · 45 min</small></a
-            ><span class="soon__when">Free 14:30</span>
+            ><span class="soon__when">Open slot 14:30</span>
           </li>
         </ol>
         <div class="hsec">
@@ -124,7 +121,7 @@
           <a href="#">Map</a>
         </div>
         <article class="bcard" data-accent="#9C3D1C">
-          <div class="bcard__img ph ph--suadero">
+          <div class="bcard__img ph ph--cover-jollof">
             <button class="circ fav" aria-label="Save Little Jollof">
               <svg class="icon" aria-hidden="true"><use href="#i-heart" /></svg>
             </button>
@@ -135,10 +132,7 @@
           <p class="bcard__m">West African · Pickup 15–20 min · Delivery CA$3.99</p>
         </article>
         <article class="bcard">
-          <div
-            class="bcard__img"
-            style="background: linear-gradient(150deg, #4f6b8a, #24364a)"
-          ></div>
+          <div class="bcard__img ph ph--cover-bike"></div>
           <div class="bcard__row">
             <b>Northway Bike Repair</b><span class="t-sm muted num">0.9 km</span>
           </div>
@@ -155,7 +149,7 @@
           ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>Search</a
         ><a href="#"
           ><svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg>Orders</a
-        ><a href="#"
+        ><a href="#" data-scr="mode"
           ><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>Account</a
         >
       </nav>
@@ -163,10 +157,10 @@
     </section>
     <section class="scr" data-screen="store" aria-label="store" hidden>
       <div class="body" style="padding-bottom: 120px">
-        <header class="cover cover--taqueria" style="aspect-ratio: auto; height: 230px">
+        <header class="cover cover--jollof" style="aspect-ratio: auto; height: 230px">
           <div class="cover__img" role="img" aria-label="Little Jollof cover photo"></div>
           <div
-            class="sbar"
+            class="sbar sbar--onmedia"
             style="color: #fff; position: absolute; inset: 0 0 auto 0"
             aria-hidden="true"
           >
@@ -216,7 +210,7 @@
           </div>
         </header>
         <div class="identity">
-          <div class="logo" aria-hidden="true">LJ</div>
+          <img class="logo" src="assets/logos/little-jollof.svg" alt="" width="72" height="72" />
           <h1>Little Jollof</h1>
           <p class="identity__meta">
             <span>West African</span><span class="sep"></span><span>Leslieville</span>
@@ -233,7 +227,7 @@
           </div>
           <div>
             <dt class="info__k">Service fee</dt>
-            <dd class="info__v">8% at checkout</dd>
+            <dd class="info__v">8%</dd>
           </div>
         </dl>
         <div class="modebar" style="padding-top: 10px">
@@ -258,7 +252,7 @@
                 ><span class="qty-pill" style="position: static">1</span>
               </div>
             </div>
-            <div class="item__media ph ph--pastor">
+            <div class="item__media ph ph--jollof">
               <button class="item__add is-added" aria-label="One in your order. Add another">
                 <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
               </button>
@@ -273,7 +267,7 @@
                 ><span class="qty-pill" style="position: static">1</span>
               </div>
             </div>
-            <div class="item__media ph ph--suadero">
+            <div class="item__media ph ph--suya">
               <button class="item__add is-added" aria-label="One in your order. Add another">
                 <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
               </button>
@@ -285,7 +279,7 @@
               <p class="item__desc clamp-2">Warm, lightly sweet, dusted with sugar.</p>
               <div class="item__foot"><span class="item__price">CA$6.50</span></div>
             </div>
-            <div class="item__media ph ph--flan">
+            <div class="item__media ph ph--puff">
               <button class="item__add" aria-label="Add puff-puff">
                 <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
               </button>
@@ -359,10 +353,6 @@
             <i style="width: 45%"></i>
           </div>
         </section>
-        <div class="liveact" aria-label="Lock screen preview">
-          <span class="appicon" style="--s: 36px; --brand: #c8431a"></span
-          ><span><b>Ready 12:10–12:15</b>Little Jollof · on your lock screen</span>
-        </div>
         <div class="actions" style="padding-inline: 16px">
           <button class="btn btn--outline btn--lg">
             <svg class="icon" aria-hidden="true"><use href="#i-hand" /></svg>I'm here</button
@@ -374,12 +364,22 @@
           <li class="is-done">
             <span class="tl__dot"
               ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg></span
-            ><span class="tl__t">Paid and sent</span><span class="tl__time">11:52</span>
+            ><span class="tl__t">Order placed</span><span class="tl__time">11:52</span>
+          </li>
+          <li class="is-done">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg></span
+            ><span class="tl__t">Payment confirmed</span><span class="tl__time">11:52</span>
+          </li>
+          <li class="is-done">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg></span
+            ><span class="tl__t">Accepted</span><span class="tl__time">11:53</span>
           </li>
           <li class="is-now">
             <span class="tl__dot"
               ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-utensils" /></svg></span
-            ><span class="tl__t">Being prepared</span><span class="tl__time">11:54</span>
+            ><span class="tl__t">Preparing</span><span class="tl__time">11:54</span>
           </li>
           <li>
             <span class="tl__dot"></span><span class="tl__t">Ready for pickup</span
@@ -394,7 +394,7 @@
           ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>Search</a
         ><a href="#" aria-current="page"
           ><svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg>Orders<b>1</b></a
-        ><a href="#"
+        ><a href="#" data-scr="mode"
           ><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>Account</a
         >
       </nav>
@@ -473,12 +473,22 @@
           <li class="is-done">
             <span class="tl__dot"
               ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg></span
-            ><span class="tl__t">Paid and sent</span><span class="tl__time">11:52</span>
+            ><span class="tl__t">Order placed</span><span class="tl__time">11:52</span>
+          </li>
+          <li class="is-done">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg></span
+            ><span class="tl__t">Payment confirmed</span><span class="tl__time">11:52</span>
+          </li>
+          <li class="is-done">
+            <span class="tl__dot"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg></span
+            ><span class="tl__t">Accepted</span><span class="tl__time">11:53</span>
           </li>
           <li class="is-now">
             <span class="tl__dot"
               ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-utensils" /></svg></span
-            ><span class="tl__t">Being prepared</span><span class="tl__time">11:54</span>
+            ><span class="tl__t">Preparing</span><span class="tl__time">11:54</span>
           </li>
           <li>
             <span class="tl__dot"></span><span class="tl__t">Ready for pickup</span
@@ -501,14 +511,15 @@
           <span
             class="todo__i"
             style="
-              width: 52px;
-              height: 52px;
+              width: 56px;
+              height: 56px;
               border-radius: 16px;
               background: var(--surface-2);
               display: grid;
               place-items: center;
             "
-            ><svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg
+            ><svg class="icon" style="width: 30px; height: 30px" aria-hidden="true">
+              <use href="#i-bell" /></svg
           ></span>
           <h2 id="pp-t" style="font-size: 20px; font-weight: 700">Know the moment it's ready?</h2>
           <p class="muted">
@@ -601,11 +612,14 @@
             data-scr="biz-orders"
             style="--accent: #2e5b3f"
           >
-            <span
+            <img
               class="avatar2"
-              style="background: #2e5b3f; color: #fff; border-radius: 12px; font-size: 13px"
-              >L&amp;L</span
-            ><span><b>Larch &amp; Lane Coffee</b>Owner · 2 new orders</span
+              src="assets/logos/larch-lane.svg"
+              alt=""
+              width="40"
+              height="40"
+              style="border-radius: 12px"
+            /><span><b>Larch &amp; Lane Coffee</b>Owner · 2 new orders</span
             ><span class="badge badge--warning" style="height: 22px">2 new</span>
           </div>
         </div>
@@ -658,10 +672,8 @@
           data-scr="mode"
           aria-label="Business mode: Larch and Lane Coffee. Switch mode"
         >
-          <span class="mlogo">L&amp;L</span>Larch &amp; Lane<svg
-            class="icon icon--sm"
-            aria-hidden="true"
-          >
+          <img class="mlogo" src="assets/logos/larch-lane.svg" alt="" width="20" height="20" />Larch
+          &amp; Lane<svg class="icon icon--sm" aria-hidden="true">
             <use href="#i-chevron-down" />
           </svg></button
         ><span style="flex: 1"></span
@@ -715,8 +727,12 @@
             <b class="num" style="color: var(--text)">CA$36.00</b>
           </p>
           <div class="lo__items">
-            <span><b>1</b>Oat latte · large</span
-            ><span><b>1</b>Breakfast sandwich · <b style="color: var(--warning)">no egg</b></span
+            <span><b>1</b>Oat latte · large</span><span><b>1</b>Breakfast sandwich · no egg</span
+            ><span
+              ><span class="allergy"
+                ><svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg
+                ><b>Allergy</b>Egg</span
+              ></span
             ><span class="muted"><b>3</b>more items</span>
           </div>
           <div class="lo__acts">
@@ -748,7 +764,7 @@
             ><span class="grow"></span><span class="t-sm muted num">4 min ago</span>
           </div>
           <p class="lo__m">
-            Marco D. · Pickup · <b style="color: var(--warning)">Cash due</b> ·
+            Marco D. · Pickup · <b>Cash due</b> ·
             <b class="num" style="color: var(--text)">CA$12.40</b>
           </p>
           <div class="lo__acts">
@@ -810,10 +826,8 @@
           data-scr="mode"
           aria-label="Business mode: Larch and Lane Coffee. Switch mode"
         >
-          <span class="mlogo">L&amp;L</span>Larch &amp; Lane<svg
-            class="icon icon--sm"
-            aria-hidden="true"
-          >
+          <img class="mlogo" src="assets/logos/larch-lane.svg" alt="" width="20" height="20" />Larch
+          &amp; Lane<svg class="icon icon--sm" aria-hidden="true">
             <use href="#i-chevron-down" />
           </svg></button
         ><span style="flex: 1"></span
@@ -832,7 +846,7 @@
             font-size: 13px;
           "
         >
-          <span class="dot dot--live" style="color: var(--success)"></span>Taking orders · 8 min
+          <span class="dot" style="color: var(--warning)"></span>Offline · reconnecting
         </button>
       </div>
       <div class="body">
@@ -873,13 +887,20 @@
             <b class="num" style="color: var(--text)">CA$36.00</b>
           </p>
           <div class="lo__items">
-            <span><b>1</b>Oat latte · large</span
-            ><span><b>1</b>Breakfast sandwich · <b style="color: var(--warning)">no egg</b></span
+            <span><b>1</b>Oat latte · large</span><span><b>1</b>Breakfast sandwich · no egg</span
+            ><span
+              ><span class="allergy"
+                ><svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg
+                ><b>Allergy</b>Egg</span
+              ></span
             ><span class="muted"><b>3</b>more items</span>
           </div>
           <div class="lo__acts">
-            <button class="btn btn--outline">Reject</button
-            ><button class="btn btn--primary" style="flex: 2" disabled>Accept · ready 11:48</button>
+            <button class="btn btn--outline" disabled>Reject</button
+            ><button class="btn btn--primary" style="flex: 2" disabled>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock" /></svg>Paused ·
+              offline
+            </button>
           </div>
         </article>
         <div class="swipehint">
@@ -906,12 +927,15 @@
             ><span class="grow"></span><span class="t-sm muted num">4 min ago</span>
           </div>
           <p class="lo__m">
-            Marco D. · Pickup · <b style="color: var(--warning)">Cash due</b> ·
+            Marco D. · Pickup · <b>Cash due</b> ·
             <b class="num" style="color: var(--text)">CA$12.40</b>
           </p>
           <div class="lo__acts">
-            <button class="btn btn--outline">Reject</button
-            ><button class="btn btn--primary" style="flex: 2" disabled>Accept · ready 11:46</button>
+            <button class="btn btn--outline" disabled>Reject</button
+            ><button class="btn btn--primary" style="flex: 2" disabled>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock" /></svg>Paused ·
+              offline
+            </button>
           </div>
         </article>
       </div>
@@ -968,10 +992,8 @@
           data-scr="mode"
           aria-label="Business mode: Larch and Lane Coffee. Switch mode"
         >
-          <span class="mlogo">L&amp;L</span>Larch &amp; Lane<svg
-            class="icon icon--sm"
-            aria-hidden="true"
-          >
+          <img class="mlogo" src="assets/logos/larch-lane.svg" alt="" width="20" height="20" />Larch
+          &amp; Lane<svg class="icon icon--sm" aria-hidden="true">
             <use href="#i-chevron-down" />
           </svg></button
         ><span style="flex: 1"></span
@@ -1013,14 +1035,14 @@
             ></span>
           </div>
           <div class="mrow">
-            <span class="ph ph--latte"></span
+            <span class="ph ph--oat"></span
             ><span><b>Oat flat white</b><small class="down">Sold out since 10:12</small></span
             ><span class="sw"
               ><input type="checkbox" aria-label="Oat flat white available" /><span></span
             ></span>
           </div>
           <div class="mrow">
-            <span class="ph ph--latte"></span
+            <span class="ph ph--iced"></span
             ><span><b>Iced maple latte</b><small>CA$6.50 · 3 options</small></span
             ><span class="sw"
               ><input type="checkbox" checked aria-label="Iced maple latte available" /><span></span
@@ -1038,7 +1060,7 @@
         <div class="grp">Bakery · 7</div>
         <div class="list2">
           <div class="mrow">
-            <span class="ph ph--tart"></span
+            <span class="ph ph--croissant"></span
             ><span><b>Almond croissant</b><small>CA$4.50</small></span
             ><span class="sw"
               ><input type="checkbox" checked aria-label="Almond croissant available" /><span></span
@@ -1097,25 +1119,50 @@
         <div class="camtop">
           <button class="circ" aria-label="Close camera">
             <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button
-          ><span style="font-weight: 700">Page 2</span
+          ><span style="font-weight: 700">Page 1</span
           ><button class="circ" aria-label="Flash off">
             <svg class="icon" aria-hidden="true"><use href="#i-zap" /></svg>
           </button>
         </div>
         <div class="camhint" role="status">Hold still · page found</div>
-        <div class="paper" aria-hidden="true">
-          <i class="h"></i><i class="found" style="width: 80%"></i
-          ><i class="found" style="width: 64%"></i><i style="width: 72%"></i
-          ><i class="found" style="width: 58%"></i><i class="h"></i><i style="width: 76%"></i
-          ><i class="found" style="width: 61%"></i><i style="width: 70%"></i
-          ><i style="width: 50%"></i><i class="found" style="width: 67%"></i>
+        <div class="paper paper--menu" aria-hidden="true">
+          <div class="pmenu">
+            <p class="pmenu__brand">Larch &amp; Lane</p>
+            <p class="pmenu__sub">Coffee · Leslieville</p>
+            <h4>Coffee</h4>
+            <ul>
+              <li class="f"><span>Espresso</span><b>3.50</b></li>
+              <li class="f"><span>Flat white</span><b>5.25</b></li>
+              <li class="f">
+                <span>Oat latte <small>large</small></span
+                ><b>7.25</b>
+              </li>
+              <li class="f"><span>Cortado</span><b>4.75</b></li>
+              <li class=""><span>Iced maple latte</span><b>6.50</b></li>
+            </ul>
+            <h4>Bakery</h4>
+            <ul>
+              <li class="f"><span>Almond croissant</span><b>4.50</b></li>
+              <li class=""><span>Banana bread</span><b>4.00</b></li>
+              <li class=""><span>Cardamom bun</span><b>4.25</b></li>
+            </ul>
+            <h4>Breakfast</h4>
+            <ul>
+              <li class="">
+                <span>Breakfast sandwich <small>sourdough</small></span
+                ><b>10.00</b>
+              </li>
+              <li class=""><span>Granola, yogurt, fruit</span><b>8.50</b></li>
+            </ul>
+            <p class="pmenu__note">Oat or almond milk +0.75 · Extra shot +1.00</p>
+          </div>
         </div>
         <div class="edges" aria-hidden="true"></div>
-        <p class="camtip">Highlighted lines are read: 9 items, 9 prices</p>
+        <p class="camtip">Highlighted lines are read: 5 items, 5 prices</p>
         <div class="cambar">
-          <span class="pages"><i></i><b>1 page</b></span
-          ><button class="shutter" aria-label="Take photo of page 2"></button
-          ><button class="camdone">Review</button>
+          <span class="pages"><b>No pages yet</b></span
+          ><button class="shutter" aria-label="Take photo of page 1"></button
+          ><button class="camdone">Photos</button>
         </div>
       </div>
       <div class="homebar" style="background: #fff" aria-hidden="true"></div>

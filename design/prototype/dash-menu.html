@@ -17,7 +17,7 @@
     <div class="app">
       <nav class="nav" aria-label="Main">
         <button class="biz" aria-label="Switch business. Current: Larch and Lane Coffee, open">
-          <span class="biz__logo" aria-hidden="true">L&amp;L</span>
+          <img class="biz__logo" src="assets/logos/larch-lane.svg" alt="" width="28" height="28" />
           <span class="biz__text"
             ><span class="biz__name">Larch &amp; Lane Coffee</span
             ><span class="biz__sub"
@@ -96,7 +96,7 @@
             <div class="ph1">
               <div>
                 <h1>Menu</h1>
-                <p>26 items in 5 categories · changes go live on your storefront in seconds</p>
+                <p>26 items · 5 categories · changes go live in seconds</p>
               </div>
               <button class="b">
                 <svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg>Import from photo</button
@@ -230,7 +230,7 @@
                       </td>
                       <td>
                         <a href="#" class="cellname" data-edit
-                          ><span class="thumb ph ph--latte" aria-hidden="true"></span
+                          ><span class="thumb ph ph--oat" aria-hidden="true"></span
                           ><span
                             ><span class="strong">Oat flat white</span
                             ><small>With oat milk</small></span
@@ -272,7 +272,7 @@
                       </td>
                       <td>
                         <a href="#" class="cellname" data-edit
-                          ><span class="thumb ph ph--latte" aria-hidden="true"></span
+                          ><span class="thumb ph ph--iced" aria-hidden="true"></span
                           ><span
                             ><span class="strong">Iced maple latte</span
                             ><small>Maple syrup from a farm near Elmira, over ice</small></span
@@ -360,10 +360,8 @@
                       </td>
                       <td>
                         <a href="#" class="cellname" data-edit
-                          ><span class="thumb ph ph--latte" aria-hidden="true"></span
-                          ><span
-                            ><span class="strong">Cortado</span><small>No description</small></span
-                          ></a
+                          ><span class="thumb ph ph--cortado" aria-hidden="true"></span
+                          ><span><span class="strong">Cortado</span></span></a
                         >
                       </td>
                       <td class="r">
@@ -414,7 +412,7 @@
                       </td>
                       <td>
                         <a href="#" class="cellname" data-edit
-                          ><span class="thumb ph ph--tart" aria-hidden="true"></span
+                          ><span class="thumb ph ph--croissant" aria-hidden="true"></span
                           ><span
                             ><span class="strong">Almond croissant</span
                             ><small>Baked here every morning</small></span
@@ -457,7 +455,7 @@
                       </td>
                       <td>
                         <a href="#" class="cellname" data-edit
-                          ><span class="thumb ph ph--bread" aria-hidden="true"></span
+                          ><span class="thumb ph ph--banana" aria-hidden="true"></span
                           ><span
                             ><span class="strong">Banana bread</span
                             ><small>Slice, gluten free on request</small></span
@@ -473,7 +471,7 @@
                         />
                       </td>
                       <td class="p2 muted">—</td>
-                      <td class="p3 r muted">0 min</td>
+                      <td class="p3 r muted">Ready-made</td>
                       <td class="p2 r">71</td>
                       <td>
                         <label class="avail"
@@ -503,10 +501,7 @@
                           ><span class="thumb thumb--none" title="No photo"
                             ><svg class="icon" aria-hidden="true">
                               <use href="#i-image" /></svg></span
-                          ><span
-                            ><span class="strong">Cardamom bun</span
-                            ><small>No description</small></span
-                          ></a
+                          ><span><span class="strong">Cardamom bun</span></span></a
                         >
                       </td>
                       <td class="r">
@@ -518,7 +513,7 @@
                         />
                       </td>
                       <td class="p2 muted">—</td>
-                      <td class="p3 r muted">0 min</td>
+                      <td class="p3 r muted">Ready-made</td>
                       <td class="p2 r">58</td>
                       <td>
                         <label class="avail"
@@ -665,7 +660,7 @@
       <div class="panel__b">
         <div style="display: flex; gap: 12px; align-items: center">
           <span
-            class="thumb ph ph--latte"
+            class="thumb ph ph--iced"
             style="width: 72px; height: 72px; border-radius: 10px"
           ></span>
           <div style="display: grid; gap: 6px; justify-items: start">
@@ -684,7 +679,16 @@ Maple syrup from a farm near Elmira, over ice</textarea>
         </div>
         <div class="row2">
           <div class="field2">
-            <label for="e-p">Price</label><input class="in num" id="e-p" value="CA$6.50" />
+            <label for="e-p">Price</label
+            ><span class="affix"
+              ><span class="affix__c" aria-hidden="true">CA$</span
+              ><input
+                class="in num"
+                id="e-p"
+                value="6.50"
+                inputmode="decimal"
+                aria-label="Price, Canadian dollars"
+            /></span>
           </div>
           <div class="field2">
             <label for="e-c">Category</label
@@ -703,7 +707,7 @@ Maple syrup from a farm near Elmira, over ice</textarea>
               <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg><b>Size</b
               ><span class="t-sm muted">Required · pick 1</span>
             </div>
-            <div class="og__r"><span>Regular</span><span class="num muted">+CA$0.00</span></div>
+            <div class="og__r"><span>Regular</span><span class="muted">Included</span></div>
             <div class="og__r"><span>Large</span><span class="num muted">+CA$0.75</span></div>
           </div>
           <div class="og">
@@ -711,7 +715,7 @@ Maple syrup from a farm near Elmira, over ice</textarea>
               <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg><b>Milk</b
               ><span class="t-sm muted">Required · pick 1</span>
             </div>
-            <div class="og__r"><span>Whole</span><span class="num muted">+CA$0.00</span></div>
+            <div class="og__r"><span>Whole</span><span class="muted">Included</span></div>
             <div class="og__r"><span>Oat</span><span class="num muted">+CA$0.60</span></div>
             <div class="og__r"><span>Almond</span><span class="num muted">+CA$0.60</span></div>
           </div>

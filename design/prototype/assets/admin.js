@@ -446,6 +446,9 @@ document.addEventListener('proto:ready', function () {
     $$('.tfoot').forEach(function (f) {
       f.hidden = true;
     });
+    $$('.cb-all', table).forEach(function (c) {
+      c.disabled = true;
+    }); // nothing to select
     if (st === 'error')
       $$('.status').forEach(function (b) {
         b.classList.add('status--warn');
@@ -461,4 +464,28 @@ document.addEventListener('proto:ready', function () {
     var split = $('.split');
     if (split) split.style.gridTemplateColumns = '1fr';
   }
+});
+
+// Pinned Total column: show its edge shadow only while the table is scrolled sideways.
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.dtwrap').forEach(function (w) {
+    function upd() {
+      var max = w.scrollWidth - w.clientWidth;
+      w.classList.toggle('is-scrolled', max > 1 && Math.abs(w.scrollLeft) < max - 1);
+    }
+    w.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+    upd();
+  });
+});
+// Toolbars measure themselves: icon-only buttons when the labels would not fit (see .toolbar--tight).
+document.addEventListener('proto:ready', function () {
+  document.querySelectorAll('.toolbar').forEach(function (tb) {
+    function fit() {
+      tb.classList.remove('toolbar--tight');
+      tb.classList.toggle('toolbar--tight', tb.scrollWidth > tb.clientWidth + 1);
+    }
+    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(tb);
+    fit();
+  });
 });

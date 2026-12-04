@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" dir="ltr" data-theme-scope="customer">
+<html lang="en" data-theme-scope="customer" data-accent="#2B2B28">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Prototype · Dalo design system v1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design system v1 · prototype</title>
     <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/base.css" />
@@ -14,480 +14,463 @@
         background: var(--canvas);
       }
       .wrap {
-        max-width: 1200px;
+        max-width: 1120px;
         margin: 0 auto;
-        padding: 24px var(--gutter) 80px;
+        padding: 24px var(--gutter) 96px;
       }
-      .hero {
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .top .wordmark {
+        font-size: 26px;
+      }
+      .intro {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 10px;
-        padding: 24px 0 32px;
+        padding: 48px 0 32px;
+        border-bottom: 1px solid var(--hairline);
       }
-      .hero h1 {
+      .intro h1 {
         font-size: var(--t-3xl);
         line-height: var(--lh-3xl);
         font-weight: var(--w-bold);
         letter-spacing: var(--track-tighter);
-        max-width: 18ch;
+        max-width: 20ch;
       }
-      .hero p {
+      .intro p {
         color: var(--text-2);
-        max-width: 60ch;
+        max-width: 64ch;
       }
-      .group {
-        margin-top: 32px;
-      }
-      .group h2 {
-        font-size: var(--t-xl);
-        font-weight: var(--w-bold);
-        letter-spacing: var(--track-tight);
-        margin-bottom: 4px;
-      }
-      .group > p {
-        color: var(--text-2);
-        font-size: var(--t-md);
-        margin-bottom: 16px;
-      }
-      .grid {
+      .facts {
         display: grid;
-        gap: 16px;
-        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      }
-      .card {
-        display: grid;
-        gap: 0;
-        background: var(--surface);
-        border: 1px solid var(--hairline);
-        border-radius: var(--r-md);
-        overflow: hidden;
-        transition:
-          transform var(--d-press),
-          box-shadow var(--d-fast);
-      }
-      .card:hover {
-        box-shadow: var(--e-2);
-      }
-      .card:active {
-        transform: scale(0.99);
-      }
-      .card__shot {
-        aspect-ratio: 4 / 3;
-        background: var(--surface-2);
-        overflow: hidden;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
         border-bottom: 1px solid var(--hairline);
       }
-      .card__shot img {
-        width: 100%;
-        height: auto;
-        object-fit: cover;
-        object-position: top;
-      }
-      .card__body {
-        padding: 14px 16px 16px;
-        display: grid;
-        gap: 4px;
-      }
-      .card__t {
-        font-weight: var(--w-semibold);
-      }
-      .card__m {
+      .facts div {
+        padding: 16px 16px 16px 0;
         font-size: var(--t-sm);
         color: var(--text-2);
       }
-      .tags {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-        margin-top: 6px;
-      }
-      .legend {
-        display: grid;
-        gap: 8px;
-        padding: 16px;
-        background: var(--surface);
-        border: 1px solid var(--hairline);
-        border-radius: var(--r-md);
-        font-size: var(--t-md);
-        color: var(--text-2);
-      }
-      .legend strong {
+      .facts b {
+        display: block;
         color: var(--text);
+        font-size: var(--t-md);
+        margin-bottom: 2px;
+      }
+      h2 {
+        font-size: var(--t-lg);
+        font-weight: var(--w-bold);
+        letter-spacing: var(--track-tight);
+      }
+      .start {
+        padding-top: 32px;
+      }
+      .start ol {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        border-top: 1px solid var(--text);
+      }
+      .start li {
+        display: grid;
+      }
+      .start li a {
+        display: grid;
+        align-content: start;
+        gap: 4px;
+        padding: 14px 16px 16px 0;
+        min-height: 96px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .start li a b {
+        font-size: var(--t-base);
+      }
+      .start li a span {
+        color: var(--text-2);
+        font-size: var(--t-sm);
+      }
+      .start li a:hover b {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .grp {
+        padding-top: 40px;
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 24px;
+      }
+      .grp header p {
+        color: var(--text-2);
+        font-size: var(--t-sm);
+        margin-top: 4px;
+      }
+      .dir {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--hairline);
+      }
+      .dir a {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr) 72px;
+        gap: 16px;
+        align-items: baseline;
+        padding: 12px 0;
+        min-height: 48px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .dir a:hover b {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .dir span {
+        color: var(--text-2);
+        font-size: var(--t-md);
+      }
+      .dir em {
+        font-style: normal;
+        color: var(--text-2);
+        font-size: var(--t-xs);
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+      }
+      @media (max-width: 860px) {
+        .grp {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+        }
+        .dir a {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .dir span {
+          grid-column: 1 / -1;
+          grid-row: 2;
+        }
       }
     </style>
   </head>
   <body>
     <div class="wrap">
-      <header class="between">
-        <span class="wordmark" role="img" aria-label="Dalo"
-          ><span aria-hidden="true">dal</span><i class="wordmark__o" aria-hidden="true"></i></span
+      <div class="top">
+        <span class="wordmark" role="img" aria-label="Dalo"></span
         ><span class="themectl" data-theme-control></span>
-      </header>
-      <section class="hero">
-        <p class="caps">Design system v1 · static prototype</p>
-        <h1>Every key screen, clickable, built on the tokens.</h1>
-        <p>
-          Mobile first at 390 px; resize the window for the desktop layouts. All businesses, people
-          and numbers are fictional. "Dalo" is the working name (trademark clearance pending); the
-          name, wordmark and colours are tokens and can still change. Specification:
-          <code>docs/DESIGN.md</code>. Critique and fixes: <code>design/CRITIQUE.md</code>.
-        </p>
-      </section>
-
-      <div class="legend">
-        <span
-          ><strong>Sample businesses.</strong> Taquería Tres Comales, Mexico City (MXN, Spanish).
-          Larch &amp; Lane Coffee, Toronto (CAD, English). Hollow Oak Bakery, London (GBP, English).
-          Ìrísí Hair Studio, Lagos (NGN, English).</span
-        >
-        <span
-          ><strong>Language rule on show.</strong> The taquería storefront is seen by a
-          Spanish-speaking customer; its cart, checkout and tracking by an English-speaking one. The
-          interface follows the viewer, the menu stays in the business's language, prices stay in
-          the business's currency (shown as MX$ to an English reader, $ to a Mexican one).</span
-        >
-        <span
-          ><strong>Prototype controls</strong> sit in the dark pill at the bottom corner of each
-          screen (Light, Dark or System theme on every screen; fee display mode; brand colour;
-          text-only menu).</span
-        >
       </div>
-
-      <section class="group" aria-labelledby="g1">
-        <h2 id="g1">Customers</h2>
-        <p>No app, no account. Opened from a link or a QR code.</p>
-        <div class="grid">
-          <a class="card" href="store-taqueria.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/store-taqueria-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Restaurant storefront</span
-              ><span class="card__m"
-                >Cover, info strip, category nav, item cards. Tap an item for the options
-                sheet.</span
-              ><span class="tags"
-                ><span class="badge">Mexico City</span><span class="badge">MXN</span
-                ><span class="badge">es-MX</span></span
-              >
-            </div></a
-          >
-          <a class="card" href="store-taqueria.html#open=item-pastor"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/store-taqueria-item-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Item sheet with options</span
-              ><span class="card__m"
-                >Required and optional groups, live total, validation that finds the missing
-                choice.</span
-              ><span class="tags"
-                ><span class="badge">MXN</span><span class="badge">es-MX</span></span
-              >
-            </div></a
-          >
-          <a class="card" href="cart.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/cart-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Cart</span
-              ><span class="card__m"
-                >Optimistic quantity changes, a sold-out line, one row of pairings.</span
-              ><span class="tags"><span class="badge">MXN</span><span class="badge">en</span></span>
-            </div></a
-          >
-          <a class="card" href="checkout.html?fee=separate"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/checkout-separate-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Checkout · fee as a separate line</span
-              ><span class="card__m">One screen: time, contact, tip, payment, totals.</span
-              ><span class="tags"><span class="badge">MXN</span><span class="badge">en</span></span>
-            </div></a
-          >
-          <a class="card" href="checkout.html?fee=included"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/checkout-included-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Checkout · fee inside prices</span
-              ><span class="card__m"
-                >The all-in display mode for countries that require it. Same total.</span
-              ><span class="tags"><span class="badge">MXN</span><span class="badge">en</span></span>
-            </div></a
-          >
-          <a class="card" href="track.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/track-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Order tracking</span
-              ><span class="card__m"
-                >Honest ready time, timeline, "I'm here", receipt. Try the "Confirming" state.</span
-              ><span class="tags"><span class="badge">MXN</span><span class="badge">en</span></span>
-            </div></a
-          >
-          <a class="card" href="booking.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/booking-slot-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Booking: service, staff, time, deposit</span
-              ><span class="card__m">Four steps, slot hold countdown, policy before details.</span
-              ><span class="tags"
-                ><span class="badge">Lagos</span><span class="badge">NGN</span
-                ><span class="badge">en-NG</span></span
-              >
-            </div></a
-          >
-          <a class="card" href="shop-product.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/shop-product-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Shop product page</span
-              ><span class="card__m"
-                >Variants, real stock, three ways to get it. Prices include the fee.</span
-              ><span class="tags"
-                ><span class="badge">London</span><span class="badge">GBP</span
-                ><span class="badge">en-GB</span></span
-              >
-            </div></a
-          >
-          <a class="card" href="marketplace.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/marketplace-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Marketplace home</span
-              ><span class="card__m"
-                >Search, categories, filters, nearby, new businesses, how ranking works.</span
-              ><span class="tags"
-                ><span class="badge">London</span><span class="badge">GBP</span></span
-              >
-            </div></a
-          >
-          <a class="card" href="brand.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/brand-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Dalo wordmark and palette</span
-              ><span class="card__m"
-                >Type-only wordmark with the ember "o", app icon, "Ember on paper" platform
-                palette.</span
-              >
-            </div></a
-          >
-          <a class="card" href="themes.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/themes-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Colour schemes</span
-              ><span class="card__m"
-                >One storefront in three business colours, light and dark, with the generated accent
-                scales and contrast.</span
-              >
-            </div></a
-          >
-          <a class="card" href="store-taqueria.html#open=brand-picker"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/store-brand-picker-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Brand colour picker</span
-              ><span class="card__m"
-                >Presets, custom colour, adjust-or-refuse contrast check, heading font pair.</span
-              >
-            </div></a
-          >
-        </div>
-      </section>
-
-      <section class="group" aria-labelledby="g3">
-        <h2 id="g3">One app, two modes</h2>
-        <p>
-          iOS and Android. Customer mode by default; owners and staff switch to business mode in one
-          tap. Guests can still order on the web with no app.
+      <section class="intro">
+        <p
+          class="t-xs"
+          style="text-transform: uppercase; letter-spacing: 0.08em; font-weight: var(--w-semibold)"
+        >
+          Design system v1 · static prototype
         </p>
-        <div class="grid">
-          <a class="card" href="app.html#screen=home"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/app-home-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Customer home</span
-              ><span class="card__m"
-                >Order again, categories, open near you with next free slots.</span
-              >
-            </div></a
-          >
-          <a class="card" href="app.html#screen=store"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/app-store-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">A store in the app</span
-              ><span class="card__m"
-                >Same storefront, native chrome, cart bar above the home indicator.</span
-              >
-            </div></a
-          >
-          <a class="card" href="app.html#screen=track"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/app-track-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Order tracking</span
-              ><span class="card__m">Ready-time range, lock-screen live activity, timeline.</span>
-            </div></a
-          >
-          <a class="card" href="app.html#screen=track-push"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/app-track-push-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Push permission, asked at the right moment</span
-              ><span class="card__m"
-                >Only after the first order, with a reason, before the system prompt.</span
-              >
-            </div></a
-          >
-          <a class="card" href="app.html#screen=mode"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/app-mode-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Mode switch</span
-              ><span class="card__m">One account: customer, or a business you work at.</span>
-            </div></a
-          >
-          <a class="card" href="app.html#screen=biz-orders"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/app-biz-orders-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Business mode: live orders</span
-              ><span class="card__m"
-                >Accept with a ready time; swipe for more times; offline state (Offline).</span
-              >
-            </div></a
-          >
-          <a class="card" href="app.html#screen=biz-menu"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/app-biz-menu-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Business mode: menu</span
-              ><span class="card__m">Availability switches, add from a photo.</span>
-            </div></a
-          >
-          <a class="card" href="app.html#screen=biz-camera"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/app-biz-camera-390.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Camera import</span
-              ><span class="card__m">Edge detection, lines read live, multi-page.</span>
-            </div></a
-          >
-        </div>
+        <h1>Order, book and sell from your own link.</h1>
+        <p>
+          One app and one link for small businesses: customers order, book and pay the business
+          directly, with no app to install. Every screen below is clickable; start on a phone-sized
+          window and widen it for tablet and desktop. All businesses, people and numbers are
+          fictional.
+        </p>
       </section>
-      <section class="group" aria-labelledby="g2">
-        <h2 id="g2">Businesses</h2>
-        <p>Web dashboard first; the same patterns carry to the app.</p>
-        <div class="grid">
-          <a class="card" href="signup.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/signup-review-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Signup with AI menu import</span
-              ><span class="card__m"
-                >Five steps; photo to a draft menu the owner checks before anything is live.</span
-              ><span class="tags"
-                ><span class="badge">Mexico</span><span class="badge">MXN</span></span
-              >
-            </div></a
-          >
-          <a class="card" href="dash-home.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/dash-home-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Dashboard home</span
-              ><span class="card__m"
-                >Live orders first, then today against last Thursday, then insights that each answer
-                one question.</span
-              >
-            </div></a
-          >
-          <a class="card" href="dash-orders.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/dash-orders-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Orders inbox</span
-              ><span class="card__m"
-                >Saved views, filters, column choice, J/K keys, bulk actions, detail panel with a
-                sticky Accept. Try ?sel=1, ?state=loading, ?state=empty.</span
-              >
-            </div></a
-          >
-          <a class="card" href="dash-menu.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/dash-menu-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Menu editor</span
-              ><span class="card__m"
-                >Grouped table, inline prices, availability switches; the editor opens over the
-                table (?edit=1).</span
-              >
-            </div></a
-          >
-          <a class="card" href="dash-billing.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/dash-billing-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Billing and plans</span
-              ><span class="card__m"
-                >Next bill as it builds, fee trend, who pays the fee, plan comparison with your own
-                numbers, invoices.</span
-              >
-            </div></a
-          >
-          <a class="card" href="dash-orders.html?palette=1"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/dash-palette-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Command menu (⌘K)</span
-              ><span class="card__m"
-                >Jump to any page, order or action from the keyboard. Press ? on any dashboard page
-                for every shortcut.</span
-              >
-            </div></a
-          >
-          <a class="card" href="kitchen.html"
-            ><div class="card__shot">
-              <img loading="lazy" src="../screens/kitchen-1440.png" alt="" />
-            </div>
-            <div class="card__body">
-              <span class="card__t">Kitchen display</span
-              ><span class="card__m"
-                >Dark by default, colour by age with icon and time, all-day counts.</span
-              ><span class="tags"><span class="badge">Mexico City</span></span>
-            </div></a
-          >
+      <div class="facts">
+        <div>
+          <b>Four sample businesses</b>Taquería Tres Comales, Mexico City · Larch &amp; Lane Coffee,
+          Toronto · Hollow Oak Bakery, London · Ìrísí Hair Studio, Lagos
         </div>
+        <div>
+          <b>Language follows the viewer</b>The menu stays in the business's language; prices stay
+          in its currency.
+        </div>
+        <div>
+          <b>Prototype controls</b>The dark pill in the corner: theme, fee display, brand colour,
+          text-only menu. Add <code>?lang=en-XA</code> or <code>?dir=rtl</code> to any page.
+        </div>
+      </div>
+      <section class="start">
+        <h2>Start here</h2>
+        <ol>
+          <li>
+            <a href="dash-orders.html"
+              ><b>Orders inbox</b
+              ><span
+                >Keyboard-first table, a detail panel with the receipt ledger, allergy flags.
+                Toronto.</span
+              ></a
+            >
+          </li>
+          <li>
+            <a href="signup.html#step=4"
+              ><b>Menu import, checked</b
+              ><span
+                >The photo beside the draft; the line being checked is outlined. Mexico City.</span
+              ></a
+            >
+          </li>
+          <li>
+            <a href="dash-home.html"
+              ><b>Dashboard home</b
+              ><span>Live orders first, then today against last Thursday.</span></a
+            >
+          </li>
+          <li>
+            <a href="store-taqueria.html"
+              ><b>Taquería storefront</b
+              ><span
+                >A restaurant page a customer opens from a QR code. Mexico City, MXN, Spanish.</span
+              ></a
+            >
+          </li>
+          <li>
+            <a href="track.html"
+              ><b>Order tracking</b
+              ><span
+                >One time range, a timeline, and the time zone of the business. Mexico City.</span
+              ></a
+            >
+          </li>
+          <li>
+            <a href="booking.html#step=3"
+              ><b>Booking a time</b
+              ><span
+                >Full and closed days, no evening slots for a five-hour service. Lagos.</span
+              ></a
+            >
+          </li>
+          <li>
+            <a href="shop-product.html"
+              ><b>Product page</b
+              ><span>A bakery kit with options, stock and three ways to get it. London.</span></a
+            >
+          </li>
+          <li>
+            <a href="app.html#screen=biz-orders-offline"
+              ><b>App · offline</b
+              ><span
+                >The counter phone loses signal: what still works and what waits. Toronto.</span
+              ></a
+            >
+          </li>
+        </ol>
+      </section>
+      <section class="grp">
+        <header>
+          <h2>Customers</h2>
+          <p>No app, no account. Opened from a link or a QR code.</p>
+        </header>
+        <ol class="dir">
+          <li>
+            <a href="store-taqueria.html"
+              ><b>Restaurant storefront</b
+              ><span>Cover, info strip, category nav, items. Tap an item for its options.</span
+              ><em>MX · es</em></a
+            >
+          </li>
+          <li>
+            <a href="store-taqueria.html#open=item-pastor"
+              ><b>Item sheet</b
+              ><span>Required and optional groups, live total, finds the missing choice.</span
+              ><em>MX · es</em></a
+            >
+          </li>
+          <li>
+            <a href="store-taqueria.html?photos=0"
+              ><b>Storefront without photos</b
+              ><span>The text-only menu a business gets before it adds photos.</span
+              ><em>MX · es</em></a
+            >
+          </li>
+          <li>
+            <a href="cart.html"
+              ><b>Cart</b><span>Optimistic quantities, a sold-out line, one row of pairings.</span
+              ><em>MX · en</em></a
+            >
+          </li>
+          <li>
+            <a href="checkout.html?fee=separate"
+              ><b>Checkout · fee shown as a line</b
+              ><span>Time, contact, tip, payment and totals on one screen.</span><em>MX · en</em></a
+            >
+          </li>
+          <li>
+            <a href="checkout.html?fee=included"
+              ><b>Checkout · fee inside prices</b
+              ><span>The all-in display for countries that require it. Same total.</span
+              ><em>MX · en</em></a
+            >
+          </li>
+          <li>
+            <a href="track.html"
+              ><b>Order tracking</b
+              ><span>Ready-time range, progress, timeline, "I'm here", receipt.</span
+              ><em>MX · en</em></a
+            >
+          </li>
+          <li>
+            <a href="booking.html"
+              ><b>Booking</b
+              ><span>Service, stylist, time, deposit; the summary follows every choice.</span
+              ><em>NG · en</em></a
+            >
+          </li>
+          <li>
+            <a href="shop-product.html"
+              ><b>Shop product</b><span>Variants, real stock, three ways to get it.</span
+              ><em>GB · en</em></a
+            >
+          </li>
+          <li>
+            <a href="marketplace.html"
+              ><b>Marketplace</b><span>Place as title, text categories, soonest list, nearby.</span
+              ><em>GB · en</em></a
+            >
+          </li>
+        </ol>
+      </section>
+      <section class="grp">
+        <header>
+          <h2>Businesses</h2>
+          <p>The dashboard: dense, keyboard-first, platform palette.</p>
+        </header>
+        <ol class="dir">
+          <li>
+            <a href="signup.html"
+              ><b>Signup with menu import</b
+              ><span>Five steps; a photo becomes a draft menu the owner checks.</span
+              ><em>MX · en</em></a
+            >
+          </li>
+          <li>
+            <a href="dash-home.html"
+              ><b>Dashboard home</b><span>Live orders, today against last Thursday, insights.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="dash-orders.html"
+              ><b>Orders inbox</b
+              ><span>Views, filters, J/K, bulk actions, detail panel. Try ?state=error.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="dash-orders.html?palette=1"
+              ><b>Command menu</b
+              ><span>Jump to any page, order or action. Press ? for every shortcut.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="dash-menu.html"
+              ><b>Menu editor</b
+              ><span>Grouped table, inline prices, availability; ?edit=1 opens the editor.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="dash-billing.html"
+              ><b>Billing and plans</b
+              ><span>Next bill as it builds, who pays the fee, plans with your numbers.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="kitchen.html"
+              ><b>Kitchen display</b><span>Tickets by age, all-day counts, bump bar.</span
+              ><em>MX · es</em></a
+            >
+          </li>
+        </ol>
+      </section>
+      <section class="grp">
+        <header>
+          <h2>One app, two modes</h2>
+          <p>Customer mode by default; business mode by role, one tap apart.</p>
+        </header>
+        <ol class="dir">
+          <li>
+            <a href="app.html#screen=home"
+              ><b>Customer home</b><span>Place as title, order again, soonest, nearby.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="app.html#screen=store"
+              ><b>A store in the app</b
+              ><span>Native chrome; the cart bar sits above the home indicator.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="app.html#screen=track"
+              ><b>Tracking</b><span>Big ready-time range and progress.</span><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="app.html#screen=track-push"
+              ><b>Push permission</b><span>Asked after the first order, with a reason.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="app.html#screen=mode"
+              ><b>Mode switch</b><span>One account: customer, or a business you work at.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="app.html#screen=biz-orders"
+              ><b>Business · live orders</b><span>Accept with a ready time; offline state too.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="app.html#screen=biz-menu"
+              ><b>Business · menu</b><span>Availability switches, add from a photo.</span
+              ><em>CA · en</em></a
+            >
+          </li>
+          <li>
+            <a href="app.html#screen=biz-camera"
+              ><b>Business · camera import</b
+              ><span>Edges found, lines read live, several pages.</span><em>CA · en</em></a
+            >
+          </li>
+        </ol>
+      </section>
+      <section class="grp">
+        <header>
+          <h2>Theming and brand</h2>
+          <p>Light, dark and system everywhere; one accent per business.</p>
+        </header>
+        <ol class="dir">
+          <li>
+            <a href="themes.html"
+              ><b>Colour schemes</b
+              ><span>Three business colours in light and dark, with the generated scales.</span
+              ><em></em
+            ></a>
+          </li>
+          <li>
+            <a href="store-taqueria.html#open=brand-picker"
+              ><b>Brand colour picker</b
+              ><span>Presets, any colour, adjust or refuse with a preview.</span><em></em
+            ></a>
+          </li>
+          <li>
+            <a href="brand.html"
+              ><b>Working name and palette</b
+              ><span
+                >The ledger wordmark (recommended), one alternative, the icon, the palette.</span
+              ><em></em
+            ></a>
+          </li>
+        </ol>
       </section>
     </div>
-    <nav class="proto" aria-label="Prototype controls">
-      <span class="proto__seg" data-theme-control></span>
-    </nav>
   </body>
 </html>

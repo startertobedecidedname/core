@@ -419,8 +419,7 @@ body.store.no-bar {
   color: var(--text-2);
 }
 .item--soldout .item__media {
-  filter: grayscale(1);
-  opacity: 0.55;
+  opacity: 0.4;
 }
 .diet {
   display: inline-flex;
@@ -592,9 +591,7 @@ body.store.no-bar {
 .og.is-unmet {
   box-shadow: inset 3px 0 0 var(--danger);
 }
-.isheet .choice__ctl {
-  --accent: var(--ink);
-}
+/* item sheet radios use the business accent like every other radio */
 .isheet__foot {
   display: flex;
   gap: 12px;
@@ -640,7 +637,7 @@ body.store.no-bar {
     max-width: var(--content-max);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 1fr 360px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     gap: 40px;
     padding-inline: var(--gutter-lg);
   }
@@ -669,7 +666,7 @@ body.store.no-bar {
     max-width: var(--content-max);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 200px 1fr 360px;
+    grid-template-columns: 200px minmax(0, 1fr) 360px;
     gap: 40px;
     padding-inline: var(--gutter-lg);
     align-items: start;
@@ -767,7 +764,7 @@ body.store.no-bar {
   .page--split {
     max-width: 1080px;
     display: grid;
-    grid-template-columns: 1fr 400px;
+    grid-template-columns: minmax(0, 1fr) 400px;
     gap: 48px;
     padding: 32px var(--gutter-lg) 64px;
     align-items: start;
@@ -900,8 +897,9 @@ body.store.no-bar {
   border-radius: 50%;
 }
 .paym input:checked ~ .choice__ctl {
-  border-color: var(--text);
+  border-color: var(--accent-line);
   border-width: 7px;
+  background: var(--surface);
 }
 
 .stickyfoot {
@@ -1416,10 +1414,9 @@ body.store.no-bar {
   }
 }
 .deposit-line {
-  margin: 0 0 12px;
-  padding: 10px var(--gutter);
-  background: var(--accent-subtle);
-  color: var(--text);
+  margin: 0;
+  padding: 0 var(--gutter) 4px;
+  color: var(--text-2);
   font-size: var(--t-sm);
   line-height: var(--lh-sm);
 }
@@ -1432,8 +1429,8 @@ body.store.no-bar {
 @media (min-width: 1024px) {
   .cover {
     height: auto;
-    aspect-ratio: 3 / 1;
-    max-height: 440px;
+    aspect-ratio: 4 / 1;
+    max-height: 320px;
   }
 }
 
@@ -1460,20 +1457,23 @@ body.store.no-bar {
   min-height: 0;
 }
 .no-photos .feat {
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  padding: 14px;
-  min-height: 92px;
-  align-content: space-between;
-  background: var(--surface);
+  border: 0;
+  border-top: 2px solid var(--accent);
+  border-radius: 0;
+  padding: 12px 0 0;
+  min-height: 0;
+  gap: 4px;
+  align-content: start;
+  background: none;
+}
+.no-photos .cover {
+  height: 104px;
 }
 .no-photos .cover__img {
-  background: radial-gradient(
-    120% 140% at 85% 0%,
-    var(--accent-hover),
-    var(--accent) 55%,
-    var(--accent-pressed)
-  ) !important;
+  background: var(--surface-2) !important;
+}
+.no-photos .iconbtn--onmedia {
+  box-shadow: none;
 }
 .no-photos .cover__img > * {
   display: none;
@@ -1648,7 +1648,7 @@ body.store.no-bar {
   gap: 4px;
 }
 .mk-title {
-  font-family: var(--font-display);
+  font-family: var(--font-platform);
   font-size: var(--t-3xl);
   line-height: var(--lh-3xl);
   font-weight: var(--w-bold);
@@ -1773,4 +1773,204 @@ body.store.no-bar {
   .soon li:nth-child(-n + 2) {
     border-top: 1px solid var(--hairline);
   }
+}
+/* Desktop: sections separate with hairlines, and the bar's controls line up with the page column. */
+@media (min-width: 1024px) {
+  .block + .block,
+  .og + .og {
+    border-top: 1px solid var(--hairline);
+  }
+  .appbar {
+    padding-inline: max(8px, calc((100% - var(--bar-col, 1016px)) / 2 - 10px));
+  }
+  .page-product .appbar {
+    --bar-col: 1136px;
+  }
+  .mk .soon,
+  .mk .chips {
+    padding-inline: 0;
+  }
+  .steps {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding-inline: var(--gutter-lg);
+  }
+}
+/* Desktop marketplace: header, place title, tabs and lists share the page column edge. */
+@media (min-width: 1024px) {
+  .mk .mk-head,
+  .mk .mk-tabs,
+  .mk .soon li {
+    padding-inline: 0;
+  }
+}
+/* Item add button: 36px visual, 44px target. */
+.item__add::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+/* Desktop customer flows: the business stays the identity, text sizes step up, the summary follows. */
+@media (min-width: 1024px) {
+  .appbar__title {
+    text-align: start;
+    font-size: var(--t-lg);
+    font-weight: var(--w-bold);
+  }
+  .appbar__title > .t-xs {
+    font-size: var(--t-sm) !important;
+  }
+  .page--split {
+    font-size: var(--t-base);
+  }
+  .page--split .block__title {
+    font-size: 20px;
+  }
+  .page--split > :last-child {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+  }
+  .page--split .rail {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-columns: auto !important;
+    overflow: visible;
+    padding-inline: 0;
+    margin-inline: 0;
+  }
+}
+
+/* Booking: on desktop the date strip fits its column exactly (8 days), no overflow past the time grid. */
+@media (min-width: 1024px) {
+  .page--split .datestrip {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-auto-columns: auto;
+    overflow: visible;
+    padding-inline: var(--gutter);
+  }
+  .page--split .datestrip > :nth-child(n + 9) {
+    display: none;
+  }
+}
+/* List thumbnails: the business photo wins over the coloured tile. */
+.soon__logo.ph--cover-cafe {
+  background: var(--surface-2) url(img/cover-cafe.webp) center / cover no-repeat;
+}
+.soon__logo.ph--cover-bakery {
+  background: var(--surface-2) url(img/cover-bakery.webp) center / cover no-repeat;
+}
+.soon__logo.ph--cover-barber {
+  background: var(--surface-2) url(img/cover-barber.webp) center / cover no-repeat;
+}
+.soon__logo.ph--cover-pizza {
+  background: var(--surface-2) url(img/cover-pizza.webp) center / cover no-repeat;
+}
+.soon__logo.ph--cover-tyres {
+  background: var(--surface-2) url(img/cover-tyres.webp) center / cover no-repeat;
+}
+.soon__logo.ph--cover-jollof {
+  background: var(--surface-2) url(img/cover-jollof.webp) center / cover no-repeat;
+}
+.soon__logo.ph--cover-bike {
+  background: var(--surface-2) url(img/cover-bike.webp) center / cover no-repeat;
+}
+
+/* Desktop flows with a summary column (cart, checkout, tracking, booking): one 1016 px grid. The bar's
+   title starts at the content edge, back sits in the gutter, the end icon ends at the summary's edge,
+   and dividers run the width of the content, not the column padding. */
+.appbar__title {
+  line-height: 1.4;
+  padding-block: 2px;
+}
+@media (min-width: 1024px) {
+  body:has(.page--split) .appbar {
+    padding-inline-start: calc((100% - 1016px) / 2 + var(--gutter) - 52px);
+    padding-inline-end: calc((100% - 1016px) / 2 - 10px);
+    gap: 0;
+  }
+  body:has(.page--split) .appbar__side:not(.appbar__side--end) {
+    width: 52px;
+  }
+  .page--split .block + .block {
+    border-top: 0;
+    position: relative;
+  }
+  .page--split .block + .block::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    inset-inline: var(--gutter);
+    border-top: 1px solid var(--hairline);
+  }
+}
+/* Recommended cards: names take two lines of room, prices share one baseline. */
+.feat {
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  align-items: start;
+}
+.feat__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(2 * 1.35em);
+  line-height: 1.35;
+}
+.feat__price {
+  align-self: end;
+}
+.no-photos .feat__name {
+  min-height: 0;
+}
+.payhow {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.payhow__amt {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.payhow__amt span {
+  color: var(--text-2);
+}
+.bp__act {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+/* Product options: two per row on phones, prices on one baseline. */
+.variants {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 600px) {
+  .variants {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.variant label {
+  grid-template-rows: 1fr auto;
+  align-content: space-between;
+}
+.pname {
+  max-width: none;
+  text-wrap: balance;
+}
+.soon__logo.ph--cover-curry {
+  background: var(--surface-2) url(img/cover-curry.webp) center / cover no-repeat;
+}
+.soon__name small {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.biz {
+  align-content: start;
 }

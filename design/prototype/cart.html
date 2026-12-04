@@ -1,6 +1,7 @@
 <!doctype html>
 <html
-  lang="en"
+  data-font="serif"
+  lang="es-MX"
   dir="ltr"
   data-theme-scope="customer"
   data-business="tres-comales"
@@ -9,7 +10,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Your order · Taquería Tres Comales</title>
+    <title>Tu pedido · Taquería Tres Comales</title>
     <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/base.css" />
@@ -17,19 +18,19 @@
     <script src="assets/accent.js"></script>
     <script src="assets/proto.js"></script>
   </head>
-  <body class="store no-bar" data-currency="MXN" data-locale="en">
+  <body class="store no-bar" data-currency="MXN" data-locale="es-MX">
     <header class="appbar">
       <div class="appbar__side">
-        <a class="iconbtn" href="store-taqueria.html" aria-label="Back to the menu"
+        <a class="iconbtn" href="store-taqueria.html" aria-label="Volver al menú"
           ><svg class="icon flip-rtl"><use href="#i-arrow-left" /></svg
         ></a>
       </div>
       <div class="appbar__title">
-        Your order
-        <div class="t-xs muted" style="font-weight: 400" lang="es">Taquería Tres Comales</div>
+        Tu pedido
+        <div class="t-xs muted" style="font-weight: 400">Taquería Tres Comales</div>
       </div>
       <div class="appbar__side appbar__side--end">
-        <a class="iconbtn" href="#" aria-label="Call the business"
+        <a class="iconbtn" href="#" aria-label="Llamar al negocio"
           ><svg class="icon"><use href="#i-phone" /></svg
         ></a>
       </div>
@@ -39,9 +40,10 @@
       <main>
         <section class="block" aria-labelledby="h-lines">
           <h1 class="block__title" id="h-lines">
-            <span class="grow">3 items</span
+            <span class="grow"
+              >3 productos <span class="muted" style="font-weight: 400">· 1 agotado</span></span
             ><span class="badge"
-              ><svg class="icon"><use href="#i-bag" /></svg>Pickup · ASAP</span
+              ><svg class="icon"><use href="#i-bag" /></svg>Para llevar · Lo antes posible</span
             >
           </h1>
           <div class="cline">
@@ -50,18 +52,26 @@
               style="width: 56px; height: 56px; border-radius: 10px"
             ></div>
             <div class="cline__main">
-              <span class="strong" lang="es">Tacos al pastor · orden de&nbsp;3</span>
-              <span class="cline__opts" lang="es">Maíz · Con todo · Verde</span>
-              <button class="cline__edit">Edit</button>
+              <span class="strong">Tacos al pastor · orden de&nbsp;3</span>
+              <span class="cline__opts">Maíz · Con todo · Verde</span>
+              <button class="cline__edit">Editar</button>
             </div>
             <div style="display: grid; justify-items: end; gap: 8px">
-              <span class="cline__amt js-line" data-i="0">MX$150.00</span>
+              <span class="cline__amt js-line" data-i="0">$150.00</span>
               <div class="stepper stepper--sm" data-stepper data-min="0" data-max="20">
-                <button type="button" data-step="-1" aria-label="One less tacos al pastor">
+                <button
+                  type="button"
+                  data-step="-1"
+                  aria-label="Quitar una orden de tacos al pastor"
+                >
                   <svg class="icon icon--sm"><use href="#i-minus" /></svg>
                 </button>
-                <output aria-label="Quantity">2</output>
-                <button type="button" data-step="1" aria-label="One more tacos al pastor">
+                <output aria-label="Cantidad">2</output>
+                <button
+                  type="button"
+                  data-step="1"
+                  aria-label="Agregar una orden de tacos al pastor"
+                >
                   <svg class="icon icon--sm"><use href="#i-plus" /></svg>
                 </button>
               </div>
@@ -73,17 +83,17 @@
               style="width: 56px; height: 56px; border-radius: 10px"
             ></div>
             <div class="cline__main">
-              <span class="strong" lang="es">Agua de jamaica · 500&nbsp;ml</span>
-              <button class="cline__edit">Edit</button>
+              <span class="strong">Agua de jamaica · 500&nbsp;ml</span>
+              <button class="cline__edit">Editar</button>
             </div>
             <div style="display: grid; justify-items: end; gap: 8px">
-              <span class="cline__amt js-line" data-i="1">MX$35.00</span>
+              <span class="cline__amt js-line" data-i="1">$35.00</span>
               <div class="stepper stepper--sm" data-stepper data-min="0" data-max="20">
-                <button type="button" data-step="-1" aria-label="One less agua de jamaica">
+                <button type="button" data-step="-1" aria-label="Quitar un agua de jamaica">
                   <svg class="icon icon--sm"><use href="#i-minus" /></svg>
                 </button>
-                <output aria-label="Quantity">1</output>
-                <button type="button" data-step="1" aria-label="One more agua de jamaica">
+                <output aria-label="Cantidad">1</output>
+                <button type="button" data-step="1" aria-label="Agregar un agua de jamaica">
                   <svg class="icon icon--sm"><use href="#i-plus" /></svg>
                 </button>
               </div>
@@ -92,53 +102,46 @@
           <div class="cline" style="opacity: 1">
             <div
               class="item__media ph ph--suadero"
-              style="
-                width: 56px;
-                height: 56px;
-                border-radius: 10px;
-                filter: grayscale(1);
-                opacity: 0.5;
-              "
+              style="width: 56px; height: 56px; border-radius: 10px; opacity: 0.4"
             ></div>
             <div class="cline__main">
-              <span class="strong" lang="es">Campechanos · orden de&nbsp;3</span>
+              <span class="strong">Campechanos · orden de&nbsp;3</span>
               <span
                 class="cline__opts"
                 style="color: var(--danger); display: flex; gap: 6px; align-items: center"
-                ><svg class="icon icon--sm"><use href="#i-alert" /></svg>Sold out since you added
-                it. Not charged.</span
+                ><svg class="icon icon--sm"><use href="#i-alert" /></svg>Se agotó después de que lo
+                agregaste. No se te cobra.</span
               >
               <div class="cluster" style="--gap: 16px">
-                <button class="cline__edit">Remove</button
-                ><button class="cline__edit">See similar</button>
+                <button class="cline__edit">Quitar</button
+                ><button class="cline__edit">Ver parecidos</button>
               </div>
             </div>
-            <span class="cline__amt muted"><s>MX$82.00</s></span>
+            <span class="cline__amt muted"><s>$82.00</s></span>
           </div>
         </section>
 
         <section class="block" aria-labelledby="h-up">
           <h2 class="block__title" id="h-up">
-            <span class="grow">Goes well with</span
-            ><button class="iconbtn" aria-label="Hide suggestions">
+            <span class="grow">Va bien con</span
+            ><button class="iconbtn" aria-label="Ocultar sugerencias">
               <svg class="icon"><use href="#i-x" /></svg>
             </button>
           </h2>
           <div class="rail flush" style="grid-auto-columns: 38%">
             <button class="feat">
               <div class="feat__img ph ph--horchata" style="aspect-ratio: 1"></div>
-              <span class="feat__name t-md" lang="es">Horchata</span
-              ><span class="feat__price">MX$38</span>
+              <span class="feat__name t-md">Horchata</span><span class="feat__price">$38.00</span>
             </button>
             <button class="feat">
               <div class="feat__img ph ph--flan" style="aspect-ratio: 1"></div>
-              <span class="feat__name t-md" lang="es">Flan napolitano</span
-              ><span class="feat__price">MX$45</span>
+              <span class="feat__name t-md">Flan napolitano</span
+              ><span class="feat__price">$45.00</span>
             </button>
             <button class="feat">
               <div class="feat__img ph ph--gringa" style="aspect-ratio: 1"></div>
-              <span class="feat__name t-md" lang="es">Gringa de pastor</span
-              ><span class="feat__price">MX$95</span>
+              <span class="feat__name t-md">Gringa de pastor</span
+              ><span class="feat__price">$95.00</span>
             </button>
           </div>
         </section>
@@ -146,37 +149,38 @@
 
       <aside aria-labelledby="h-sum">
         <section class="block">
-          <h2 class="block__title" id="h-sum">Summary</h2>
+          <h2 class="block__title" id="h-sum">Resumen</h2>
           <div class="ledger">
             <div class="ledger__row">
-              <span class="ledger__label">Items</span><span class="ledger__lead"></span
-              ><span class="ledger__amt js-sub">MX$185.00</span>
+              <span class="ledger__label">Subtotal</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-sub">$185.00</span>
             </div>
             <div class="ledger__row">
               <span class="ledger__label"
-                >Service fee (8%)
+                >Tarifa de servicio (8 %)
                 <button
                   class="iconbtn"
                   style="width: 28px; height: 28px; margin: -6px 0"
-                  aria-label="About the service fee"
+                  aria-label="Sobre la tarifa de servicio"
                   data-open="fee"
                 >
                   <svg class="icon icon--sm"><use href="#i-info" /></svg></button></span
-              ><span class="ledger__lead"></span><span class="ledger__amt js-fee">MX$12.76</span>
+              ><span class="ledger__lead"></span><span class="ledger__amt js-fee">$12.76</span>
             </div>
             <div class="ledger__row ledger__row--total">
               <span class="ledger__label">Total</span><span class="ledger__lead"></span
-              ><span class="ledger__amt js-tot">MX$197.76</span>
+              ><span class="ledger__amt js-tot">$197.76</span>
             </div>
             <p class="ledger__note">
-              Includes IVA (16%) <span class="js-tax num">MX$25.52</span>. Tip optional at checkout.
+              Incluye IVA (16 %) <span class="js-tax num">$25.52</span>. La propina es opcional al
+              pagar.
             </p>
           </div>
         </section>
         <div class="stickyfoot">
           <a href="checkout.html" class="btn btn--accent btn--lg btn--block"
-            ><span>Go to checkout</span><span class="spacer"></span
-            ><span class="num js-tot">MX$197.76</span></a
+            ><span>Ir a pagar</span><span class="spacer"></span
+            ><span class="num js-tot">$197.76</span></a
           >
         </div>
       </aside>
@@ -184,26 +188,26 @@
 
     <dialog class="sheet" id="fee" aria-labelledby="fee-t">
       <div class="sheet__grab"></div>
-      <button class="iconbtn sheet__close" data-close aria-label="Close">
+      <button class="iconbtn sheet__close" data-close aria-label="Cerrar">
         <svg class="icon"><use href="#i-x" /></svg>
       </button>
       <div class="sheet__body">
-        <div class="sheet__head"><h2 id="fee-t" class="t-xl">About the service fee</h2></div>
+        <div class="sheet__head"><h2 id="fee-t" class="t-xl">Sobre la tarifa de servicio</h2></div>
         <div class="pad stack" style="--gap: 12px; padding-bottom: 24px">
           <p>
-            The service fee is 8% of your items before tax. It pays for this ordering page. The
-            business keeps 100% of its menu prices.
+            La tarifa de servicio es el 8 % de los productos antes de impuestos y paga esta página
+            de pedidos. El negocio recibe el 100 % de los precios de su menú.
           </p>
           <p class="muted">
-            It is shown before you pay, and refunded in proportion if your order is refunded. Tips
-            are never part of it.
+            Siempre la ves antes de pagar y, si se reembolsa tu pedido, se reembolsa en la misma
+            proporción. La propina nunca forma parte de ella.
           </p>
         </div>
       </div>
     </dialog>
 
     <div class="toast" role="status">
-      <span class="toast__msg grow"></span><button class="btn" hidden>Undo</button>
+      <span class="toast__msg grow"></span><button class="btn" hidden>Deshacer</button>
     </div>
 
     <script>
@@ -234,7 +238,7 @@
             document.querySelectorAll('.js-tot').forEach(function (x) {
               x.textContent = Proto.fmt(gross + fee);
             });
-            if (e.detail === 0) Proto.toast('Removed from your order', 'Undo');
+            if (e.detail === 0) Proto.toast('Se quitó de tu pedido', 'Deshacer');
           });
         });
       });

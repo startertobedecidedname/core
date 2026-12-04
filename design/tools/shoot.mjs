@@ -3,19 +3,20 @@
 // protocol. No dependencies: Node 22+ (global WebSocket) and Google Chrome.
 //
 //   node design/tools/shoot.mjs                 # every shot in SHOTS
-//   node design/tools/shoot.mjs store-taqueria  # only shots whose name matches
+//   node design/tools/shoot.mjs store-taqueria  # only shots whose name matches (a regular expression)
 //
-// Output: design/screens/<name>-<width>.png (light theme unless the shot says),
-// then recompressed losslessly by design/tools/optimise.py (no palette reduction).
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+// Output: the full set goes to design/screens/all/<name>-<width>.png (git-ignored; CI uploads it as
+// an artifact). design/tools/optimise.py then writes the curated set listed in its KEEP to
+// design/screens/ as lossless WebP: the only screenshots kept in git.
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const OUT = join(ROOT, 'screens');
+const OUT = join(ROOT, 'screens', 'all');
 
 // [name, page, widths, options]  options: theme 'dark', full (whole page height)
 const D = { theme: 'dark' };
@@ -92,6 +93,7 @@ function sleep(ms) {
 }
 
 async function main() {
+  mkdirSync(OUT, { recursive: true });
   const profile = mkdtempSync(join(tmpdir(), 'proto-cdp-'));
   const chrome = spawn(
     CHROME,
@@ -138,7 +140,7 @@ async function main() {
   await send('Page.enable');
 
   for (const [name, target, widths, opts = {}] of SHOTS) {
-    if (filter && !name.includes(filter)) continue;
+    if (filter && !new RegExp(filter).test(name)) continue;
     for (const w of widths) {
       const mobile = w < 768;
       await send('Emulation.setDeviceMetricsOverride', {
@@ -189,6 +191,7 @@ async function main() {
   chrome.kill();
   await sleep(300);
   rmSync(profile, { recursive: true, force: true });
+  spawnSync('python3', [join(ROOT, 'tools', 'optimise.py')], { stdio: 'inherit' });
 }
 main().catch((e) => {
   console.error(e);

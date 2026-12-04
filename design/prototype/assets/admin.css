@@ -1970,3 +1970,197 @@ dialog.palette::backdrop {
 .status--warn {
   box-shadow: inset 0 0 0 1px var(--warning);
 }
+/* Long strings (translations, big text sizes) shorten instead of wrapping in the shell and tables. */
+.nav a > span,
+.nav__btn > span,
+.cmdk > span,
+.biz__name,
+.biz__sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.nav__btn {
+  white-space: nowrap;
+}
+.biz__sub > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toolbar {
+  flex-wrap: nowrap;
+}
+.toolbar .tsearch {
+  flex: 0 1 240px;
+  min-width: 120px;
+}
+.toolbar > .b {
+  flex: none;
+}
+.dt .due {
+  display: inline-block;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.dt .pay {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tfoot {
+  overflow: hidden;
+  white-space: nowrap;
+}
+@container (max-width: 760px) {
+  .tfoot .keyhints {
+    display: none;
+  }
+}
+.biz__sub {
+  display: block;
+}
+.biz__sub .dot {
+  display: inline-block;
+  margin-inline-end: 5px;
+  vertical-align: 1px;
+}
+.nav__btn {
+  overflow: hidden;
+}
+.fchip {
+  white-space: nowrap;
+  flex: none;
+}
+/* When the table is narrow (detail panel open, tablet) the Payment column steps aside (the detail panel
+   shows it), so long translations never push it under the pinned Total. */
+@container (max-width: 860px) {
+  .dt th.c-pay,
+  .dt td:has(> .pay) {
+    display: none;
+  }
+}
+.chart .proj {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+/* Keyboard hints only where there is a keyboard. */
+@media (hover: none), (max-width: 767.98px) {
+  .hide-touch,
+  .cmdk .kbd {
+    display: none;
+  }
+}
+@container (max-width: 760px) {
+  .card__h .p1 {
+    display: none;
+  }
+}
+.keys dd > * {
+  flex: none;
+}
+.biz__name {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* The pinned Total column shows its edge shadow only while the table is scrolled sideways. */
+.dt td.pinend,
+.dt th.pinend {
+  box-shadow: none;
+}
+.dtwrap.is-scrolled .dt td.pinend,
+.dtwrap.is-scrolled .dt th.pinend {
+  box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.12);
+}
+/* View tabs scroll (with an end fade) instead of clipping long labels. */
+.views {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(to left, transparent, #000 24px);
+  mask: linear-gradient(to left, transparent, #000 24px);
+}
+[dir='rtl'] .views {
+  -webkit-mask: linear-gradient(to right, transparent, #000 24px);
+  mask: linear-gradient(to right, transparent, #000 24px);
+}
+.views > * {
+  flex: none;
+}
+/* Modal scrims cover the whole viewport, sidebar included. */
+.card__acts {
+  display: inline-flex;
+  gap: 8px;
+}
+@container (max-width: 560px) {
+  .card__acts {
+    flex-basis: 100%;
+    order: 9;
+  }
+  .card__acts > .b {
+    flex: 1;
+    justify-content: center;
+  }
+}
+.card__b .choice {
+  padding-inline: 0;
+}
+/* Money inputs: currency as a fixed affix, the amount alone is typed (same as signup review). */
+.affix {
+  position: relative;
+  display: block;
+}
+.affix__c {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  pointer-events: none;
+}
+.affix .in {
+  padding-inline-start: 44px;
+  width: 100%;
+}
+.keys dd .kbd {
+  margin-inline-start: 0;
+}
+/* The page's own H1 names the page; the top bar shows a title only as a breadcrumb trail. */
+@media (min-width: 768px) {
+  body:has(.ph1 h1) .top__title:not(:has(.crumb)) {
+    visibility: hidden;
+  }
+}
+.ph1 h1 {
+  font-family: var(--font-platform);
+  font-size: var(--t-2xl);
+  line-height: var(--lh-2xl);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+/* When the toolbar runs out of room (narrow panel, longer languages) its text buttons become icons. */
+.toolbar--tight .lbl {
+  display: none;
+}
+.toolbar--tight .tsearch {
+  flex-basis: 220px;
+}
+.empty2__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.chart .sofar {
+  fill: var(--ink);
+  opacity: 0.55;
+}

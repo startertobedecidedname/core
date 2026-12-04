@@ -17,7 +17,7 @@
     <div class="app">
       <nav class="nav" aria-label="Main">
         <button class="biz" aria-label="Switch business. Current: Larch and Lane Coffee, open">
-          <span class="biz__logo" aria-hidden="true">L&amp;L</span>
+          <img class="biz__logo" src="assets/logos/larch-lane.svg" alt="" width="28" height="28" />
           <span class="biz__text"
             ><span class="biz__name">Larch &amp; Lane Coffee</span
             ><span class="biz__sub"
@@ -106,14 +106,6 @@
                   ><button aria-pressed="false">Scheduled <span class="n">1</span></button>
                   <span class="sep"></span
                   ><button aria-pressed="false">Completed today <span class="n">56</span></button>
-                  <span class="sep"></span
-                  ><button aria-pressed="false">
-                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-eye" /></svg
-                    >Delivery only</button
-                  ><button class="b b--ghost" style="height: 32px">
-                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg>Save
-                    view
-                  </button>
                 </div>
               </div>
               <div class="toolbar" style="margin-top: 8px; border-top: 1px solid var(--hairline)">
@@ -128,16 +120,19 @@
                 <button class="fchip fchip--on">
                   Type: Any<svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg>
                 </button>
-                <button class="fchip">
+                <button class="fchip" aria-pressed="false">
+                  <svg class="icon" aria-hidden="true"><use href="#i-truck" /></svg>Delivery only</button
+                ><button class="fchip">
                   <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Filter
                 </button>
                 <span class="grow"></span>
-                <button class="b b--ghost">
+                <button class="b b--ghost" aria-label="Columns">
                   <svg class="icon" aria-hidden="true"><use href="#i-sliders" /></svg
-                  ><span class="p2">Columns</span>
+                  ><span class="p2 lbl">Columns</span>
                 </button>
-                <button class="b b--ghost p2">
-                  <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>Export
+                <button class="b b--ghost p2" aria-label="Export">
+                  <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg
+                  ><span class="lbl">Export</span>
                 </button>
               </div>
               <div class="bulk" hidden role="region" aria-label="Bulk actions">
@@ -173,7 +168,7 @@
                         </button>
                       </th>
                       <th class="p3"><button data-sort>Placed</button></th>
-                      <th class="p2">Payment</th>
+                      <th class="p2 c-pay">Payment</th>
                       <th class="r pinend"><button data-sort>Total</button></th>
                     </tr>
                   </thead>
@@ -183,7 +178,12 @@
                         <input type="checkbox" class="cb" aria-label="Select order 1043" />
                       </td>
                       <td class="strong num">#1043</td>
-                      <td>Priya S.</td>
+                      <td>
+                        Priya S.
+                        <span class="allergy allergy--tag" title="Allergy: egg"
+                          ><b>Allergy</b></span
+                        >
+                      </td>
                       <td class="p3 muted trunc">Oat latte, Breakfast sandwich +2</td>
                       <td class="p2">Pickup</td>
                       <td>
@@ -210,7 +210,7 @@
                       <td>
                         <span class="st st--new"><span class="dot dot--live"></span>New</span>
                       </td>
-                      <td><span class="due due--soon">accept · 4 min</span></td>
+                      <td><span class="due">accept · 4 min</span></td>
                       <td class="p3 muted num">11:36</td>
                       <td class="p2">
                         <span class="pay pay--due"
@@ -258,7 +258,7 @@
                           >Preparing</span
                         >
                       </td>
-                      <td><span class="due due--soon">11:41 · in 1 min</span></td>
+                      <td><span class="due">11:41 · in 1 min</span></td>
                       <td class="p3 muted num">11:29</td>
                       <td class="p2">
                         <span class="pay"
@@ -385,6 +385,11 @@
                     ><span
                       >New orders appear here with a sound, even when this tab is in the
                       background.</span
+                    ><span class="empty2__acts"
+                      ><a class="b b--primary" href="store-taqueria.html"
+                        ><svg class="icon" aria-hidden="true"><use href="#i-qr" /></svg>Share your
+                        link or print QR codes</a
+                      ><a class="b" href="store-taqueria.html">Place a test order</a></span
                     >
                   </div></template
                 >
@@ -416,7 +421,7 @@
               <div class="panel__b">
                 <dl class="kv">
                   <dt>Customer</dt>
-                  <dd>Priya S. · <a class="link" href="#">Call</a></dd>
+                  <dd><span class="cust">Priya S.</span> · <a class="link" href="#">Call</a></dd>
                   <dt>Type</dt>
                   <dd>Pickup · as soon as possible</dd>
                   <dt>Placed</dt>
@@ -424,9 +429,9 @@
                   <dt>Payment</dt>
                   <dd>Card · confirmed by the provider at 11:38</dd>
                 </dl>
-                <div class="note">
+                <div class="allergy allergy--block">
                   <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg
-                  ><span>Customer note: no egg in the sandwich, egg allergy.</span>
+                  ><span><b>Allergy</b> Egg. Customer note: no egg in the sandwich.</span>
                 </div>
                 <div>
                   <p class="subh">5 items</p>
@@ -439,9 +444,7 @@
                     <div class="line">
                       <span class="line__q">1</span><span class="line__n">Breakfast sandwich</span
                       ><span class="line__a">CA$10.00</span
-                      ><span class="line__o"
-                        ><b style="color: var(--warning)">No egg</b> · sourdough</span
-                      >
+                      ><span class="line__o">No egg · sourdough</span>
                     </div>
                     <div class="line">
                       <span class="line__q">1</span><span class="line__n">Almond croissant</span
@@ -459,8 +462,8 @@
                     ><span class="ledger__amt">CA$29.75</span>
                   </div>
                   <div class="ledger__row">
-                    <span class="ledger__label">HST (13%)</span><span class="ledger__lead"></span
-                    ><span class="ledger__amt">CA$3.87</span>
+                    <span class="ledger__label" translate="no">HST (13%)</span
+                    ><span class="ledger__lead"></span><span class="ledger__amt">CA$3.87</span>
                   </div>
                   <div class="ledger__row">
                     <span class="ledger__label">Service fee (8%)</span
@@ -471,8 +474,7 @@
                     ><span class="ledger__amt">CA$36.00</span>
                   </div>
                   <p class="ledger__note">
-                    The customer paid the fee. It is on your 14 Dec bill; the full CA$36.00 is in
-                    your provider account.
+                    Customer paid the CA$2.38 fee · it appears on your 14 Dec bill.
                   </p>
                 </div>
                 <div>

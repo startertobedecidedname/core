@@ -10,27 +10,8 @@
     <link rel="stylesheet" href="assets/dash.css" />
     <script src="assets/accent.js"></script>
     <script src="assets/proto.js"></script>
+    <script src="assets/qr.js"></script>
     <style>
-      .thumbs {
-        display: flex;
-        gap: 8px;
-      }
-      .thumb {
-        width: 64px;
-        height: 84px;
-        border-radius: var(--r-sm);
-        background: var(--paper);
-        border: 1px solid var(--hairline);
-        position: relative;
-        overflow: hidden;
-      }
-      .thumb i {
-        position: absolute;
-        inset-inline: 14%;
-        height: 4px;
-        border-radius: 2px;
-        background: var(--paper-line);
-      }
       .reading {
         display: grid;
         gap: 0;
@@ -41,13 +22,17 @@
       .qr {
         width: 132px;
         height: 132px;
+        flex: none;
+        color: #161614;
+        background: #fff;
         border-radius: var(--r-sm);
-        background:
-          conic-gradient(var(--text) 25%, transparent 0 50%, var(--text) 0 75%, transparent 0) 0 0 /
-            22px 22px,
-          var(--surface);
-        border: 10px solid var(--surface);
+        padding: 6px;
         outline: 1px solid var(--hairline);
+      }
+      .qr svg {
+        width: 100%;
+        height: 100%;
+        display: block;
       }
       .cat-h {
         padding: 14px 16px 6px;
@@ -78,37 +63,101 @@
       </header>
 
       <!-- 1. Account -->
-      <main class="onb__wrap" data-step-panel="1">
-        <h1>Take orders and bookings from your own link</h1>
-        <p class="onb__lead">
-          Set up in about 10 minutes. Free for the first month, no card needed.
-        </p>
-        <div class="stack" style="--gap: 10px; margin-top: 28px">
-          <button class="authbtn" data-goto="2">
-            <span class="provider-mark" aria-hidden="true">G</span>Continue with Google
-          </button>
-          <button class="authbtn" data-goto="2">
-            <span class="provider-mark" aria-hidden="true">A</span>Continue with Apple
-          </button>
-          <p class="or" style="margin-block: 10px">or</p>
-          <div class="field">
-            <label class="field__label" for="em">Work email</label
-            ><input
-              class="input"
-              id="em"
-              type="email"
-              autocomplete="email"
-              inputmode="email"
-              placeholder="you@yourbusiness.example"
-            />
+      <main class="onb__wrap onb__split" data-step-panel="1">
+        <div class="onb__form">
+          <p class="onb__eyebrow"><i aria-hidden="true"></i>Free for your first month</p>
+          <h1>Take orders and bookings from your own link</h1>
+          <p class="onb__lead">
+            Customers scan a QR code or tap your link, order or book, and pay you directly. No card
+            to start, and no app for them to download.
+          </p>
+          <div class="claim">
+            <label class="field__label" for="slug">Your link</label>
+            <div class="claim__box">
+              <span class="claim__pre" aria-hidden="true">https://</span
+              ><input
+                id="slug"
+                class="claim__in"
+                value="tres-comales"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="slug-ok"
+              /><span class="claim__suf" aria-hidden="true">.example</span>
+            </div>
+            <p class="claim__ok" id="slug-ok" aria-live="polite">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg
+              ><span class="js-ok">Available. Your QR code already uses it.</span>
+            </p>
           </div>
-          <button class="btn btn--primary btn--lg btn--block" data-goto="2">
-            Email me a sign-in link
-          </button>
-          <p class="t-sm muted" style="text-align: center; margin-top: 8px">
+          <p class="claim__how">Save it with</p>
+          <div class="authrow">
+            <button class="authbtn" data-goto="2">
+              <svg class="pmark" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"
+                /></svg
+              >Google
+            </button>
+            <button class="authbtn authbtn--apple" data-goto="2">
+              <svg class="pmark" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"
+                /></svg
+              >Apple
+            </button>
+            <button class="authbtn" data-goto="2">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-send" /></svg>Email link
+            </button>
+          </div>
+          <p class="t-sm muted" style="margin-top: 12px">
             No password. You can add a passkey after you sign in.
           </p>
         </div>
+        <aside class="stage" aria-label="What your link becomes">
+          <div class="win" aria-hidden="true">
+            <div class="win__bar">
+              <span class="win__dots"><i></i><i></i><i></i></span
+              ><span class="win__addr"
+                ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock" /></svg
+                ><span><b class="js-slug">tres-comales</b>.example</span></span
+              >
+            </div>
+            <iframe
+              src="store-taqueria.html?shot=1&amp;theme=light"
+              title="Example storefront"
+              tabindex="-1"
+              loading="eager"
+            ></iframe>
+          </div>
+          <div class="tcard" role="img" aria-label="Printed table card with your QR code and link">
+            <img
+              class="tcard__logo"
+              src="assets/logos/tres-comales.svg"
+              alt=""
+              width="40"
+              height="40"
+            />
+            <p class="tcard__t" lang="es">Pide y paga aquí</p>
+            <p class="tcard__s" lang="es">Escanea con la cámara. Sin app.</p>
+            <span class="tcard__qr js-qr"></span>
+            <p class="tcard__url"><span class="js-slug">tres-comales</span>.example</p>
+            <p class="tcard__foot">Print one for every table</p>
+          </div>
+        </aside>
       </main>
 
       <!-- 2. Business -->
@@ -197,71 +246,143 @@
       </main>
 
       <!-- 3. Import -->
-      <main class="onb__wrap" data-step-panel="3" hidden>
+      <main class="onb__wrap onb__wrap--wide" data-step-panel="3" hidden>
         <p class="caps">Step 3 of 5</p>
         <h1 style="margin-top: 4px">Add your menu</h1>
-        <p class="onb__lead">
-          Take a photo of your printed menu. We'll draft it for you to check. Nothing goes live
-          until you publish.
-        </p>
-        <div class="drop" style="margin-top: 24px">
-          <span class="drop__ic"
-            ><svg class="icon icon--lg"><use href="#i-camera" /></svg
-          ></span>
-          <p class="strong">Photograph or upload your menu</p>
-          <p class="t-sm muted">Up to 10 photos or a PDF. Flat, well lit, one page per photo.</p>
-          <div class="cluster" style="justify-content: center; margin-top: 4px">
-            <button class="btn btn--primary only-sm">
-              <svg class="icon icon--sm"><use href="#i-camera" /></svg>Take photo</button
-            ><button class="btn btn--outline only-sm">
-              <svg class="icon icon--sm"><use href="#i-upload" /></svg>Upload</button
-            ><button class="btn btn--primary only-lg">
-              <svg class="icon icon--sm"><use href="#i-upload" /></svg>Upload photos or PDF</button
-            ><button class="btn btn--outline only-lg">
-              <svg class="icon icon--sm"><use href="#i-camera" /></svg>Use phone camera
-            </button>
-          </div>
+        <p class="onb__lead">Take a photo of your printed menu and we draft it for you to check.</p>
+        <div class="importgrid">
+          <ul class="ways" aria-label="Ways to add your menu">
+            <li>
+              <button class="way way--main">
+                <span class="way__ic"
+                  ><svg class="icon"><use href="#i-camera" /></svg></span
+                ><span
+                  ><b>Take photos of your menu</b
+                  ><span>One page per photo, flat and well lit</span></span
+                ><svg class="icon icon--sm flip-rtl" aria-hidden="true">
+                  <use href="#i-chevron-right" />
+                </svg>
+              </button>
+            </li>
+            <li>
+              <button class="way">
+                <span class="way__ic"
+                  ><svg class="icon"><use href="#i-upload" /></svg></span
+                ><span><b>Upload photos or a PDF</b><span>Up to 10 files</span></span
+                ><svg class="icon icon--sm flip-rtl" aria-hidden="true">
+                  <use href="#i-chevron-right" />
+                </svg>
+              </button>
+            </li>
+            <li>
+              <button class="way">
+                <span class="way__ic"
+                  ><svg class="icon"><use href="#i-menu" /></svg></span
+                ><span
+                  ><b>Import a spreadsheet</b><span>CSV with name, price and category</span></span
+                ><svg class="icon icon--sm flip-rtl" aria-hidden="true">
+                  <use href="#i-chevron-right" />
+                </svg>
+              </button>
+            </li>
+            <li>
+              <button class="way">
+                <span class="way__ic"
+                  ><svg class="icon"><use href="#i-edit" /></svg></span
+                ><span><b>Type it in</b><span>Start with one category</span></span
+                ><svg class="icon icon--sm flip-rtl" aria-hidden="true">
+                  <use href="#i-chevron-right" />
+                </svg>
+              </button>
+            </li>
+          </ul>
+          <section class="readpanel" aria-labelledby="h-read" aria-busy="true">
+            <div class="readpanel__pages">
+              <div class="rthumb">
+                <div class="pmenu" aria-hidden="true">
+                  <p class="pmenu__brand">Tres Comales</p>
+                  <p class="pmenu__sub">Taquería · Roma Norte</p>
+                  <h4>Tacos</h4>
+                  <ul>
+                    <li class="f">
+                      <span>Al pastor <small>orden de 3</small></span
+                      ><b>75</b>
+                    </li>
+                    <li class="f blur">
+                      <span>Suadero <small>orden de 3</small></span
+                      ><b>78</b>
+                    </li>
+                    <li class="f">
+                      <span>Hongos <small>orden de 3 · vegano</small></span
+                      ><b>72</b>
+                    </li>
+                    <li class="f">
+                      <span>Campechanos <small>orden de 3</small></span
+                      ><b></b>
+                    </li>
+                  </ul>
+                  <p class="pmenu__note">
+                    Tortilla de maíz o harina (+6) · Salsa verde, roja o de la casa
+                  </p>
+                  <h4>Especialidades</h4>
+                  <ul>
+                    <li class="f"><span>Gringa de pastor</span><b>95</b></li>
+                    <li class=""><span>Costra de suadero</span><b>88</b></li>
+                    <li class=""><span>Quesadilla flor de calabaza</span><b>70</b></li>
+                  </ul>
+                  <h4>Bebidas</h4>
+                  <ul>
+                    <li class="">
+                      <span>Agua de jamaica <small>500 ml</small></span
+                      ><b>35</b>
+                    </li>
+                    <li class="">
+                      <span>Horchata <small>500 ml</small></span
+                      ><b>38</b>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div class="rthumb rthumb--2">
+                <div class="pmenu" aria-hidden="true">
+                  <p class="pmenu__brand">Tres Comales</p>
+                  <p class="pmenu__sub">Taquería · Roma Norte</p>
+                  <h4>Postres</h4>
+                  <ul>
+                    <li class=""><span>Flan napolitano</span><b>45</b></li>
+                    <li class=""><span>Pay de queso</span><b>50</b></li>
+                  </ul>
+                  <h4>Salsas y extras</h4>
+                  <ul>
+                    <li class=""><span>Guacamole</span><b>40</b></li>
+                    <li class=""><span>Cebollitas asadas</span><b>25</b></li>
+                    <li class=""><span>Nopales</span><b>25</b></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="readpanel__b">
+              <h2 id="h-read">Reading 2 photos</h2>
+              <p class="t-sm muted" aria-live="polite">11 items so far · about 20 seconds left</p>
+              <ol class="readlist">
+                <li>
+                  <span lang="es">Tacos al pastor · orden&nbsp;de&nbsp;3</span><b>MX$75.00</b>
+                </li>
+                <li>
+                  <span lang="es">Tacos de suadero · orden&nbsp;de&nbsp;3</span><b>MX$78.00</b>
+                </li>
+                <li>
+                  <span lang="es">Tacos de hongos · orden&nbsp;de&nbsp;3</span><b>MX$72.00</b>
+                </li>
+                <li><span lang="es">Gringa de pastor</span><b>MX$95.00</b></li>
+                <li class="readlist__now">
+                  <span class="sk" style="height: 14px; width: 58%"></span
+                  ><span class="sk" style="height: 14px; width: 56px"></span>
+                </li>
+              </ol>
+            </div>
+          </section>
         </div>
-        <section class="panel" style="margin-top: 20px" aria-labelledby="h-read" aria-busy="true">
-          <div class="panel__head">
-            <div class="thumbs">
-              <div class="thumb">
-                <i style="top: 14px"></i><i style="top: 26px; inset-inline-end: 30%"></i
-                ><i style="top: 38px"></i><i style="top: 50px; inset-inline-end: 40%"></i
-                ><i style="top: 62px"></i>
-              </div>
-              <div class="thumb">
-                <i style="top: 14px"></i><i style="top: 26px"></i
-                ><i style="top: 38px; inset-inline-end: 35%"></i><i style="top: 50px"></i>
-              </div>
-            </div>
-            <div class="grow" style="flex: 1">
-              <h2 id="h-read">Reading your menu…</h2>
-              <p class="t-sm muted" aria-live="polite">Found 11 items so far</p>
-            </div>
-          </div>
-          <div class="reading" aria-hidden="true">
-            <div class="ritem">
-              <span class="sk" style="height: 16px; width: 70%"></span
-              ><span class="sk" style="height: 16px"></span
-              ><span class="sk" style="height: 12px; width: 45%; grid-column: 1/-1"></span>
-            </div>
-            <div class="ritem">
-              <span class="sk" style="height: 16px; width: 55%"></span
-              ><span class="sk" style="height: 16px"></span
-              ><span class="sk" style="height: 12px; width: 60%; grid-column: 1/-1"></span>
-            </div>
-            <div class="ritem">
-              <span class="sk" style="height: 16px; width: 62%"></span
-              ><span class="sk" style="height: 16px"></span
-              ><span class="sk" style="height: 12px; width: 38%; grid-column: 1/-1"></span>
-            </div>
-          </div>
-        </section>
-        <p class="t-sm muted" style="margin-top: 16px">
-          Prefer to type? <a href="#" class="link link--quiet">Add items by hand</a> or
-          <a href="#" class="link link--quiet">import a CSV file</a>.
-        </p>
       </main>
 
       <!-- 4. Review -->
@@ -269,7 +390,7 @@
         <p class="caps">Step 4 of 5</p>
         <h1 style="margin-top: 4px">Check your menu</h1>
         <p class="onb__lead">
-          We found 3 categories, 14 items and 2 option groups.
+          We found 5 categories, 14 items and 2 option groups.
           <strong style="color: var(--text)"
             >2 prices need a look and 1 label needs confirming.</strong
           >
@@ -279,39 +400,58 @@
             class="review__src only-lg"
             aria-label="Your photo, with the line being checked highlighted"
           >
-            <div class="scan">
-              <i
-                class="scan__line"
-                style="top: 8%; inset-inline-end: 45%; height: 10px; background: var(--paper-ink)"
-              ></i>
-              <i class="scan__line" style="top: 15%"></i
-              ><i class="scan__line" style="top: 20%; inset-inline-end: 30%"></i
-              ><i class="scan__line" style="top: 25%"></i>
-              <span class="scan__hl" style="top: 28.5%"></span>
-              <i class="scan__line" style="top: 30%; inset-inline-end: 25%"></i
-              ><i class="scan__line" style="top: 35%"></i>
-              <i
-                class="scan__line"
-                style="top: 46%; inset-inline-end: 55%; height: 10px; background: var(--paper-ink)"
-              ></i>
-              <i class="scan__line" style="top: 53%"></i
-              ><i class="scan__line" style="top: 58%; inset-inline-end: 35%"></i
-              ><i class="scan__line" style="top: 63%"></i
-              ><i class="scan__line" style="top: 68%; inset-inline-end: 20%"></i>
-              <i
-                class="scan__line"
-                style="top: 79%; inset-inline-end: 50%; height: 10px; background: var(--paper-ink)"
-              ></i>
-              <i class="scan__line" style="top: 86%"></i
-              ><i class="scan__line" style="top: 91%; inset-inline-end: 40%"></i>
+            <div class="scan scan--photo">
+              <div class="pmenu" aria-hidden="true">
+                <p class="pmenu__brand">Tres Comales</p>
+                <p class="pmenu__sub">Taquería · Roma Norte</p>
+                <h4>Tacos</h4>
+                <ul>
+                  <li class="">
+                    <span>Al pastor <small>orden de 3</small></span
+                    ><b>75</b>
+                  </li>
+                  <li class="hl blur">
+                    <span>Suadero <small>orden de 3</small></span
+                    ><b>78</b>
+                  </li>
+                  <li class="">
+                    <span>Hongos <small>orden de 3 · vegano</small></span
+                    ><b>72</b>
+                  </li>
+                  <li class="">
+                    <span>Campechanos <small>orden de 3</small></span
+                    ><b></b>
+                  </li>
+                </ul>
+                <p class="pmenu__note">
+                  Tortilla de maíz o harina (+6) · Salsa verde, roja o de la casa
+                </p>
+                <h4>Especialidades</h4>
+                <ul>
+                  <li class=""><span>Gringa de pastor</span><b>95</b></li>
+                  <li class=""><span>Costra de suadero</span><b>88</b></li>
+                  <li class=""><span>Quesadilla flor de calabaza</span><b>70</b></li>
+                </ul>
+                <h4>Bebidas</h4>
+                <ul>
+                  <li class="">
+                    <span>Agua de jamaica <small>500 ml</small></span
+                    ><b>35</b>
+                  </li>
+                  <li class="">
+                    <span>Horchata <small>500 ml</small></span
+                    ><b>38</b>
+                  </li>
+                </ul>
+              </div>
             </div>
             <p class="t-sm muted" style="margin-top: 8px">
-              Photo 1 of 2 · tap a line to see where it came from
+              Photo 1 of 2 · the outlined line is the one being checked
             </p>
           </div>
           <section class="panel" aria-label="Draft menu">
             <div class="cat-h">
-              Tacos <span class="t-sm muted" style="font-weight: 400">5 items</span>
+              Tacos <span class="t-sm muted" style="font-weight: 400">4 items</span>
             </div>
             <div class="ritem">
               <span class="ritem__n" lang="es">Tacos al pastor · orden de 3</span
@@ -374,7 +514,7 @@
               >
             </div>
             <div class="cat-h" style="border-top: 8px solid var(--canvas)">
-              Bebidas <span class="t-sm muted" style="font-weight: 400">3 items</span>
+              Bebidas <span class="t-sm muted" style="font-weight: 400">2 items</span>
             </div>
             <div class="ritem">
               <span class="ritem__n" lang="es">Agua de jamaica · 500 ml</span
@@ -440,10 +580,10 @@
           class="panel"
           style="margin-top: 20px; display: flex; gap: 20px; padding: 20px; align-items: center"
         >
-          <div class="qr" role="img" aria-label="QR code for your storefront"></div>
+          <div class="qr js-qr" role="img" aria-label="QR code for your storefront"></div>
           <div class="stack" style="--gap: 8px">
             <p class="strong">Your link</p>
-            <p class="num t-md">tres-comales.brand.example</p>
+            <p class="num t-md"><span class="js-slug">tres-comales</span>.example</p>
             <div class="cluster">
               <button class="btn btn--outline btn--sm">
                 <svg class="icon icon--sm"><use href="#i-copy" /></svg>Copy</button
@@ -484,7 +624,7 @@
         };
         function upd(n) {
           foot.hidden = n === 1;
-          foot.classList.toggle('onb__foot--wide', n === 4);
+          foot.classList.toggle('onb__foot--wide', n === 3 || n === 4);
           next.textContent = L[n] || 'Continue';
           next.dataset.goto = Math.min(5, n + 1);
           back.dataset.goto = Math.max(1, n - 1);
@@ -503,6 +643,28 @@
         flow.addEventListener('proto:step', function (e) {
           upd(+e.detail);
         });
+        // The link is live: the address bar, the table card's QR code and step 5 follow what is typed.
+        var slug = document.getElementById('slug'),
+          ok = document.querySelector('.js-ok');
+        function live() {
+          var s = slug.value
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 40);
+          document.querySelectorAll('.js-slug').forEach(function (el) {
+            el.textContent = s || 'your-name';
+          });
+          document.querySelectorAll('.js-qr').forEach(function (el) {
+            el.innerHTML = QR.svg('https://' + (s || 'your-name') + '.example', { quiet: 0 });
+          });
+          ok.textContent =
+            s.length < 3
+              ? 'Use at least 3 letters or numbers.'
+              : 'Available. Your QR code already uses it.';
+        }
+        slug.addEventListener('input', live);
+        live();
         upd(+flow.dataset.at);
       });
     </script>

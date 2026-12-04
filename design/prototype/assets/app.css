@@ -491,7 +491,7 @@ body.napp {
 }
 .paper {
   position: absolute;
-  inset: 70px 42px 210px;
+  inset: 150px 42px 224px;
   background: var(--paper);
   border-radius: 4px;
   transform: perspective(900px) rotateX(8deg) rotateZ(-1.5deg);
@@ -518,7 +518,7 @@ body.napp {
 }
 .edges {
   position: absolute;
-  inset: 62px 34px 202px;
+  inset: 142px 34px 216px;
   border: 2.5px solid #ffd34d;
   border-radius: 8px;
   transform: perspective(900px) rotateX(8deg) rotateZ(-1.5deg);
@@ -541,7 +541,7 @@ body.napp {
 }
 .camhint {
   position: absolute;
-  top: 108px;
+  top: 166px;
   left: 50%;
   translate: -50% 0;
   background: rgb(0 0 0 / 0.62);
@@ -714,4 +714,50 @@ body.napp {
 }
 .tl__time:empty {
   display: none;
+}
+.shutter {
+  box-sizing: border-box;
+  padding: 0;
+}
+.shutter::before {
+  position: absolute;
+  inset: 3px;
+  width: auto;
+  height: auto;
+}
+.shutter::after {
+  content: none;
+}
+.paper--menu {
+  padding: 0;
+  display: block;
+  font-size: 11.5px;
+  overflow: hidden;
+}
+.paper--menu .pmenu {
+  background-color: #f3ecdd;
+}
+.again__what {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eta + .actions {
+  margin-top: 24px;
+}
+.paper--menu {
+  font-size: 13.5px;
+}
+.camhint {
+  top: auto;
+  bottom: 236px;
+}
+
+/* Status bar over a photo: a soft top scrim keeps the time and icons legible on bright covers. */
+.sbar--onmedia {
+  height: 96px;
+  align-items: flex-start;
+  padding-top: 19px;
+  background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
+  z-index: 2;
 }

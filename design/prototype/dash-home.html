@@ -17,7 +17,7 @@
     <div class="app">
       <nav class="nav" aria-label="Main">
         <button class="biz" aria-label="Switch business. Current: Larch and Lane Coffee, open">
-          <span class="biz__logo" aria-hidden="true">L&amp;L</span>
+          <img class="biz__logo" src="assets/logos/larch-lane.svg" alt="" width="28" height="28" />
           <span class="biz__text"
             ><span class="biz__name">Larch &amp; Lane Coffee</span
             ><span class="biz__sub"
@@ -100,8 +100,8 @@
               </div>
               <button class="b" data-palette>
                 <svg class="icon" aria-hidden="true"><use href="#i-zap" /></svg>Quick actions<span
-                  class="kbd"
-                  >⌘K</span
+                  class="hide-touch"
+                  ><span class="kbd">⌘K</span></span
                 >
               </button>
             </div>
@@ -112,15 +112,14 @@
                   <h2 id="h-live">Live orders</h2>
                   <span class="muted t-sm">7 open · 1 scheduled · live</span
                   ><span class="grow"></span>
-                  <span class="muted t-sm p2"
-                    >Kitchen quoting <b style="color: var(--text)">8 min</b></span
+                  <span class="card__acts"
+                    ><button class="b">
+                      <svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg>Busy +10</button
+                    ><button class="b">
+                      <svg class="icon" aria-hidden="true"><use href="#i-pause" /></svg>Pause new
+                      orders
+                    </button></span
                   >
-                  <button class="b">
-                    <svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg>Busy +10</button
-                  ><button class="b">
-                    <svg class="icon" aria-hidden="true"><use href="#i-pause" /></svg>Pause new
-                    orders
-                  </button>
                   <a class="b b--ghost p1" href="dash-orders.html"
                     >All orders<svg class="icon flip-rtl" aria-hidden="true">
                       <use href="#i-arrow-right" /></svg
@@ -145,7 +144,7 @@
                       <span class="tkt__t"><span class="num">#1042</span>Marco D.</span
                       ><span class="tkt__m">2 items · Pickup · Cash at pickup</span
                       ><span class="tkt__e"
-                        ><span class="due due--soon">4 min</span
+                        ><span class="due">4 min</span
                         ><a class="b b--primary" href="dash-orders.html">Accept</a></span
                       >
                     </div>
@@ -170,7 +169,7 @@
                     <div class="tkt">
                       <span class="tkt__t"><span class="num">#1040</span>Tom W.</span
                       ><span class="tkt__m">5 items · Table 6</span
-                      ><span class="tkt__e"><span class="due due--soon">due 11:41</span></span>
+                      ><span class="tkt__e"><span class="due">due 11:41</span></span>
                     </div>
                     <div class="tkt">
                       <span class="tkt__t"><span class="num">#1041</span>Aisha K.</span
@@ -213,28 +212,26 @@
             <section class="sec" aria-labelledby="h-today">
               <div class="sec__h">
                 <h2 id="h-today">Today so far</h2>
-                <p>compared with last Thursday at the same time</p>
+                <p>against last Thursday at 11:40</p>
               </div>
               <div class="cols cols--2-1">
                 <div class="card">
                   <div class="kline">
                     <div class="k">
                       <span class="k__l">Sales</span><span class="k__v">CA$953.40</span
-                      ><span class="k__c"
-                        ><b class="up">+14.7%</b> vs CA$831.10 by 11:40 last Thu</span
-                      >
+                      ><span class="k__c"><b class="up">+14.7%</b> vs CA$831.10</span>
                     </div>
                     <div class="k">
                       <span class="k__l">Orders</span><span class="k__v">64</span
-                      ><span class="k__c"><b class="up">+6</b> vs 58 by 11:40 last Thu</span>
+                      ><span class="k__c"><b class="up">+6</b> vs 58</span>
                     </div>
                     <div class="k">
                       <span class="k__l">Average order</span><span class="k__v">CA$14.90</span
-                      ><span class="k__c"><b class="up">+4.0%</b> vs CA$14.33 last Thu</span>
+                      ><span class="k__c"><b class="up">+4.0%</b> vs CA$14.33</span>
                     </div>
                     <div class="k">
                       <span class="k__l">Ready on time</span><span class="k__v">94%</span
-                      ><span class="k__c">60 of 64 · target 90% · last Thu 88%</span>
+                      ><span class="k__c">60 of 64 · was 88%</span>
                     </div>
                   </div>
                   <div class="card__b" style="border-top: 1px solid var(--hairline)">
@@ -244,7 +241,10 @@
                     >
                       <div>
                         <p class="q">Are we ahead of a normal Thursday?</p>
-                        <p>Sales by hour. Yes: every hour so far beat last week.</p>
+                        <p>
+                          Sales by hour. Yes: every full hour beat last week, and 11:00 is on pace
+                          (outline).
+                        </p>
                       </div>
                       <div class="legend">
                         <span><i style="background: var(--ink)"></i>Today</span
@@ -254,8 +254,8 @@
                     <svg class="chart" viewBox="0 0 720 236" role="img" aria-labelledby="ch-t ch-d">
                       <title id="ch-t">Sales by hour, today and last Thursday</title>
                       <desc id="ch-d">
-                        Today is ahead of last Thursday in every hour so far: CA$953.40 by 11:40
-                        against CA$831.10.
+                        Today beat last Thursday in every full hour so far, and the 11:00 hour is on
+                        pace to: CA$953.40 by 11:40 against CA$831.10.
                       </desc>
                       <line class="gl" x1="44" x2="712" y1="208.0" y2="208.0" />
                       <text x="36" y="212.0" text-anchor="end">0</text>
@@ -278,6 +278,9 @@
                       <rect class="today" x="246.2" y="78.9" width="20.6" height="129.1" rx="2" />
                       <text x="256.5" y="228" text-anchor="middle">10:00</text>
                       <rect class="past" x="298.4" y="104.1" width="37.7" height="103.9" rx="3" />
+                      <rect class="proj" x="306.9" y="93.3" width="20.6" height="114.7" rx="2">
+                        <title>On pace for CA$181.05 this hour</title>
+                      </rect>
                       <rect class="today" x="306.9" y="131.6" width="20.6" height="76.4" rx="2" />
                       <text x="317.3" y="228" text-anchor="middle">11:00</text>
                       <rect class="past" x="359.2" y="82.6" width="37.7" height="125.4" rx="3" />

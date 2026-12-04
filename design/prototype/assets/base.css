@@ -193,22 +193,15 @@ ol {
 }
 .appicon {
   --s: 40px;
-  display: inline-grid;
-  place-items: center;
+  display: inline-block;
   width: var(--s);
   height: var(--s);
   border-radius: 23%;
-  background: var(--brand);
+  background: #c8431a url(dalo-icon.svg) center / cover;
   flex: none;
 }
-.appicon::after {
-  content: '';
-  width: 54%;
-  height: 54%;
-  border-radius: 50%;
-  border: calc(var(--s) * 0.14) solid #ffffff;
-  box-sizing: border-box;
-  translate: 0 3%;
+.appicon--mono {
+  background-image: url(dalo-icon-mono.svg);
 }
 
 /* ---------- Buttons: press feedback within one frame ---------- */
@@ -1164,111 +1157,136 @@ html.has-modal {
   color: var(--brand-text);
 }
 
-/* ---------- Photo placeholders: flat-lay plates (prototype only, never shown as real food) ---------- */
+/* ---------- Photos (Unsplash License, see assets/CREDITS.md) ---------- */
 .ph {
-  --table: #e9e1d6;
-  --table2: #ddd2c4;
-  --food: #c98a4b;
-  --food2: #7fa35b;
-  --food3: #f2e3c6;
-  --plate: #fbfaf7;
-  background:
-    radial-gradient(circle at 40% 42%, var(--food2) 2%, transparent 13%),
-    radial-gradient(circle at 60% 60%, var(--food3) 2%, transparent 13%),
-    radial-gradient(circle at 51% 49%, var(--food) 10%, transparent 30%),
-    radial-gradient(circle at 50% 51%, var(--plate) 36%, rgba(0, 0, 0, 0.14) 41%, transparent 50%),
-    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.16), transparent 60%),
-    linear-gradient(150deg, var(--table), var(--table2));
-  background-color: var(--table);
+  background: var(--surface-2) center / cover no-repeat;
+}
+.cover--taqueria .cover__img {
+  background: #2a2420 url(img/cover-taqueria.webp) center / cover no-repeat;
+}
+.cover--cafe .cover__img {
+  background: #2a2420 url(img/cover-cafe.webp) center / cover no-repeat;
+}
+.cover--bakery .cover__img {
+  background: #2a2420 url(img/cover-bakery.webp) center / cover no-repeat;
+}
+.cover--salon .cover__img {
+  background: #2a2420 url(img/cover-salon.webp) center / cover no-repeat;
+}
+.cover--barber .cover__img {
+  background: #2a2420 url(img/cover-barber.webp) center / cover no-repeat;
+}
+.cover--barber2 .cover__img {
+  background: #2a2420 url(img/cover-barber2.webp) center / cover no-repeat;
+}
+.cover--pizza .cover__img {
+  background: #2a2420 url(img/cover-pizza.webp) center / cover no-repeat;
+}
+.cover--jollof .cover__img {
+  background: #2a2420 url(img/cover-jollof.webp) center / cover no-repeat;
+}
+.cover--tyres .cover__img {
+  background: #2a2420 url(img/cover-tyres.webp) center / cover no-repeat;
+}
+.cover--curry .cover__img {
+  background: #2a2420 url(img/cover-curry.webp) center / cover no-repeat;
+}
+.cover--tutor .cover__img {
+  background: #2a2420 url(img/cover-tutor.webp) center / cover no-repeat;
+}
+.cover--bike .cover__img {
+  background: #2a2420 url(img/cover-bike.webp) center / cover no-repeat;
 }
 .ph--pastor {
-  --food: #c4612e;
-  --food2: #6e9a3a;
-  --food3: #f5d36b;
-  --table: #2e2a27;
-  --table2: #3e3631;
+  background-image: url(img/pastor.webp);
 }
 .ph--suadero {
-  --food: #8c5a35;
-  --food2: #7ba246;
-  --food3: #efe6d2;
-  --table: #3a2f2a;
-  --table2: #4a3b33;
+  background-image: url(img/suadero.webp);
 }
 .ph--gringa {
-  --food: #e7c98a;
-  --food2: #c4612e;
-  --food3: #f7efd9;
-  --table: #c9b79f;
-  --table2: #b9a68c;
+  background-image: url(img/gringa.webp);
 }
 .ph--flor {
-  --food: #e9b847;
-  --food2: #6e8f3a;
-  --food3: #f3e5bc;
-  --table: #d7d0c4;
-  --table2: #c7bfb1;
+  background-image: url(img/flor.webp);
+}
+.ph--costra {
+  background-image: url(img/costra.webp);
 }
 .ph--jamaica {
-  --food: #8e1f3b;
-  --food2: #b63b57;
-  --food3: #f1d4da;
-  --plate: #e9f0f2;
-  --table: #dcd6cf;
-  --table2: #cfc8bf;
+  background-image: url(img/jamaica.webp);
 }
 .ph--horchata {
-  --food: #efe6d6;
-  --food2: #b88a5a;
-  --food3: #ffffff;
-  --plate: #e9f0f2;
-  --table: #8c6f55;
-  --table2: #7a604a;
+  background-image: url(img/horchata.webp);
 }
 .ph--flan {
-  --food: #e3a447;
-  --food2: #8c4a1e;
-  --food3: #f6dfa6;
-  --table: #e8ded2;
-  --table2: #d9cdbe;
+  background-image: url(img/flan.webp);
 }
 .ph--latte {
-  --food: #e7d3b7;
-  --food2: #b9875a;
-  --food3: #f6eee2;
-  --plate: #f4f4f2;
-  --table: #3c4a41;
-  --table2: #2f3b33;
+  background-image: url(img/latte.webp);
+}
+.ph--oat {
+  background-image: url(img/oat.webp);
+}
+.ph--iced {
+  background-image: url(img/iced.webp);
+}
+.ph--cortado {
+  background-image: url(img/cortado.webp);
+}
+.ph--croissant {
+  background-image: url(img/croissant.webp);
+}
+.ph--banana {
+  background-image: url(img/banana.webp);
 }
 .ph--sandwich {
-  --food: #e5b65e;
-  --food2: #6c9440;
-  --food3: #f3e1b0;
-  --table: #d9d2c8;
-  --table2: #ccc3b7;
-}
-.ph--tart {
-  --food: #b8742e;
-  --food2: #6b3a14;
-  --food3: #e9c27c;
-  --table: #e7e1d8;
-  --table2: #d8d0c4;
-}
-.ph--bread {
-  --food: #b9813f;
-  --food2: #8a5523;
-  --food3: #e9cb92;
-  --plate: #efe8da;
-  --table: #e9e3d9;
-  --table2: #dad2c5;
+  background-image: url(img/sandwich.webp);
 }
 .ph--jar {
-  --food: #f2ead8;
-  --food2: #d8c9a8;
-  --food3: #ffffff;
-  --plate: #dce3e6;
-  --table: #cfc6b8;
-  --table2: #bfb5a6;
+  background-image: url(img/jar.webp);
+}
+.ph--loaf {
+  background-image: url(img/loaf.webp);
+}
+.ph--banneton {
+  background-image: url(img/banneton.webp);
+}
+.ph--suya {
+  background-image: url(img/suya.webp);
+}
+.ph--puff {
+  background-image: url(img/puff.webp);
+}
+.ph--plantain {
+  background-image: url(img/plantain.webp);
+}
+.ph--jollof {
+  background-image: url(img/jollof.webp);
+}
+
+.ph--cover-jollof {
+  background-image: url(img/cover-jollof.webp);
+}
+.ph--cover-bike {
+  background-image: url(img/cover-bike.webp);
+}
+.ph--cover-taqueria {
+  background-image: url(img/cover-taqueria.webp);
+}
+.ph--cover-cafe {
+  background-image: url(img/cover-cafe.webp);
+}
+.ph--cover-bakery {
+  background-image: url(img/cover-bakery.webp);
+}
+.ph--cover-salon {
+  background-image: url(img/cover-salon.webp);
+}
+.ph--cover-barber {
+  background-image: url(img/cover-barber.webp);
+}
+.ph--cover-pizza {
+  background-image: url(img/cover-pizza.webp);
 }
 
 .cover {
@@ -1281,36 +1299,6 @@ html.has-modal {
 .cover__img {
   position: absolute;
   inset: 0;
-}
-.cover--taqueria .cover__img {
-  background:
-    radial-gradient(60% 70% at 78% 30%, rgba(255, 170, 70, 0.55), transparent 60%),
-    radial-gradient(40% 45% at 22% 70%, rgba(200, 60, 30, 0.55), transparent 70%),
-    radial-gradient(18% 22% at 60% 72%, rgba(255, 220, 140, 0.65), transparent 70%),
-    radial-gradient(10% 12% at 35% 28%, rgba(255, 235, 190, 0.7), transparent 70%),
-    radial-gradient(90% 90% at 50% 110%, #1d1612, transparent),
-    linear-gradient(160deg, #5a2e1c, #2a1a12 60%, #171110);
-}
-.cover--cafe .cover__img {
-  background:
-    radial-gradient(50% 60% at 70% 35%, rgba(245, 222, 186, 0.7), transparent 65%),
-    radial-gradient(30% 40% at 25% 65%, rgba(120, 160, 120, 0.55), transparent 70%),
-    radial-gradient(14% 18% at 52% 62%, rgba(255, 250, 240, 0.8), transparent 70%),
-    linear-gradient(160deg, #50624f, #2c3a30 70%);
-}
-.cover--bakery .cover__img {
-  background:
-    radial-gradient(45% 55% at 65% 45%, rgba(233, 190, 120, 0.8), transparent 65%),
-    radial-gradient(30% 35% at 25% 60%, rgba(190, 130, 70, 0.7), transparent 70%),
-    radial-gradient(70% 60% at 50% 0%, rgba(255, 244, 225, 0.55), transparent 70%),
-    linear-gradient(170deg, #8a6a4c, #4b3829 75%);
-}
-.cover--salon .cover__img {
-  background:
-    radial-gradient(45% 55% at 70% 40%, rgba(240, 190, 210, 0.55), transparent 65%),
-    radial-gradient(35% 45% at 25% 60%, rgba(160, 80, 140, 0.6), transparent 70%),
-    radial-gradient(12% 15% at 55% 30%, rgba(255, 240, 230, 0.8), transparent 70%),
-    linear-gradient(160deg, #5b2850, #2b1428 75%);
 }
 
 /* ---------- Prototype control bar (not product UI) ---------- */
@@ -1547,7 +1535,8 @@ body.shot .proto {
 .store .badge--accent {
   color: var(--accent-text);
 }
-.store h1,
+.store .identity h1,
+.store .bizhead h1,
 .store .identity__name,
 .store .pname {
   font-family: var(--font-display);
@@ -1603,4 +1592,355 @@ body.shot .proto {
 }
 [dir='rtl'] .info__v {
   unicode-bidi: plaintext;
+}
+/* One radio everywhere: a ring at rest; checked = a thick accent ring around a surface dot. */
+.choice input:checked + .choice__ctl--radio {
+  background: var(--surface);
+  border-width: 7px;
+  border-color: var(--accent-line);
+}
+/* Tiles in one row share one height, whatever their content. */
+.tile {
+  display: grid;
+}
+.tile label {
+  height: 100%;
+  text-align: center;
+}
+/* Segment labels never wrap: they shorten with an ellipsis and keep their full text in the title. */
+.segmented label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* ---------- Business marks (fictional sample logos) ----------
+   A white monoline glyph on the business colour (a background image, so it also works from file://);
+   the initials stay in the markup as the text fallback, but are not drawn. */
+.bmark {
+  position: relative;
+  color: transparent !important;
+  font-size: 0 !important;
+  background: var(--c, var(--accent));
+}
+.bmark::before {
+  content: '';
+  position: absolute;
+  inset: 20%;
+  background: var(--g) center / contain no-repeat;
+}
+.bmark--tres-comales {
+  --g: url(marks/tres-comales.svg);
+}
+.bmark--larch-lane {
+  --g: url(marks/larch-lane.svg);
+}
+.bmark--hollow-oak {
+  --g: url(marks/hollow-oak.svg);
+}
+.bmark--irisi {
+  --g: url(marks/irisi.svg);
+}
+.bmark--little-jollof {
+  --g: url(marks/little-jollof.svg);
+}
+.bmark--northway-bike {
+  --g: url(marks/northway-bike.svg);
+}
+.bmark--kettle-kiln {
+  --g: url(marks/kettle-kiln.svg);
+}
+.bmark--fade-theory {
+  --g: url(marks/fade-theory.svg);
+}
+.bmark--mare-nostro {
+  --g: url(marks/mare-nostro.svg);
+}
+.bmark--northway-tyres {
+  --g: url(marks/northway-tyres.svg);
+}
+.bmark--saffron-lane {
+  --g: url(marks/saffron-lane.svg);
+}
+.bmark--green-mile {
+  --g: url(marks/green-mile.svg);
+}
+.bmark--ridley-cuts {
+  --g: url(marks/ridley-cuts.svg);
+}
+
+/* ---------- Printed menu (sample paper menu used by the menu-import screens) ----------
+   Typeset in the house's own print style: serif, dotted leaders, prices in whole pesos. Sized in em
+   so one block renders as a thumbnail, a review source or a camera page. */
+.pmenu {
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  color: #2b2118;
+  background: #f6f0e4;
+  background-image:
+    radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.55), transparent 60%),
+    radial-gradient(90% 70% at 90% 100%, rgb(120 90 50 / 0.1), transparent 70%);
+  padding: 1.6em 1.5em;
+  line-height: 1.25;
+  height: 100%;
+  overflow: hidden;
+  text-align: start;
+}
+.pmenu__brand {
+  font-size: 1.55em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.pmenu__sub {
+  font-size: 0.8em;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #7a5a3a;
+  margin-bottom: 0.9em;
+}
+.pmenu h4 {
+  font-size: 0.95em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8c2a16;
+  margin: 0.9em 0 0.35em;
+  border-bottom: 1px solid rgb(140 42 22 / 0.35);
+  padding-bottom: 0.2em;
+}
+.pmenu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pmenu li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: 0.92em;
+  padding: 0.18em 0.3em;
+  margin-inline: -0.3em;
+  border-radius: 0.25em;
+}
+.pmenu li span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pmenu li small {
+  font-size: 0.82em;
+  color: #7a5a3a;
+  font-style: italic;
+}
+.pmenu li::after {
+  content: '';
+  order: 1;
+  flex: 1;
+  border-bottom: 1.5px dotted rgb(43 33 24 / 0.45);
+  transform: translateY(-0.25em);
+  min-width: 1em;
+}
+.pmenu li b {
+  order: 2;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.pmenu li.blur b {
+  filter: blur(0.06em);
+  opacity: 0.8;
+}
+.pmenu li.f {
+  background: rgb(255 211 77 / 0.42);
+}
+.pmenu li.hl {
+  outline: 0.14em solid #c27803;
+  background: rgb(255 211 77 / 0.25);
+}
+.pmenu__note {
+  font-size: 0.74em;
+  font-style: italic;
+  color: #7a5a3a;
+  margin-top: 0.3em;
+}
+/* Disabled buttons: muted fill with readable text (at least 4.5:1), never a washed-out primary. */
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  background: var(--surface-3);
+  color: var(--text-2);
+  border-color: transparent;
+  opacity: 1;
+  cursor: not-allowed;
+}
+/* Dark: the selected segment rises above its track (lighter), never sinks into it. */
+[data-theme='dark'] .segmented {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+[data-theme='dark'] .segmented input:checked + label {
+  background: var(--surface-3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+h1,
+h2,
+.t-xl,
+.t-2xl {
+  text-wrap: balance;
+}
+[dir='rtl'] svg:has(> use[href='#i-arrow-up-right']) {
+  transform: scaleX(-1);
+}
+
+/* ---------- Business logos (fictional) ----------
+   Each sample business has an SVG logo in assets/logos/; lists use the business's own photo.
+   Pictogram marks (assets/marks/) remain only as a fallback for businesses with neither. */
+.soon__logo--ph {
+  background-color: var(--surface-2);
+  background-size: cover;
+  background-position: center;
+}
+.work {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.work .ph {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-sm);
+}
+.ph--work-beads {
+  background-image: url(img/work-beads.webp);
+}
+.ph--work-cornrows {
+  background-image: url(img/work-cornrows.webp);
+}
+.ph--work-knotless {
+  background-image: url(img/work-knotless.webp);
+}
+.ph--work-twobraids {
+  background-image: url(img/work-twobraids.webp);
+}
+.ph--cover-tyres {
+  background-image: url(img/cover-tyres.webp);
+}
+.ph--cover-curry {
+  background-image: url(img/cover-curry.webp);
+}
+.ph--cover-tutor {
+  background-image: url(img/cover-tutor.webp);
+}
+.ph--cover-barber2 {
+  background-image: url(img/cover-barber2.webp);
+}
+@media (min-width: 1024px) {
+  dialog.sheet::backdrop {
+    background: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+}
+
+/* Business logos are artwork files: fixed colours, never themed by the accent, cropped by the tile. */
+img.logo,
+img.mlogo,
+img.biz__logo,
+img.avatar2 {
+  object-fit: cover;
+  overflow: hidden;
+  background: none;
+  display: block;
+}
+
+/* Platform display face: page titles and big figures on platform surfaces (dashboard, app chrome,
+   kitchen, onboarding, marketplace, these prototype pages). Never on a business's own storefront. */
+.pagehead h1,
+.kpi__v,
+.plan__price,
+.ticket__no,
+.onb h1,
+.ltitle,
+.mk-title,
+.napp .eta__v,
+body:not(.store):not(.admin):not(.kds):not(.onb) h1,
+body:not(.store):not(.admin):not(.kds):not(.onb) h2 {
+  font-family: var(--font-platform);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.ltitle,
+.onb h1,
+.mk-title {
+  font-weight: 800;
+}
+
+/* Allergy: a filled block with a label, the same on phone, kitchen display and dashboard. */
+.allergy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--allergen);
+  color: var(--allergen-ink);
+  font-weight: 700;
+  font-size: 0.875em;
+  line-height: 1.35;
+}
+.allergy .icon {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+.allergy b {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.86em;
+}
+.allergy--block {
+  display: flex;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: var(--r-xs, 6px);
+  font-size: var(--t-md);
+}
+.allergy--block .icon {
+  margin-top: 0.2em;
+}
+.allergy--tag {
+  padding: 1px 6px;
+  font-size: 11px;
+  margin-inline-start: 6px;
+  vertical-align: 1px;
+}
+
+/* Sharp at 1440 and on 2x screens: the hero and the item sheet use sources sized for where they show. */
+.cover--taqueria .cover__img {
+  background-image: image-set(url(img/cover-taqueria.webp) 1x, url(img/cover-taqueria@2x.webp) 2x);
+}
+.isheet__media.ph--pastor {
+  background-image: url(img/pastor-wide.webp);
+}
+
+/* One selection language on customer pages: a single choice among short options (tip, category, day,
+   time) fills with the business colour; a selected card (payment method, service) gets an ink border
+   and a filled radio. */
+.store .chip[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+.tile input:checked + label {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+.tile input:checked + label small {
+  color: inherit;
+  opacity: 0.85;
+}
+/* Long labels (other languages): tip options fold to two per row instead of clipping. */
+.tiles--fold {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

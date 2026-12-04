@@ -10,11 +10,13 @@ import * as appSchema from './schema/index.js';
 
 /**
  * Creates an empty database, runs every migration on it as app_owner, calls `fn` with a
- * connection to it, then drops it.
+ * connection to it, then drops it. The database is dropped even if `fn` fails or its connections
+ * do not close in `closeTimeoutMs`; `fn`'s own error wins over a close error.
  */
 export async function replayMigrations<T>(
   adminUrl: string,
   fn: (db: NodePgDatabase, owner: pg.Pool) => Promise<T>,
+  { closeTimeoutMs }: { closeTimeoutMs?: number } = {},
 ): Promise<T> {
   const name = `pt_replay_${randomId()}`;
   await withAdmin(adminUrl, async (client) => {
@@ -23,13 +25,34 @@ export async function replayMigrations<T>(
   });
   const ownerUrl = roleUrl(adminUrl, 'app_owner', name);
   const owner = createPool({ connectionString: ownerUrl, max: 2 });
+  // Closes the pool and drops the database whatever happened; returns the close error, if any.
+  const cleanUp = async (): Promise<unknown> => {
+    const closeError = await closePool(
+      owner,
+      closeTimeoutMs === undefined ? {} : { timeoutMs: closeTimeoutMs },
+    ).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    await withAdmin(adminUrl, (client) => dropDatabase(client, name));
+    return closeError;
+  };
+  let value: T;
   try {
     await runMigrations(ownerUrl);
-    return await fn(drizzle({ client: owner }), owner);
-  } finally {
-    await closePool(owner);
-    await withAdmin(adminUrl, (client) => dropDatabase(client, name));
+    value = await fn(drizzle({ client: owner }), owner);
+  } catch (error) {
+    // fn's own error is the one that matters: a close or drop failure must not replace it.
+    await cleanUp().catch(() => undefined);
+    throw error;
   }
+  const closeError = await cleanUp();
+  if (closeError !== undefined) {
+    throw new Error('replayMigrations(): the database connections did not close', {
+      cause: closeError,
+    });
+  }
+  return value;
 }
 
 /**

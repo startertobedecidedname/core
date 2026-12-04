@@ -51,12 +51,16 @@ export function useTestDatabase(): TestDatabase {
     const all = [...pools.values()];
     pools.clear();
     db = undefined;
-    await Promise.all(all.map((p) => closePool(p)));
+    // The database is dropped even if a pool fails to close; then the close error is reported.
+    const closed = await Promise.allSettled(all.map((p) => closePool(p)));
     if (name !== undefined) {
       const fileDb = name;
       name = undefined;
       await withAdmin(adminUrl, (client) => dropDatabase(client, fileDb));
     }
+    const failed = closed.find((r) => r.status === 'rejected');
+    if (failed)
+      throw new Error('useTestDatabase(): a pool did not close', { cause: failed.reason });
   });
 
   const ready = (): string => {

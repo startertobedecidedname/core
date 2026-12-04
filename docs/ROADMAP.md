@@ -258,8 +258,8 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 - *Accept:* DST tests for Lisbon and Austin. The storefront refuses an order outside the hours (API test).
 
 **P1-06 Tax rates.**
-- Business-defined rates (name, bps, inclusive or exclusive), assigned per item or category, with a default and a rounding mode.
-- *Accept:* inclusive and exclusive totals are correct for EUR and JPY. The rate is snapshotted on the order.
+- Business-defined rates (name, rate in integer parts per million, inclusive or exclusive; 8.875% = 88 750 ppm, see ARCHITECTURE §4), assigned per item or category, with a default and a rounding mode.
+- *Accept:* inclusive and exclusive totals are correct for EUR and JPY, including a rate that basis points cannot express (8.875%). The rate is snapshotted on the order.
 
 **P1-07 Pricing engine.**
 - Lines with options, business discounts, the delivery or shipping charge, tax, the fee (`fee.bps` over the base from PRODUCT §3), an optional tip and the grand total. The whole quote is returned with its components.

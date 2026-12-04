@@ -99,11 +99,12 @@ Package rules:
   - `amountMinor` is an **integer** in the currency's minor unit (USD cents, JPY yen, KWD fils).
   - It is asserted with `Number.isSafeInteger`, and stored as `bigint` with a `char(3)` currency column next to it.
 - **Never floats.** No `parseFloat`, `toFixed`, `* 0.08` or `Math.round(x * 100)` on money. A census enforces this.
-- Percentages are integer **basis points**: 8% = `800`. A fee is computed as:
+- Fee percentages are integer **basis points**: 8% = `800`. A fee is computed as:
   ```
   roundHalfUp(baseMinor * bps / 10000)
   ```
   using bigint math inside `packages/money`.
+- **Tax rates** are integer **parts per million** (ppm), because real rates need more precision than basis points: 8.875% = `88750`. Tax is computed with `multiplyRatio(base, ppm, 1000000)` (exclusive) or `multiplyRatio(gross, ppm, 1000000 + ppm)` (inclusive), with the business's rounding mode. (Product-lead ruling, 2026-12-03.)
 - Splitting an amount, such as a refund across lines, uses `allocate()`, which distributes the remainders deterministically so that the parts always sum to the whole.
 - **Currency table:** ISO 4217 code → minor-unit exponent (0, 2 or 3), kept in `packages/money/currencies.ts` with tests.
   - Provider quirks are translated **only inside the adapter**. For example, a provider may want a zero-decimal currency in a different unit, or require some amounts to be multiples of 100.
@@ -149,7 +150,7 @@ Package rules:
   - Strict validation applies only to `countryCode`.
   - Display follows a per-country format table; addresses are never re-ordered on save.
 - **Tax:**
-  - Each business defines tax rates (name, rate in bps, inclusive or exclusive) and assigns them per item or category, with a business default.
+  - Each business defines tax rates (name, rate in ppm, inclusive or exclusive) and assigns them per item or category, with a business default.
   - Tax is computed per line, with the rounding mode set per business.
   - The rates are snapshotted on the order.
   - The platform does not file taxes for businesses.

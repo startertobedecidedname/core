@@ -17,6 +17,8 @@ const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const ALLOWED = new Set([
   'packages/db/src/schema/tenancy.ts',
   'packages/db/src/tenancy/context.ts',
+  // The outbox scan's own setting (ARCHITECTURE §3): set_config, never the tenant setting.
+  'packages/db/src/tenancy/outbox-scan.ts',
 ]);
 
 const FORBIDDEN = /set_config|app\.business_id|TENANT_SETTING/i;

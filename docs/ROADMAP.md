@@ -47,9 +47,10 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 | P0-16 | Design system v1 | web | P0-15 |
 | P0-17 | Census framework and first censuses | quality | P0-02, P0-03 |
 | P0-18 | Observability | infra | P0-09, P0-15 |
-| P0-19 | Environments and deploy pipeline | infra | P0-02, P0-09, P0-12, P0-15 |
+| P0-19 | Environments and deploy pipeline | infra | P0-02, P0-09, P0-12, P0-15, P0-22 |
 | P0-20 | Platform settings and feature flags | db | P0-04, P0-11 |
 | P0-21 | Seed data and dev fixtures | db | P0-04, P0-05, P0-06 |
+| P0-22 | Audit head anchoring | security | P0-11, P0-12 |
 
 **P0-01 Monorepo scaffold.**
 - pnpm workspaces and Turborepo, with the layout from ARCHITECTURE §2: empty packages, each with a `test` script.
@@ -121,6 +122,7 @@ All contact details in seed data are fictional: `example.com` addresses and rese
   - A `staff` user cannot open billing or payments routes; each refusal is its own test.
   - Sessions can be revoked.
   - The login and magic-link routes are rate-limited.
+  - Sign-ins and other events with no business are audited in the platform chain (ARCHITECTURE §12), never held until a business is known.
   - Two reviewers.
 
 **P0-11 Append-only audit log.**
@@ -183,6 +185,12 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 **P0-21 Seed data and dev fixtures.**
 - The six fictional businesses above, with catalogues, hours and staff, through a single `pnpm seed`.
 - *Accept:* the seed is idempotent, and every edge case in the table above is present.
+
+**P0-22 Audit head anchoring.**
+- At least hourly, a job publishes every audit chain head (each business's and the platform chain's) outside the database: to write-once storage with object lock, and to the deploy log.
+- A verifier job checks each chain against its last published head (`verifyAuditChain` with the known head) and alerts on a mismatch: a rewrite or a cut tail.
+- Must land before the first production deploy (product-lead ruling; P0-19 depends on it).
+- *Accept:* a head is published within the hour after an entry. A chain rewritten by the table owner, or cut, after its head was published raises an alert (tested). A published head cannot be overwritten or deleted before its retention ends.
 
 ---
 

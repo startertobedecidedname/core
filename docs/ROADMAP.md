@@ -262,13 +262,13 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 - *Accept:* DST tests for Lisbon and Austin. The storefront refuses an order outside the hours (API test).
 
 **P1-06 Tax rates.**
-- Business-defined rates (name, `rate_ppm` in integer parts per million from 0 to 1000000, inclusive or exclusive; 8.875% = `88750`; ARCHITECTURE §4), assigned per item or category, with a default and a rounding mode. Branded `Ppm` and `Bps` types and named helpers keep the two units apart.
+- Business-defined rates (name, `rate_ppm` in integer parts per million from 0 to 1000000, inclusive or exclusive; 8.875% = `88750`; ARCHITECTURE §4), assigned per item or category, with a default and a rounding mode. Branded `Ppm` and `Bps` types and a named tax helper that takes all of a line's rates keep the two units apart and check the range.
 - *Accept:*
   - Inclusive and exclusive totals are correct for EUR, JPY and KWD, including a rate that basis points cannot express (8.875%).
-  - Two inclusive rates on one line each use the sum of the rates in the denominator, and line price = net + both taxes exactly.
-  - Tax is rounded per line: a snapshot with three lines whose unrounded taxes would round differently as a total.
-  - A rate below 0, above 1000000, or typed with more than 4 percent decimals is refused (API test and database `CHECK`).
-  - The rate is snapshotted on the order.
+  - Two inclusive rates on one line each use the sum of the rates in the denominator, and the net is the gross minus both rounded taxes, so net plus taxes equals the gross exactly.
+  - Tax is rounded per line: in a snapshot of three lines, the order's tax equals the sum of the rounded line taxes, which differs from rounding the tax on the order total.
+  - A rate below 0 or above 1000000 is refused (API test and database `CHECK`). A typed percent with more than 4 decimals, or with a separator the locale would not use, is refused (form parser test, including a decimal-comma locale).
+  - The order snapshots each line's rates (name, ppm, inclusive or exclusive), the rounding mode and every computed tax amount; a placed order is never recomputed.
 
 **P1-07 Pricing engine.**
 - Lines with options, business discounts, the delivery or shipping charge, tax, the fee (`fee.bps` over the base from PRODUCT §3), an optional tip and the grand total. The whole quote is returned with its components.

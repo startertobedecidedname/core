@@ -185,7 +185,7 @@ How a platform connects a business's **own** account. The platform takes no appl
 - **TaxJar:** still running, now the US filing partner inside Stripe Tax. https://www.taxjar.com/blog/how-taxjar-and-stripe-tax-work-together
 - **Avalara AvaTax:** API-based, works with any payment provider, with a certified-integration programme. https://www.avalara.com/us/en/partners/welcome.html
 - **Quaderno** (works with any provider; 150+ countries, vendor claim): https://support.quaderno.io/article/1315-supported-jurisdictions. **Fonoa** (API-first, vendor claims): https://fonoa.com/platform/tax. **Anrok:** https://www.anrok.com/integrations
-- **Decision:** the default stays business-defined tax rates (ARCHITECTURE §6); the platform does not file taxes. A tax engine is an **optional per-business connector** for businesses in supported countries that ask for automatic rates. The computed rates are snapshotted on the order like manual ones, in ppm (ARCHITECTURE §4); how an engine's own tax amounts are reconciled with the per-line ppm math is settled in INT-19.
+- **Decision:** the default stays business-defined tax rates (ARCHITECTURE §6); the platform does not file taxes. A tax engine is an **optional per-business connector** for businesses in supported countries that ask for automatic rates. The computed rates are snapshotted on the order like manual ones, in ppm where the engine's rate fits exactly (ARCHITECTURE §4). INT-19 settles how an engine's own tax amounts and any rate finer than 1 ppm are kept (the engine's amounts snapshotted, or the rate refused), never rounded silently.
 
 ---
 

@@ -23,10 +23,14 @@ const SEED_DATABASE_MARKER = 'platform development database, created by pnpm see
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '[::1]', 'localhost']);
 
-/** True if `url` connects to this machine: a loopback host, or a Unix socket folder. */
+/**
+ * True if `url` connects to this machine: a loopback host, or a Unix socket folder. Judged on the
+ * host pg will really use, which fills a missing one from PGHOST, as well as on the URL itself.
+ */
 function isLocalServer(url: string): boolean {
   const parsed = new URL(url);
-  const hosts = [parsed.hostname, ...parsed.searchParams.getAll('host')];
+  const resolved = new pg.Client({ connectionString: url }).host;
+  const hosts = [parsed.hostname, ...parsed.searchParams.getAll('host'), resolved];
   return hosts.every((h) => h === '' || h.startsWith('/') || LOOPBACK.has(h.toLowerCase()));
 }
 

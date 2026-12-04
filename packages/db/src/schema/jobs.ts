@@ -37,18 +37,19 @@ export const jobOutbox = pgTable(
     /** Ids and codes only, never personal data (ARCHITECTURE §11). */
     payload: jsonb('payload').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    /** When the relay handed the row to pg-boss (the pg-boss job id is this row's id). */
+    /**
+     * When the relay handed the row to pg-boss (the pg-boss job id is this row's id). A row the
+     * relay cannot hand over yet (a queue or payload shape its release does not know, mid-deploy)
+     * stays pending, never refused: a later relay that knows it sends it.
+     */
     relayedAt: timestamp('relayed_at', { withTimezone: true }),
-    /** When the relay refused the row (an unknown queue or an invalid payload), and why. */
-    rejectedAt: timestamp('rejected_at', { withTimezone: true }),
-    rejectCode: text('reject_code'),
   },
   (t) => [
     // Also the tenant index: its first column is business_id.
     unique('job_outbox_business_queue_key').on(t.businessId, t.queue, t.key),
     index('job_outbox_pending')
-      .on(t.businessId)
-      .where(sql`relayed_at is null and rejected_at is null`),
+      .on(t.businessId, t.createdAt)
+      .where(sql`relayed_at is null`),
     // Business queues only: platform queues and dead-letter queues are never enqueued from a
     // business transaction.
     check(
@@ -60,20 +61,16 @@ export const jobOutbox = pgTable(
       'job_outbox_payload_object',
       sql`jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 4096`,
     ),
-    check(
-      'job_outbox_one_outcome',
-      sql`(relayed_at is null or rejected_at is null) and ((rejected_at is null) = (reject_code is null))`,
-    ),
-    check('job_outbox_reject_code_format', sql`reject_code ~ '^[a-z][a-z_]{0,63}$'`),
     tenantPolicy('business_id'),
-    // A named exception to the tenant template (ARCHITECTURE §3, registry.ts): the relay finds which
-    // businesses have pending rows. It reads only pending rows, and moves them inside each
-    // business's own context.
+    // A named lookup before a business context exists (ARCHITECTURE §3, registry.ts): the relay
+    // finds which businesses have pending rows. Keyed on its own transaction-local setting, which
+    // only scanPendingOutbox() in the tenancy module sets, and which returns business ids and
+    // counts only. The rows themselves are read inside each business's own context.
     pgPolicy('job_outbox_relay_scan', {
       as: 'permissive',
       for: 'select',
       to: 'app_platform',
-      using: sql`relayed_at is null and rejected_at is null`,
+      using: sql`current_setting('app.outbox_scan', true) = 'on' and relayed_at is null`,
     }),
   ],
 ).enableRLS();

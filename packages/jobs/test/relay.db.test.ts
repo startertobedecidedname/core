@@ -1,7 +1,8 @@
 // The outbox relay on its own, with no worker running (ROADMAP P0-12): each row becomes a pg-boss
-// job of its own business; a row it cannot relay is rejected with a reason, never dropped; a row
-// pg-boss refuses stays pending, and the business write it came with is untouched.
-import { withBusiness, type Database } from '@platform/db';
+// job of its own business; a row this release cannot send stays pending, never dropped, until a
+// release that can sends it; a row pg-boss refuses stays pending, and the business write it came
+// with is untouched; app_platform finds other businesses' rows only through the scan.
+import { scanPendingOutbox, withBusiness, type Database } from '@platform/db';
 import { createTestBusiness, useTestDatabase } from '@platform/db/testing';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -32,8 +33,8 @@ async function job(id: string) {
 
 async function outboxRow(business: string, id: string) {
   return withBusiness(testDb.db, business, async (ctx) => {
-    const { rows } = await ctx.tx.execute<{ relayed: boolean; reject_code: string | null }>(
-      sql`select relayed_at is not null as relayed, reject_code from job_outbox where id = ${id}`,
+    const { rows } = await ctx.tx.execute<{ relayed: boolean }>(
+      sql`select relayed_at is not null as relayed from job_outbox where id = ${id}`,
     );
     return rows[0];
   });
@@ -65,7 +66,7 @@ describe('relayOutbox()', () => {
     const inA = await enqueue(a, 'o-a');
     const inB = await enqueue(b, 'o-b');
     const errors: Error[] = [];
-    expect(await relay(QUEUE_LIST, errors)).toEqual({ relayed: 2, rejected: 0, failed: 0 });
+    expect(await relay(QUEUE_LIST, errors)).toEqual({ relayed: 2, held: 0, failed: 0 });
     expect(errors).toEqual([]);
     expect(await job(inA.id)).toEqual({
       name: 'test.note',
@@ -75,30 +76,49 @@ describe('relayOutbox()', () => {
       name: 'test.note',
       data: { businessId: b, payload: { orderId: 'o-b' } },
     });
-    expect(await outboxRow(a, inA.id)).toEqual({ relayed: true, reject_code: null });
+    expect(await outboxRow(a, inA.id)).toEqual({ relayed: true });
     // Nothing is left to relay.
-    expect(await relay()).toEqual({ relayed: 0, rejected: 0, failed: 0 });
+    expect(await relay()).toEqual({ relayed: 0, held: 0, failed: 0 });
   });
 
-  it('rejects, never drops, a row with an unknown queue or an invalid payload', async () => {
-    const insert = (queue: string, key: string, payload: string) =>
-      withBusiness(testDb.db, a, async (ctx) => {
-        const { rows } = await ctx.tx.execute<{ id: string }>(
-          sql`insert into job_outbox (business_id, queue, key, payload)
-              values (${a}, ${queue}, ${key}, ${payload}::jsonb) returning id`,
-        );
-        return rows[0]?.id ?? '';
-      });
-    const unknown = await insert('test.unknown', 'u', '{}');
-    const invalid = await insert('test.note', 'i', '{"orderId":"Has Spaces"}');
-    expect(await relay()).toEqual({ relayed: 0, rejected: 2, failed: 0 });
-    expect(await outboxRow(a, unknown)).toEqual({ relayed: false, reject_code: 'unknown_queue' });
-    expect(await outboxRow(a, invalid)).toEqual({
-      relayed: false,
-      reject_code: 'invalid_payload',
-    });
-    expect(await job(unknown)).toBeUndefined();
-    expect(await job(invalid)).toBeUndefined();
+  it('leaves a row of a queue this release does not know pending; a release that knows it sends it', async () => {
+    // A rolling deploy: a newer API enqueued for a queue an older worker does not have.
+    const newer = defineQueue('test.newer', { scope: 'business', parse: notePayload });
+    const { id } = await withBusiness(testDb.db, a, (ctx) =>
+      enqueueJob(ctx, newer, { orderId: 'o-newer' }, { key: 'o-newer' }),
+    );
+    // A row of a known queue in the same business is relayed; the unknown one is not even read
+    // (it is not a held payload: it waits in the backlog).
+    const known = await withBusiness(testDb.db, a, (ctx) =>
+      enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o-known' }, { key: 'o-known' }),
+    );
+    expect(await relay()).toEqual({ relayed: 1, held: 0, failed: 0 });
+    expect(await outboxRow(a, known.id)).toEqual({ relayed: true });
+    expect(await outboxRow(a, id)).toEqual({ relayed: false });
+    expect(await job(id)).toBeUndefined();
+    // The newer worker creates its queue before it relays.
+    await boss.createQueue('test.newer');
+    expect(await relay([...QUEUE_LIST, newer])).toEqual({ relayed: 1, held: 0, failed: 0 });
+    expect(await outboxRow(a, id)).toEqual({ relayed: true });
+    expect((await job(id))?.name).toBe('test.newer');
+  });
+
+  it('holds, never drops, a row whose payload this release cannot parse; a release that can sends it', async () => {
+    // A newer release widened the payload: an older parser refuses it, a newer one accepts it.
+    const { rows } = await withBusiness(testDb.db, b, (ctx) =>
+      ctx.tx.execute<{ id: string }>(
+        sql`insert into job_outbox (business_id, queue, key, payload)
+            values (${b}, 'test.note', 'wider', '{"orderId":"o-wide","extra":1}'::jsonb)
+            returning id`,
+      ),
+    );
+    const id = rows[0]?.id ?? '';
+    expect(await relay()).toEqual({ relayed: 0, held: 1, failed: 0 });
+    expect(await relay()).toEqual({ relayed: 0, held: 1, failed: 0 });
+    expect(await outboxRow(b, id)).toEqual({ relayed: false });
+    const wider = { ...TEST_QUEUES.note, parse: (p: unknown) => p as { orderId: string } };
+    expect(await relay([wider])).toEqual({ relayed: 1, held: 0, failed: 0 });
+    expect(await outboxRow(b, id)).toEqual({ relayed: true });
   });
 
   it('keeps a row pending while pg-boss refuses it, without failing the business write', async () => {
@@ -109,28 +129,28 @@ describe('relayOutbox()', () => {
     );
     expect(created).toBe(true);
     const errors: Error[] = [];
-    expect(await relay([later], errors)).toEqual({ relayed: 0, rejected: 0, failed: 1 });
+    expect(await relay([later], errors)).toEqual({ relayed: 0, held: 0, failed: 1 });
     expect(errors.map((e) => e.message)).toEqual(['Queue test.later does not exist']);
-    expect(await outboxRow(b, id)).toEqual({ relayed: false, reject_code: null });
+    expect(await outboxRow(b, id)).toEqual({ relayed: false });
     await boss.createQueue('test.later');
-    expect(await relay([later])).toEqual({ relayed: 1, rejected: 0, failed: 0 });
-    expect(await outboxRow(b, id)).toEqual({ relayed: true, reject_code: null });
+    expect(await relay([later])).toEqual({ relayed: 1, held: 0, failed: 0 });
+    expect(await outboxRow(b, id)).toEqual({ relayed: true });
     expect((await job(id))?.name).toBe('test.later');
   });
 
-  it('the database keeps a relay inside one business: FOR UPDATE applies the tenant policy', async () => {
-    // The relay-scan policy shows app_platform every business's pending rows, but only to a plain
-    // SELECT. Locking rows (as the relay does) must also pass the tenant policy, so even a relay
-    // query without its business filter locks only its own business's rows.
+  it('app_platform sees other businesses only through the scan, and then only ids and counts', async () => {
     const enqueue = (business: string, key: string) =>
       withBusiness(testDb.db, business, (ctx) =>
         enqueueJob(ctx, TEST_QUEUES.note, { orderId: key }, { key }),
       );
-    await enqueue(a, 'o-lock-a');
-    await enqueue(b, 'o-lock-b');
+    await enqueue(a, 'o-scope-a');
+    await enqueue(b, 'o-scope-b');
+    // Without the scan's setting, app_platform sees no pending row outside a business context,
+    // and only its own business's inside one, to a plain SELECT and to FOR UPDATE alike.
+    const outside = await platform.query('select 1 from job_outbox');
+    expect(outside.rows).toEqual([]);
     const seen = await withBusiness(relayDb, a, async (ctx) => {
-      const pendingSql = sql`select business_id from job_outbox
-        where relayed_at is null and rejected_at is null`;
+      const pendingSql = sql`select business_id from job_outbox where relayed_at is null`;
       const plain = await ctx.tx.execute<{ business_id: string }>(pendingSql);
       const locked = await ctx.tx.execute<{ business_id: string }>(
         sql`${pendingSql} for update skip locked`,
@@ -140,8 +160,18 @@ describe('relayOutbox()', () => {
         locked: new Set(locked.rows.map((r) => r.business_id)),
       };
     });
-    expect(seen.plain).toEqual(new Set([a, b]));
-    expect(seen.locked).toEqual(new Set([a]));
+    expect(seen).toEqual({ plain: new Set([a]), locked: new Set([a]) });
+    // The scan names both businesses, with counts and ages only.
+    const scanned = await scanPendingOutbox(relayDb, 10, ['test.note']);
+    expect(new Set(scanned.map((x) => x.businessId))).toEqual(new Set([a, b]));
+    for (const row of scanned) {
+      expect(Object.keys(row).sort()).toEqual(['businessId', 'oldestAgeSeconds', 'pending']);
+    }
+    // The setting is transaction-local: it is gone after the scan.
+    const after = await platform.query<{ v: string | null }>(
+      "select current_setting('app.outbox_scan', true) as v",
+    );
+    expect(['', null]).toContain(after.rows[0]?.v);
     await relay();
   });
 

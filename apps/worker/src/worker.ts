@@ -1,7 +1,13 @@
 // Boots the worker: checks its database role, starts pg-boss with every handler and schedule (and
 // the outbox relay), and returns a handle that stops it (running jobs first, then the connections).
 import { closePool, createPool } from '@platform/db';
-import { QUEUES, SCHEDULES, startJobWorker, type Schedule } from '@platform/jobs';
+import {
+  QUEUES,
+  SCHEDULES,
+  startJobWorker,
+  type Schedule,
+  type WorkerSignals,
+} from '@platform/jobs';
 import type pg from 'pg';
 import type { WorkerConfig } from './config.js';
 import { createHandlers } from './handlers.js';
@@ -81,6 +87,8 @@ export async function startWorker(
   config: WorkerConfig,
   options: {
     report: ReportError;
+    /** The worker's signals (counts only): the outbox backlog, held rows, dead letters. */
+    signals: (signals: WorkerSignals) => void;
     /** Tests only: a faster scheduler, and a schedule list of their own. */
     cronMonitorIntervalSeconds?: number;
     schedules?: readonly Schedule[];
@@ -96,11 +104,13 @@ export async function startWorker(
       handlers: createHandlers({ platformDb }),
       schedules: options.schedules ?? SCHEDULES,
       onError: options.report,
+      // The error is the sanitized one stored on the job: a name and a code, never its message.
       onJobFailed: (queue, error) => {
         const reported = new Error(`job failed on ${queue}: ${error.message}`);
         reported.name = error.name;
         options.report(reported);
       },
+      onSignals: options.signals,
       ...(options.cronMonitorIntervalSeconds === undefined
         ? {}
         : { cronMonitorIntervalSeconds: options.cronMonitorIntervalSeconds }),

@@ -6,14 +6,10 @@ CREATE TABLE "job_outbox" (
 	"payload" jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"relayed_at" timestamp with time zone,
-	"rejected_at" timestamp with time zone,
-	"reject_code" text,
 	CONSTRAINT "job_outbox_business_queue_key" UNIQUE("business_id","queue","key"),
 	CONSTRAINT "job_outbox_queue_format" CHECK (queue ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$' and queue !~ '^platform\.' and queue !~ '\.dead$' and length(queue) <= 100),
 	CONSTRAINT "job_outbox_key_format" CHECK (key ~ '^[A-Za-z0-9_.:-]{1,200}$'),
-	CONSTRAINT "job_outbox_payload_object" CHECK (jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 4096),
-	CONSTRAINT "job_outbox_one_outcome" CHECK ((relayed_at is null or rejected_at is null) and ((rejected_at is null) = (reject_code is null))),
-	CONSTRAINT "job_outbox_reject_code_format" CHECK (reject_code ~ '^[a-z][a-z_]{0,63}$')
+	CONSTRAINT "job_outbox_payload_object" CHECK (jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 4096)
 );
 --> statement-breakpoint
 ALTER TABLE "job_outbox" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
@@ -24,21 +20,21 @@ CREATE TABLE "worker_heartbeats" (
 );
 --> statement-breakpoint
 ALTER TABLE "job_outbox" ADD CONSTRAINT "job_outbox_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "job_outbox_pending" ON "job_outbox" USING btree ("business_id") WHERE relayed_at is null and rejected_at is null;--> statement-breakpoint
+CREATE INDEX "job_outbox_pending" ON "job_outbox" USING btree ("business_id","created_at") WHERE relayed_at is null;--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "job_outbox" AS PERMISSIVE FOR ALL TO public USING (business_id = nullif(current_setting('app.business_id', true), '')::uuid) WITH CHECK (business_id = nullif(current_setting('app.business_id', true), '')::uuid);--> statement-breakpoint
-CREATE POLICY "job_outbox_relay_scan" ON "job_outbox" AS PERMISSIVE FOR SELECT TO "app_platform" USING (relayed_at is null and rejected_at is null);--> statement-breakpoint
+CREATE POLICY "job_outbox_relay_scan" ON "job_outbox" AS PERMISSIVE FOR SELECT TO "app_platform" USING (current_setting('app.outbox_scan', true) = 'on' and relayed_at is null);--> statement-breakpoint
 -- Hand-written from here. Replay sees neither grants nor the pgboss schema; the jobs package's tests
 -- check both (packages/jobs/test/privileges.db.test.ts).
 --
 -- The outbox is a tenant table (FORCE, like every tenant table). app_user enqueues in its own
 -- business only (the tenant policy's WITH CHECK) and may not change or remove a row. The worker
--- (app_platform) finds pending rows (job_outbox_relay_scan) and marks them relayed or rejected,
--- inside each business's context.
+-- (app_platform) finds which businesses have pending rows (job_outbox_relay_scan, keyed on its own
+-- setting), then reads them and marks them relayed inside each business's context.
 ALTER TABLE "job_outbox" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 GRANT SELECT ON "job_outbox" TO app_user;--> statement-breakpoint
 GRANT INSERT ("business_id", "queue", "key", "payload") ON "job_outbox" TO app_user;--> statement-breakpoint
 GRANT SELECT ON "job_outbox" TO app_platform;--> statement-breakpoint
-GRANT UPDATE ("relayed_at", "rejected_at", "reject_code") ON "job_outbox" TO app_platform;--> statement-breakpoint
+GRANT UPDATE ("relayed_at") ON "job_outbox" TO app_platform;--> statement-breakpoint
 -- worker_heartbeats (global): the worker (app_platform) records beats, the API (app_user) reads them.
 GRANT SELECT ON "worker_heartbeats" TO app_user;--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE ("beat_at") ON "worker_heartbeats" TO app_platform;--> statement-breakpoint

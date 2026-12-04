@@ -39,6 +39,7 @@ describe('GET /ready with the scheduler check', () => {
         report: (e) => {
           throw e;
         },
+        signals: () => undefined,
         cronMonitorIntervalSeconds: 1,
         schedules: [{ queue: QUEUES.heartbeat, cron: '* * * * * *', secondPrecision: true }],
       },

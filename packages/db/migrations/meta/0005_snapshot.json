@@ -1,5 +1,5 @@
 {
-  "id": "5ca8c603-699d-4f81-b1a9-b4b26527f701",
+  "id": "316f6487-35d1-496f-992c-1690c87f7ad8",
   "prevId": "15642288-1347-4f53-9832-5e8d51a823fc",
   "version": "7",
   "dialect": "postgresql",
@@ -363,18 +363,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "rejected_at": {
-          "name": "rejected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reject_code": {
-          "name": "reject_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -386,10 +374,16 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
-          "where": "relayed_at is null and rejected_at is null",
+          "where": "relayed_at is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -440,7 +434,7 @@
           "to": [
             "app_platform"
           ],
-          "using": "relayed_at is null and rejected_at is null"
+          "using": "current_setting('app.outbox_scan', true) = 'on' and relayed_at is null"
         }
       },
       "checkConstraints": {
@@ -455,14 +449,6 @@
         "job_outbox_payload_object": {
           "name": "job_outbox_payload_object",
           "value": "jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 4096"
-        },
-        "job_outbox_one_outcome": {
-          "name": "job_outbox_one_outcome",
-          "value": "(relayed_at is null or rejected_at is null) and ((rejected_at is null) = (reject_code is null))"
-        },
-        "job_outbox_reject_code_format": {
-          "name": "job_outbox_reject_code_format",
-          "value": "reject_code ~ '^[a-z][a-z_]{0,63}$'"
         }
       },
       "isRLSEnabled": true

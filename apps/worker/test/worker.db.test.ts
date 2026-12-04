@@ -15,7 +15,7 @@ describe('startWorker()', () => {
     const errors: Error[] = [];
     const worker = await startWorker(
       { jobsDatabaseUrl: urlFor('app_platform') },
-      { report: (e) => errors.push(e) },
+      { report: (e) => errors.push(e), signals: () => undefined },
     );
     try {
       const platform = testDb.pool('app_platform');
@@ -45,6 +45,7 @@ describe('startWorker()', () => {
       { jobsDatabaseUrl: urlFor('app_platform') },
       {
         report: (e) => errors.push(e),
+        signals: () => undefined,
         cronMonitorIntervalSeconds: 1,
         schedules: [{ queue: QUEUES.heartbeat, cron: '* * * * * *', secondPrecision: true }],
       },
@@ -63,7 +64,10 @@ describe('startWorker()', () => {
 
   it.each<DbRole>(['app_user', 'app_owner'])('refuses to start as %s', async (role) => {
     await expect(
-      startWorker({ jobsDatabaseUrl: urlFor(role) }, { report: () => undefined }),
+      startWorker(
+        { jobsDatabaseUrl: urlFor(role) },
+        { report: () => undefined, signals: () => undefined },
+      ),
     ).rejects.toThrow(`the worker must connect as app_platform, not ${role}`);
   });
 });

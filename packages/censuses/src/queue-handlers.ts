@@ -31,6 +31,9 @@ const JOBS_MODULE = '@platform/jobs';
 // This file names what it looks for, so its own code is not visited.
 const CENSUS_FILE = 'packages/censuses/src/queue-handlers.ts';
 const ENQUEUE = 'enqueueJob';
+// Where enqueueJob is defined and exported. Everywhere else, the jobs package included, a call
+// must name its queue as QUEUES.<key>, so no helper can pass a hand-built queue through.
+const ENQUEUE_HOME = new Set(['packages/jobs/src/producer.ts', 'packages/jobs/src/index.ts']);
 
 const PG_BOSS_TEXT = /pg-boss/i;
 const JOBS_SQL_TEXT = /\bpgboss\b|job_outbox/i;
@@ -411,7 +414,7 @@ export function checkQueueHandlers(sources: SourceFile[]): Finding[] {
         }
       }
 
-      if (!inJobs) {
+      if (!ENQUEUE_HOME.has(source.path)) {
         if (hidingImportOfJobs(node)) {
           finding(
             source.path,

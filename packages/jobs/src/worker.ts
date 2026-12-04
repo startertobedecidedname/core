@@ -9,7 +9,10 @@
 //    start() refuses a map that does not match the registry at run time too);
 // 3. registers the schedules and removes any schedule no longer in the list. pg-boss sends each
 //    occurrence of a schedule once, however many workers run it;
-// 4. relays the outbox into pg-boss (relay.ts), every `relayIntervalMs`.
+// 4. relays the outbox into pg-boss (relay.ts), every `relayIntervalMs`;
+// 5. reports its signals every `signalIntervalMs`: the outbox backlog (pending rows and the oldest
+//    one's age), rows held back (a payload this release cannot parse), and dead-letter depth. Counts
+//    only; the app logs them, and alerts read them.
 //
 // Handlers must be idempotent: a job can run again after a crash or a timeout. When a job times
 // out, pg-boss fails it and aborts `signal`, but cannot stop the handler: a handler stops its work
@@ -26,7 +29,8 @@ import pg from 'pg';
 import { PgBoss, type Job } from 'pg-boss';
 import { PGBOSS_SCHEMA } from './construction.js';
 import { DEAD_LETTER_RETENTION_SECONDS, type QueueDefinition, type Queues } from './queues.js';
-import { relayOutbox } from './relay.js';
+import { deadLetterDepth } from './dead-letters.js';
+import { outboxBacklog, relayOutbox, type OutboxBacklog } from './relay.js';
 import type { Schedule } from './schedules.js';
 
 /** The data of a business job in pg-boss: its business, and the queue's payload. */
@@ -82,10 +86,26 @@ export interface WorkerOptions<R extends Registry = Queues> {
   readonly cronMonitorIntervalSeconds?: number;
   /** How often the outbox is relayed. Default 1000 ms. */
   readonly relayIntervalMs?: number;
+  /** How often signals are reported. Default 60 000 ms. */
+  readonly signalIntervalMs?: number;
   /** pg-boss 'error' events and relay failures. Never carries job data. */
   readonly onError: (error: Error) => void;
-  /** A handler failed (the job retries or goes to its dead-letter queue). */
-  readonly onJobFailed: (queue: string, error: Error) => void;
+  /**
+   * A handler failed (the job retries or goes to its dead-letter queue). The error is the sanitized
+   * one stored on the job (its name and code only): a handler's message may quote data.
+   */
+  readonly onJobFailed: (queue: string, error: JobFailedError) => void;
+  /** The worker's signals, every `signalIntervalMs`. */
+  readonly onSignals: (signals: WorkerSignals) => void;
+}
+
+/** What an alert reads. Counts and ages only. */
+export interface WorkerSignals {
+  readonly outbox: OutboxBacklog;
+  /** Rows the relay held back since the last report: a payload this release cannot parse. */
+  readonly heldSinceLastReport: number;
+  /** Waiting dead letters per queue name; a queue with none is absent. */
+  readonly deadLetters: Readonly<Record<string, number>>;
 }
 
 export interface RunningWorker {
@@ -212,11 +232,9 @@ export async function startJobWorker<R extends Registry>(
           try {
             await dispatch(queue, handler, job);
           } catch (error) {
-            options.onJobFailed(
-              queue.name,
-              error instanceof Error ? error : new Error(String(error)),
-            );
-            throw sanitized(error);
+            const stored = sanitized(error);
+            options.onJobFailed(queue.name, stored);
+            throw stored;
           }
         },
       );
@@ -239,9 +257,13 @@ export async function startJobWorker<R extends Registry>(
     throw error;
   }
 
+  let held = 0;
   const relayLoop = () => {
     if (stopped) return;
     relaying = relayOutbox(boss, relayDb, queueList, options.onError)
+      .then((result) => {
+        held += result.held;
+      })
       .catch((error: unknown) => {
         options.onError(error instanceof Error ? error : new Error(String(error)));
       })
@@ -251,11 +273,34 @@ export async function startJobWorker<R extends Registry>(
   };
   relayLoop();
 
+  let signalTimer: NodeJS.Timeout | undefined;
+  let signalling: Promise<unknown> = Promise.resolve();
+  const signalLoop = () => {
+    if (stopped) return;
+    signalling = (async () => {
+      const [outbox, deadLetters] = await Promise.all([
+        outboxBacklog(relayDb),
+        deadLetterDepth(relayPool, queueList),
+      ]);
+      const heldSinceLastReport = held;
+      held = 0;
+      options.onSignals({ outbox, heldSinceLastReport, deadLetters });
+    })()
+      .catch((error: unknown) => {
+        options.onError(error instanceof Error ? error : new Error(String(error)));
+      })
+      .finally(() => {
+        if (!stopped) signalTimer = setTimeout(signalLoop, options.signalIntervalMs ?? 60_000);
+      });
+  };
+  signalTimer = setTimeout(signalLoop, options.signalIntervalMs ?? 60_000);
+
   return {
     async stop(timeoutMs = 30_000) {
       stopped = true;
       clearTimeout(relayTimer);
-      await relaying;
+      clearTimeout(signalTimer);
+      await Promise.all([relaying, signalling]);
       try {
         await boss.stop({ graceful: true, timeout: timeoutMs });
       } finally {

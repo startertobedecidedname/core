@@ -42,12 +42,16 @@ export const TENANT_POLICY_EXCEPTIONS: Readonly<Record<string, readonly TenantPo
         name: 'job_outbox_relay_scan',
         cmd: 'r',
         roles: ['app_platform'],
-        using: '((relayed_at IS NULL) AND (rejected_at IS NULL))',
+        using:
+          "((current_setting('app.outbox_scan'::text, true) = 'on'::text) AND (relayed_at IS NULL))",
         check: null,
         reason:
-          'the job relay (ARCHITECTURE §11) finds which businesses have pending outbox rows; it ' +
-          'reads pending rows only (ids and codes, which the job queue holds for every business ' +
-          "anyway) and relays them inside each business's own context. Two reviews (P0-12).",
+          'a lookup before a business context exists (ARCHITECTURE §3): the job relay (§11) finds ' +
+          'which businesses have pending outbox rows. Keyed on its own transaction-local setting, ' +
+          'set only by scanPendingOutbox() (tenancy/outbox-scan.ts), which returns business ids and ' +
+          "counts only; the rows are read inside each business's own context. While the setting " +
+          'is on, the policy itself would show app_platform whole pending rows, payloads included ' +
+          '(the same data its relayed jobs hold); only the scan sets it. Two reviews (P0-12).',
       },
     ],
   };
@@ -76,8 +80,8 @@ export const TENANT_GRANT_EXCEPTIONS: Readonly<Record<string, readonly TenantGra
       role: 'app_platform',
       privileges: ['SELECT', 'UPDATE'],
       reason:
-        'the job relay reads pending rows and marks them relayed or rejected (UPDATE of those ' +
-        'columns only), inside each business own context (ARCHITECTURE §11).',
+        'the job relay reads pending rows and marks them relayed (UPDATE of relayed_at only), ' +
+        "inside each business's own context (ARCHITECTURE §11).",
     },
   ],
 };

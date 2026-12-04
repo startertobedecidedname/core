@@ -111,4 +111,19 @@ describe('jobs tables', () => {
     );
     expect(rows.map((r) => r.column)).toEqual(['business_id', 'key', 'payload', 'queue']);
   });
+
+  it('app_platform may update only relayed_at, and may not insert or delete outbox rows', async () => {
+    const { rows } = await testDb.pool('app_owner').query<{ column: string }>(
+      `select a.attname as column from pg_attribute a
+       where a.attrelid = 'public.job_outbox'::regclass and a.attnum > 0 and not a.attisdropped
+         and has_column_privilege('app_platform', a.attrelid, a.attnum, 'UPDATE')
+       order by a.attname`,
+    );
+    expect(rows.map((r) => r.column)).toEqual(['relayed_at']);
+    const { rows: table } = await testDb.pool('app_owner').query<{ ins: boolean; del: boolean }>(
+      `select has_table_privilege('app_platform', 'public.job_outbox', 'INSERT') as ins,
+              has_table_privilege('app_platform', 'public.job_outbox', 'DELETE') as del`,
+    );
+    expect(table).toEqual([{ ins: false, del: false }]);
+  });
 });

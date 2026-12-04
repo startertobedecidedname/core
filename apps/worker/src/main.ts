@@ -1,5 +1,6 @@
 // The worker process entry point (same image as the API, a different entrypoint): boots from the
 // environment and, on a signal, stops taking jobs, lets running ones finish, and exits.
+import type { WorkerSignals } from '@platform/jobs';
 import { loadWorkerConfig } from './config.js';
 import { startWorker } from './worker.js';
 
@@ -13,7 +14,22 @@ function report(error: Error): void {
   );
 }
 
-const worker = await startWorker(loadWorkerConfig(process.env), { report });
+// One JSON line per signals report: counts and ages only, for alerts to read.
+function signals(s: WorkerSignals): void {
+  process.stdout.write(
+    `${JSON.stringify({
+      level: 'info',
+      source: 'worker',
+      event: 'signals',
+      outboxPending: s.outbox.pending,
+      outboxOldestAgeSeconds: s.outbox.oldestAgeSeconds,
+      outboxHeld: s.heldSinceLastReport,
+      deadLetters: s.deadLetters,
+    })}\n`,
+  );
+}
+
+const worker = await startWorker(loadWorkerConfig(process.env), { report, signals });
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.once(signal, () => {
     const deadline = setTimeout(() => process.exit(1), SHUTDOWN_DEADLINE_MS + 5_000);

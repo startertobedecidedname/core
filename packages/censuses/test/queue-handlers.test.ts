@@ -145,6 +145,16 @@ describe('checkQueueHandlers()', () => {
     ).toEqual(['apps/api/src/more.ts:1 queues/unresolved-producer']);
   });
 
+  it('a helper inside packages/jobs cannot pass a hand-built queue to enqueueJob', () => {
+    const helper =
+      `import { enqueueJob } from './producer.js';\n` +
+      'export const send = (ctx, q, p, o) => enqueueJob(ctx, q, p, o);\n';
+    expect(check({ ...base, 'packages/jobs/src/helper.ts': helper })).toEqual([
+      'packages/jobs/src/helper.ts:1 queues/unresolved-producer',
+      'packages/jobs/src/helper.ts:2 queues/unresolved-producer',
+    ]);
+  });
+
   it('fails closed on a QUEUES that is not the registry', () => {
     for (const text of [
       `import { enqueueJob } from '@platform/jobs';\nconst QUEUES = { orderAccepted: other };`,

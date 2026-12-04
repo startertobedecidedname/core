@@ -9,7 +9,12 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deadLetterDepth } from '../src/dead-letters.js';
 import { enqueueJob } from '../src/producer.js';
-import { startJobWorker, type BusinessJob, type RunningWorker } from '../src/worker.js';
+import {
+  startJobWorker,
+  type BusinessJob,
+  type RunningWorker,
+  type WorkerSignals,
+} from '../src/worker.js';
 import { bareBoss, TEST_QUEUES, urlFor, waitFor, type NotePayload } from './support.js';
 
 const testDb = useTestDatabase();
@@ -19,7 +24,8 @@ let platform: pg.Pool;
 let businessId: string;
 let otherId: string;
 const workerErrors: Error[] = [];
-const failures: { queue: string; message: string }[] = [];
+const failures: { queue: string; name: string; message: string }[] = [];
+const signals: WorkerSignals[] = [];
 const seen: BusinessJob<NotePayload>[] = [];
 const flakyAttempts: { at: number; retryCount: number }[] = [];
 
@@ -44,8 +50,8 @@ async function job(id: string): Promise<JobRow | undefined> {
 /** The outbox row `id`, read inside its business's context (RLS is forced, even on the owner). */
 async function outboxRow(b: string, id: string) {
   return withBusiness(testDb.db, b, async (ctx) => {
-    const { rows } = await ctx.tx.execute<{ relayed: boolean; reject_code: string | null }>(
-      sql`select relayed_at is not null as relayed, reject_code from job_outbox where id = ${id}`,
+    const { rows } = await ctx.tx.execute<{ relayed: boolean }>(
+      sql`select relayed_at is not null as relayed from job_outbox where id = ${id}`,
     );
     return rows[0];
   });
@@ -76,7 +82,9 @@ beforeAll(async () => {
     pollingIntervalSeconds: 0.5,
     relayIntervalMs: 200,
     onError: (e) => workerErrors.push(e),
-    onJobFailed: (queue, e) => failures.push({ queue, message: e.message }),
+    onJobFailed: (queue, e) => failures.push({ queue, name: e.name, message: e.message }),
+    signalIntervalMs: 300,
+    onSignals: (s) => signals.push(s),
     handlers: {
       note: (j) => {
         seen.push(j);
@@ -113,7 +121,7 @@ describe('enqueueJob() inside a business transaction', () => {
       retryCount: 0,
     });
     expect(ran.signal).toBeInstanceOf(AbortSignal);
-    expect(await outboxRow(businessId, result.id)).toEqual({ relayed: true, reject_code: null });
+    expect(await outboxRow(businessId, result.id)).toEqual({ relayed: true });
     await waitFor(
       async () => ((await job(result.id))?.state === 'completed' ? true : undefined),
       'the job to complete',
@@ -247,15 +255,22 @@ describe('the worker', () => {
     const [a, b, c] = flakyAttempts.map((x) => x.at);
     expect((b ?? 0) - (a ?? 0)).toBeGreaterThanOrEqual(950);
     expect((c ?? 0) - (b ?? 0)).toBeGreaterThanOrEqual(1_950);
-    // The failure was reported in full to the worker, and stored on the job as a name only.
+    // The failure is stored on the job, and reported to the worker's log, as a name only: the
+    // handler's message quotes data.
     const failed = await job(id);
     expect(failed).toMatchObject({ state: 'failed', retry_count: 2 });
     expect(JSON.stringify(failed?.output)).not.toMatch(/o-flaky|example|always fails|at /);
     expect(failed?.output).toMatchObject({ name: 'JobFailedError', message: 'Error' });
-    expect(failures).toContainEqual({
-      queue: 'test.flaky',
-      message: 'always fails: order o-flaky, a@example.invalid',
-    });
+    const reported = failures.filter((f) => f.queue === 'test.flaky');
+    expect(reported).toHaveLength(3);
+    expect(reported[0]).toEqual({ queue: 'test.flaky', name: 'JobFailedError', message: 'Error' });
+    expect(JSON.stringify(failures)).not.toMatch(/o-flaky|example|always fails/);
+    // The dead letter reaches the worker's signals.
+    await waitFor(
+      () =>
+        Promise.resolve(signals.some((x) => x.deadLetters['test.flaky'] === 1) ? true : undefined),
+      'the dead letter in the signals',
+    );
   });
 
   it('refuses a platform job whose payload its queue does not accept', async () => {
@@ -266,9 +281,11 @@ describe('the worker', () => {
         () => Promise.resolve(failures.some((f) => f.queue === 'platform.test_idle') || undefined),
         'the bad platform job to fail',
       );
-      expect(failures.find((f) => f.queue === 'platform.test_idle')?.message).toBe(
-        'expected an empty payload',
-      );
+      expect(failures.find((f) => f.queue === 'platform.test_idle')).toEqual({
+        queue: 'platform.test_idle',
+        name: 'JobFailedError',
+        message: 'TypeError',
+      });
       expect((await job(id ?? ''))?.state).not.toBe('completed');
     } finally {
       await boss.stop({ graceful: false });

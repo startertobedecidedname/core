@@ -44,6 +44,7 @@ async function heartbeatWorker(errors: Error[]): Promise<RunningWorker> {
     cronMonitorIntervalSeconds: 1,
     onError: (e) => errors.push(e),
     onJobFailed: (_q, e) => errors.push(e),
+    onSignals: () => undefined,
     handlers: { heartbeat: () => recordHeartbeat(platform) },
   });
   running.push(worker);
@@ -158,6 +159,7 @@ describe('the pg-boss schema (migration 0005)', () => {
           schedules: [],
           onError: () => undefined,
           onJobFailed: () => undefined,
+          onSignals: () => undefined,
           handlers: { heartbeat: () => Promise.resolve() },
         }),
       ).rejects.toThrow('pg-boss database requires migrations');
@@ -174,6 +176,7 @@ describe('the pg-boss schema (migration 0005)', () => {
         schedules: [],
         onError: () => undefined,
         onJobFailed: () => undefined,
+        onSignals: () => undefined,
         handlers: {} as never,
       }),
     ).rejects.toThrow('worker handlers must match the queue registry');
@@ -191,6 +194,7 @@ describe('the pg-boss schema (migration 0005)', () => {
       schedules: [],
       onError: () => undefined,
       onJobFailed: () => undefined,
+      onSignals: () => undefined,
       handlers: { heartbeat: () => Promise.resolve() },
     });
     running.push(worker);
@@ -207,6 +211,7 @@ describe('the pg-boss schema (migration 0005)', () => {
         schedules: [],
         onError: () => undefined,
         onJobFailed: () => undefined,
+        onSignals: () => undefined,
         handlers: { heartbeat: () => Promise.resolve() },
       });
     running.push(await start());

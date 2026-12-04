@@ -104,13 +104,14 @@ Package rules:
   roundHalfUp(baseMinor * bps / 10000)
   ```
   using bigint math inside `packages/money`.
-- Splitting an amount, such as a refund across lines, uses `allocate()`, which distributes the remainders deterministically so that the parts always sum to the whole.
-- **Currency table:** ISO 4217 code → minor-unit exponent (0, 2 or 3), kept in `packages/money/currencies.ts` with tests.
+- Splitting an amount, such as a refund across lines, uses `allocate()`, which distributes the remainders deterministically so that the parts always sum to the whole. The method is largest remainder: each part gets the floor of its exact share, and the leftover units go to the largest fractional remainders, ties to the earlier position.
+- **Rounding** is always explicit: `halfUp` (a tie goes away from zero; the default for fees and tax), `halfDown`, `halfEven`, `up`, `down`, `ceil` and `floor`. Proportional amounts (a fee reversed in proportion to a refund, tax included in a gross price) use `multiplyRatio()`.
+- **Currency table:** ISO 4217 code → minor-unit exponent (0, 2 or 3), kept in `packages/money/src/currencies.ts` with tests. It lists the active currencies of ISO 4217 List One; fund codes, metals and testing codes are excluded.
   - Provider quirks are translated **only inside the adapter**. For example, a provider may want a zero-decimal currency in a different unit, or require some amounts to be multiples of 100.
 - **One currency per business** in v1 (`businesses.currency`). Every order, line, fee and invoice line repeats its currency. Arithmetic on mixed currencies throws.
 - **Totals are frozen at order time.** Prices, options, tax rates, fee bps and rounding are snapshotted on the order. Later edits never change a placed order.
 - **Display:** `Intl.NumberFormat(locale, { style: 'currency', currency })`. The locale comes from the viewer and the currency from the business.
-- **Input:** a locale-aware parser converts the typed text to minor units and refuses more decimals than the currency allows.
+- **Input:** a locale-aware parser converts the typed text to minor units and refuses more decimals than the currency allows. It also refuses grouping that the locale would not write ("1,5" in `en-US` is refused, never read as 15), mixed digit sets, and look-alike separators that could be misread (an ASCII comma is never taken as the Arabic group separator). Some locales write currency amounts with different separators from plain numbers (`en-DE`: `1.234,5` but `KWD 1,234.500`); the parser reads both, and refuses text that the two would read as different amounts. Too many decimals in the convention the viewer sees is always refused, never read the other way as thousands. It never reads an amount that `format()` displays as a different amount. An invalid viewer locale is a typed error, never a crash.
 
 ## 5. Time
 - Instants are `timestamptz` (UTC) in the database and `Temporal.Instant` in code, through `@js-temporal/polyfill` wrapped in `packages/time`. Only `packages/time/src/temporal.ts` imports the polyfill (lint enforces this); everything else imports `Temporal` from `@platform/time`.

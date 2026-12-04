@@ -14,6 +14,7 @@ describe('loadConfig()', () => {
       logLevel: 'info',
       databaseUrl: LOCAL_DB,
       trustProxy: [],
+      trustProxySet: false,
     });
   });
 
@@ -35,6 +36,7 @@ describe('loadConfig()', () => {
       logLevel: 'warn',
       databaseUrl: PROD_DB,
       trustProxy: ['10.0.0.0/8', '192.0.2.7', 'loopback', '2001:db8::/32'],
+      trustProxySet: true,
       brandName: 'Example',
     });
   });
@@ -105,8 +107,31 @@ describe('production boot guards', () => {
       NODE_ENV: 'production',
       DATABASE_URL: PROD_DB,
       BRAND_NAME: 'Example',
+      TRUST_PROXY: 'none',
       ...overrides,
     });
+
+  it('requires an explicit TRUST_PROXY in production: a list, or none', () => {
+    const { TRUST_PROXY: _omit, ...unset } = {
+      NODE_ENV: 'production',
+      DATABASE_URL: PROD_DB,
+      BRAND_NAME: 'Example',
+      TRUST_PROXY: '',
+    };
+    expect(bootGuardViolations(loadConfig(unset))).toEqual([
+      'TRUST_PROXY must be set in production: the proxy list, or none',
+    ]);
+    expect(bootGuardViolations(loadConfig({ ...unset, TRUST_PROXY: '' }))).toEqual([
+      'TRUST_PROXY must be set in production: the proxy list, or none',
+    ]);
+    expect(prod({ TRUST_PROXY: 'none' }).trustProxy).toEqual([]);
+    expect(bootGuardViolations(prod({ TRUST_PROXY: 'none' }))).toEqual([]);
+    expect(prod({ TRUST_PROXY: '10.0.0.0/8' }).trustProxy).toEqual(['10.0.0.0/8']);
+  });
+
+  it('refuses none mixed with proxies', () => {
+    expect(() => prod({ TRUST_PROXY: 'none, 10.0.0.1' })).toThrow(/TRUST_PROXY/);
+  });
 
   it('accepts a production config without dev settings', () => {
     expect(bootGuardViolations(prod())).toEqual([]);
@@ -180,7 +205,11 @@ describe('production boot guards', () => {
   });
 
   it('refuses a missing brand name (no default brand ships in code)', () => {
-    const config = loadConfig({ NODE_ENV: 'production', DATABASE_URL: PROD_DB });
+    const config = loadConfig({
+      NODE_ENV: 'production',
+      DATABASE_URL: PROD_DB,
+      TRUST_PROXY: 'none',
+    });
     expect(bootGuardViolations(config)).toEqual(['BRAND_NAME is required in production']);
   });
 

@@ -28,20 +28,30 @@ const EnvSchema = z.object({
       error: 'must be a postgres:// URL',
     }),
   // The proxies in front of the API whose X-Forwarded-For is trusted: a comma-separated list of
-  // addresses, CIDR ranges, or loopback / linklocal / uniquelocal. Empty trusts none, so req.ip is
-  // the socket address. Never `true` or a hop count: neither checks who sent the header.
+  // addresses, CIDR ranges, or loopback / linklocal / uniquelocal; or `none` (req.ip is the socket
+  // address). Never `true` or a hop count: neither checks who sent the header. Production requires
+  // it to be set explicitly (product-lead ruling): behind a load balancer, a missing list would put
+  // every client in one rate-limit bucket.
   TRUST_PROXY: z
     .string()
     .default('')
-    .transform((s) =>
-      s
+    .transform((s) => ({
+      set: s.trim() !== '',
+      list: s
         .split(',')
         .map((p) => p.trim())
         .filter((p) => p !== ''),
+    }))
+    .refine(
+      ({ list }) =>
+        (list.length === 1 && list[0] === 'none') ||
+        list.every((p) => p !== 'none' && isProxyAddress(p)),
+      {
+        error:
+          'must be none, or list proxy addresses, CIDR ranges, loopback, linklocal, uniquelocal',
+      },
     )
-    .refine((list) => list.every(isProxyAddress), {
-      error: 'must list proxy addresses, CIDR ranges, or loopback, linklocal, uniquelocal',
-    }),
+    .transform(({ set, list }) => ({ set, list: list[0] === 'none' ? [] : list })),
   // Required in production (ARCHITECTURE §14); dev and test use the placeholder.
   BRAND_NAME: z.string().trim().min(1).optional(),
 });
@@ -75,6 +85,8 @@ export interface Config {
   readonly logLevel: LogLevel;
   readonly databaseUrl: string;
   readonly trustProxy: readonly string[];
+  /** Whether TRUST_PROXY was given (a list, or `none`). Production requires it. */
+  readonly trustProxySet: boolean;
   readonly brandName?: string | undefined;
 }
 
@@ -100,7 +112,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     port: e.PORT,
     logLevel: e.LOG_LEVEL,
     databaseUrl: e.DATABASE_URL,
-    trustProxy: e.TRUST_PROXY,
+    trustProxy: e.TRUST_PROXY.list,
+    trustProxySet: e.TRUST_PROXY.set,
   };
   return e.BRAND_NAME === undefined ? config : { ...config, brandName: e.BRAND_NAME };
 }
@@ -158,6 +171,9 @@ export function bootGuardViolations(config: Config): string[] {
   }
   if (isLocalHost(db.host)) {
     violations.push('DATABASE_URL points at a local development database');
+  }
+  if (!config.trustProxySet) {
+    violations.push('TRUST_PROXY must be set in production: the proxy list, or none');
   }
   if (config.port === 0) {
     violations.push('PORT 0 (a random port) is for tests only');

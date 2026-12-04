@@ -237,7 +237,7 @@ describe('each coverage check finds a planted violation', () => {
   it('a stale registry entry, and a global table without a reason', async () => {
     const problems = await registration(testDb.pool(), {
       tenant: TENANT_TABLES,
-      global: { gone: ' ' },
+      global: { ...GLOBAL_TABLES, gone: ' ' },
     });
     expect(problems).toEqual(['gone: stale registry entry', 'gone: global without a reason']);
   });

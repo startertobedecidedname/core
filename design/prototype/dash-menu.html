@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en-CA" dir="ltr" data-theme-scope="dash" data-accent="#2E5B3F">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Menu · Larch &amp; Lane Coffee</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/admin.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <script src="assets/admin.js" defer></script>
+  </head>
+  <body class="admin" data-currency="CAD" data-locale="en-CA">
+    <a class="sr-only" href="#main">Skip to content</a>
+    <div class="app">
+      <nav class="nav" aria-label="Main">
+        <button class="biz" aria-label="Switch business. Current: Larch and Lane Coffee, open">
+          <img class="biz__logo" src="assets/logos/larch-lane.svg" alt="" width="28" height="28" />
+          <span class="biz__text"
+            ><span class="biz__name">Larch &amp; Lane Coffee</span
+            ><span class="biz__sub"
+              ><span class="dot" style="color: var(--success)"></span>Open until 18:00</span
+            ></span
+          ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+        </button>
+        <button class="cmdk" data-palette aria-label="Search and commands (Command K)">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search" /></svg
+          ><span>Search or jump to…</span><kbd>⌘K</kbd>
+        </button>
+        <div class="nav__group">
+          <a href="dash-home.html" title="Home · G H"
+            ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg><span>Home</span></a
+          ><a href="dash-orders.html" title="Orders · G O"
+            ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg><span>Orders</span
+            ><b class="count" aria-label="2 new">2</b></a
+          ><a href="dash-menu.html" aria-current="page" title="Menu · G M"
+            ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg><span>Menu</span></a
+          ><a href="kitchen.html" title="Kitchen · G K"
+            ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg
+            ><span>Kitchen</span></a
+          >
+        </div>
+        <p class="nav__label">Business</p>
+        <div class="nav__group">
+          <a href="store-taqueria.html" title="Storefront"
+            ><svg class="icon" aria-hidden="true"><use href="#i-store" /></svg
+            ><span>Storefront</span></a
+          ><a href="#" title="Payments"
+            ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg
+            ><span>Payments</span></a
+          ><a href="dash-billing.html" title="Billing · G B"
+            ><svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg
+            ><span>Billing</span></a
+          ><a href="#" title="Settings"
+            ><svg class="icon" aria-hidden="true"><use href="#i-sliders" /></svg
+            ><span>Settings</span></a
+          >
+        </div>
+        <div class="nav__foot">
+          <button
+            class="nav__btn"
+            onclick="document.getElementById('keys').showModal()"
+            title="Keyboard shortcuts · ?"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#i-help" /></svg
+            ><span>Help and shortcuts</span>
+          </button>
+          <div class="between">
+            <span class="wordmark" role="img" aria-label="Dalo" style="font-size: 17px"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><span class="themectl" data-theme-control data-compact></span>
+          </div>
+        </div>
+      </nav>
+      <div class="app__main">
+        <header class="top">
+          <div class="top__title"><span>Menu</span></div>
+          <span class="grow"></span>
+          <button class="status" aria-label="Taking orders, quoting 8 minutes. Change">
+            <span class="dot dot--live"></span>Taking orders<small class="hide-sm">· 8 min</small
+            ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+          </button>
+          <button class="b b--ghost b--icon" aria-label="Notifications, 2 new">
+            <svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg>
+          </button>
+          <a class="b b--ghost hide-sm" href="store-taqueria.html"
+            ><svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg
+            ><span class="p2">View storefront</span></a
+          >
+        </header>
+        <main id="main">
+          <div class="page" style="max-width: none">
+            <div class="ph1">
+              <div>
+                <h1>Menu</h1>
+                <p>
+                  <span class="js-count">26 items in 5 categories</span>. Changes go live in
+                  seconds.
+                </p>
+              </div>
+              <button class="b">
+                <svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg>Import from photo</button
+              ><button class="b b--primary">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add item<span
+                  class="kbd"
+                  >N</span
+                >
+              </button>
+            </div>
+            <section class="card">
+              <div style="padding: 8px 12px 0">
+                <div class="views" role="group" aria-label="Views">
+                  <button aria-pressed="true">All items <span class="n">26</span></button
+                  ><button aria-pressed="false">Sold out <span class="n">1</span></button
+                  ><button aria-pressed="false">Hidden <span class="n">2</span></button
+                  ><button aria-pressed="false">No photo <span class="n">4</span></button
+                  ><span class="sep"></span
+                  ><button aria-pressed="false">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-eye" /></svg>Bar
+                    station
+                  </button>
+                </div>
+              </div>
+              <div class="toolbar" style="margin-top: 8px; border-top: 1px solid var(--hairline)">
+                <label class="tsearch"
+                  ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg
+                  ><input type="search" placeholder="Search items" aria-label="Search items" /><span
+                    class="kbd"
+                    >/</span
+                  ></label
+                >
+                <button class="fchip fchip--on">
+                  Category: All<svg class="icon" aria-hidden="true">
+                    <use href="#i-chevron-down" />
+                  </svg></button
+                ><button class="fchip">
+                  <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Filter
+                </button>
+                <span class="grow"></span
+                ><button class="b b--ghost">
+                  <svg class="icon" aria-hidden="true"><use href="#i-sliders" /></svg
+                  ><span class="p2">Columns</span>
+                </button>
+              </div>
+              <div class="bulk" hidden role="region" aria-label="Bulk actions">
+                <b>0 selected</b><span style="flex: 1"></span
+                ><button class="b">
+                  <svg class="icon" aria-hidden="true"><use href="#i-box" /></svg>Mark sold out</button
+                ><button class="b">
+                  <svg class="icon" aria-hidden="true"><use href="#i-percent" /></svg>Change price</button
+                ><button class="b">Move to…</button
+                ><button class="b b--ghost" data-clear-sel>Clear</button>
+              </div>
+              <div class="dtwrap">
+                <table class="dt" data-rows aria-label="Menu items">
+                  <thead>
+                    <tr>
+                      <th class="c-check">
+                        <input type="checkbox" class="cb cb-all" aria-label="Select all items" />
+                      </th>
+                      <th class="p2"><span class="sr-only">Reorder</span></th>
+                      <th aria-sort="ascending">
+                        <button data-sort>
+                          Item<svg class="icon icon--sm" aria-hidden="true">
+                            <use href="#i-chevron-down" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th class="r"><button data-sort>Price, CA$</button></th>
+                      <th class="p2">Options</th>
+                      <th class="p3 r"><button data-sort>Prep time</button></th>
+                      <th class="p2 r"><button data-sort>Sold · 7 days</button></th>
+                      <th>Available</th>
+                      <th><span class="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="grouprow">
+                      <td colspan="9">Coffee<span class="num">8</span></td>
+                    </tr>
+                    <tr data-id="Flat white" data-title="Flat white">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Flat white" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb ph ph--latte" aria-hidden="true"></span
+                          ><span
+                            ><span class="strong">Flat white</span
+                            ><small>Double ristretto, steamed milk</small></span
+                          ></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="5.50"
+                          aria-label="Flat white price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">2 groups</td>
+                      <td class="p3 r muted">3 min</td>
+                      <td class="p2 r">212</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              checked
+                              aria-label="Flat white available" /><span></span></span
+                          ><span class="t-sm muted">On</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Flat white">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr data-id="Oat flat white" data-title="Oat flat white">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Oat flat white" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb ph ph--oat" aria-hidden="true"></span
+                          ><span
+                            ><span class="strong">Oat flat white</span
+                            ><small>With oat milk</small></span
+                          ></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="6.10"
+                          aria-label="Oat flat white price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">1 group</td>
+                      <td class="p3 r muted">3 min</td>
+                      <td class="p2 r">148</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              aria-label="Oat flat white available" /><span></span></span
+                          ><span class="t-sm down">Sold out</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Oat flat white">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr data-id="Iced maple latte" data-title="Iced maple latte" class="is-open">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Iced maple latte" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb ph ph--iced" aria-hidden="true"></span
+                          ><span
+                            ><span class="strong">Iced maple latte</span
+                            ><small>Maple syrup from a farm near Elmira, over ice</small></span
+                          ></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="6.50"
+                          aria-label="Iced maple latte price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">3 groups</td>
+                      <td class="p3 r muted">about 7 min</td>
+                      <td class="p2 r">131</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              checked
+                              aria-label="Iced maple latte available" /><span></span></span
+                          ><span class="t-sm muted">On</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Iced maple latte">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr data-id="Drip coffee" data-title="Drip coffee">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Drip coffee" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb thumb--none" title="No photo"
+                            ><svg class="icon" aria-hidden="true">
+                              <use href="#i-image" /></svg></span
+                          ><span
+                            ><span class="strong">Drip coffee</span
+                            ><small>Rotating single origin</small></span
+                          ></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="3.00"
+                          aria-label="Drip coffee price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">1 group</td>
+                      <td class="p3 r muted">1 min</td>
+                      <td class="p2 r">190</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              checked
+                              aria-label="Drip coffee available" /><span></span></span
+                          ><span class="t-sm muted">On</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Drip coffee">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr data-id="Cortado" data-title="Cortado">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Cortado" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb ph ph--cortado" aria-hidden="true"></span
+                          ><span><span class="strong">Cortado</span></span></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="4.75"
+                          aria-label="Cortado price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">1 group</td>
+                      <td class="p3 r muted">2 min</td>
+                      <td class="p2 r">64</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              checked
+                              aria-label="Cortado available" /><span></span></span
+                          ><span class="t-sm muted">On</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Cortado">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td></td>
+                      <td colspan="8">
+                        <button class="b b--ghost">
+                          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg
+                          >Show 3 more in Coffee
+                        </button>
+                      </td>
+                    </tr>
+                    <tr class="grouprow">
+                      <td colspan="9">Bakery<span class="num">7</span></td>
+                    </tr>
+                    <tr data-id="Almond croissant" data-title="Almond croissant">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Almond croissant" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb ph ph--croissant" aria-hidden="true"></span
+                          ><span
+                            ><span class="strong">Almond croissant</span
+                            ><small>Baked here every morning</small></span
+                          ></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="4.50"
+                          aria-label="Almond croissant price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">1 group</td>
+                      <td class="p3 r muted">1 min</td>
+                      <td class="p2 r">96</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              checked
+                              aria-label="Almond croissant available" /><span></span></span
+                          ><span class="t-sm muted">On</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Almond croissant">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr data-id="Banana bread" data-title="Banana bread">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Banana bread" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb ph ph--banana" aria-hidden="true"></span
+                          ><span
+                            ><span class="strong">Banana bread</span
+                            ><small>Slice, gluten free on request</small></span
+                          ></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="4.00"
+                          aria-label="Banana bread price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">—</td>
+                      <td class="p3 r muted">Ready-made</td>
+                      <td class="p2 r">71</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              checked
+                              aria-label="Banana bread available" /><span></span></span
+                          ><span class="t-sm muted">On</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Banana bread">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr data-id="Cardamom bun" data-title="Cardamom bun">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Cardamom bun" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb thumb--none" title="No photo"
+                            ><svg class="icon" aria-hidden="true">
+                              <use href="#i-image" /></svg></span
+                          ><span><span class="strong">Cardamom bun</span></span></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="4.25"
+                          aria-label="Cardamom bun price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">—</td>
+                      <td class="p3 r muted">Ready-made</td>
+                      <td class="p2 r">58</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              checked
+                              aria-label="Cardamom bun available" /><span></span></span
+                          ><span class="t-sm muted">On</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Cardamom bun">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td></td>
+                      <td colspan="8">
+                        <button class="b b--ghost">
+                          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg
+                          >Show 4 more in Bakery
+                        </button>
+                      </td>
+                    </tr>
+                    <tr class="grouprow">
+                      <td colspan="9">Breakfast<span class="num">4</span></td>
+                    </tr>
+                    <tr data-id="Breakfast sandwich" data-title="Breakfast sandwich">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select Breakfast sandwich" />
+                      </td>
+                      <td class="p2" style="width: 24px; padding-inline: 0">
+                        <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg>
+                      </td>
+                      <td>
+                        <a href="#" class="cellname" data-edit
+                          ><span class="thumb ph ph--sandwich" aria-hidden="true"></span
+                          ><span
+                            ><span class="strong">Breakfast sandwich</span
+                            ><small>Egg, aged cheddar, tomato jam on sourdough</small></span
+                          ></a
+                        >
+                      </td>
+                      <td class="r">
+                        <input
+                          class="pin"
+                          value="10.00"
+                          aria-label="Breakfast sandwich price, Canadian dollars"
+                          inputmode="decimal"
+                        />
+                      </td>
+                      <td class="p2 muted">2 groups</td>
+                      <td class="p3 r muted">about 7 min</td>
+                      <td class="p2 r">83</td>
+                      <td>
+                        <label class="avail"
+                          ><span class="sw"
+                            ><input
+                              type="checkbox"
+                              checked
+                              aria-label="Breakfast sandwich available" /><span></span></span
+                          ><span class="t-sm muted">On</span></label
+                        >
+                      </td>
+                      <td style="width: 40px">
+                        <button class="b b--ghost b--icon" aria-label="More for Breakfast sandwich">
+                          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td></td>
+                      <td colspan="8">
+                        <button class="b b--ghost">
+                          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg
+                          >Show 3 more in Breakfast
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <template data-error
+                  ><div class="errstate">
+                    <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg
+                    ><b>Couldn't load your menu</b
+                    ><span
+                      >Your storefront still shows the last saved menu. Changes you make now are
+                      kept and sent when we reconnect.</span
+                    ><button class="b">
+                      <svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg>Retry now
+                    </button>
+                  </div></template
+                >
+                <template data-empty
+                  ><div class="empty2">
+                    <svg class="icon" aria-hidden="true"><use href="#i-book" /></svg
+                    ><b>Your menu is empty</b
+                    ><span>Add a photo of your menu and we'll draft it for you to check.</span
+                    ><button class="b b--primary">
+                      <svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg>Import from
+                      photo
+                    </button>
+                  </div></template
+                >
+              </div>
+              <div class="tfoot">
+                <span>9 of 26 shown · Tea and matcha, Cold drinks collapsed</span
+                ><span class="grow"></span
+                ><span><span class="kbd">J</span><span class="kbd">K</span> move</span
+                ><span><span class="kbd">↵</span> edit</span
+                ><span><span class="kbd">X</span> select</span
+                ><span><span class="kbd">?</span> all shortcuts</span>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+      <nav class="tabs2" aria-label="Main">
+        <a href="dash-home.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Home</a
+        ><a href="dash-orders.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Orders<b class="count"
+            >2</b
+          ></a
+        ><a href="dash-menu.html" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
+        ><a href="dash-billing.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
+        >
+      </nav>
+    </div>
+    <aside class="editor" hidden aria-labelledby="ed-h">
+      <div class="panel__h">
+        <h2 id="ed-h">Iced maple latte</h2>
+        <span class="st st--ready"
+          ><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Live</span
+        ><span class="grow"></span><span class="t-sm muted">Saved 11:32</span
+        ><button class="b b--ghost b--icon" aria-label="Close editor" data-close-editor>
+          <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg>
+        </button>
+      </div>
+      <div class="panel__b">
+        <div style="display: flex; gap: 12px; align-items: center">
+          <span
+            class="thumb ph ph--iced"
+            style="width: 72px; height: 72px; border-radius: 10px"
+          ></span>
+          <div style="display: grid; gap: 6px; justify-items: start">
+            <button class="b">
+              <svg class="icon" aria-hidden="true"><use href="#i-image" /></svg>Replace photo</button
+            ><span class="t-sm muted">Square crop shown on the menu</span>
+          </div>
+        </div>
+        <div class="field2">
+          <label for="e-n">Name</label><input class="in" id="e-n" value="Iced maple latte" />
+        </div>
+        <div class="field2">
+          <label for="e-d">Description</label
+          ><textarea class="in" id="e-d" rows="2">
+Maple syrup from a farm near Elmira, over ice</textarea>
+        </div>
+        <div class="row2">
+          <div class="field2">
+            <label for="e-p">Price</label
+            ><span class="affix"
+              ><span class="affix__c" aria-hidden="true">CA$</span
+              ><input
+                class="in num"
+                id="e-p"
+                value="6.50"
+                inputmode="decimal"
+                aria-label="Price, Canadian dollars"
+            /></span>
+          </div>
+          <div class="field2">
+            <label for="e-c">Category</label
+            ><span class="selectwrap"
+              ><select class="in" id="e-c">
+                <option>Coffee</option>
+                <option>Bakery</option></select
+              ><svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg
+            ></span>
+          </div>
+        </div>
+        <div class="field2">
+          <label>Options</label>
+          <div class="og">
+            <div class="og__h">
+              <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg><b>Size</b
+              ><span class="t-sm muted">Required · pick 1</span>
+            </div>
+            <div class="og__r"><span>Regular</span><span class="muted">Included</span></div>
+            <div class="og__r"><span>Large</span><span class="num muted">+CA$0.75</span></div>
+          </div>
+          <div class="og">
+            <div class="og__h">
+              <svg class="icon grip" aria-hidden="true"><use href="#i-grip" /></svg><b>Milk</b
+              ><span class="t-sm muted">Required · pick 1</span>
+            </div>
+            <div class="og__r"><span>Whole</span><span class="muted">Included</span></div>
+            <div class="og__r"><span>Oat</span><span class="num muted">+CA$0.60</span></div>
+            <div class="og__r"><span>Almond</span><span class="num muted">+CA$0.60</span></div>
+          </div>
+          <button class="b b--ghost" style="justify-self: start">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add option group
+          </button>
+        </div>
+        <div class="field2">
+          <label>Allergen and diet labels</label>
+          <div class="cluster" style="--gap: 6px">
+            <span class="sugg"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-sparkle" /></svg>Contains
+              milk?<button class="b">Confirm</button></span
+            >
+          </div>
+          <span class="hint"
+            >Suggested from the options. Customers see a label only after you confirm it.</span
+          >
+        </div>
+        <div class="row2">
+          <div class="field2">
+            <label for="e-s">Station</label
+            ><span class="selectwrap"
+              ><select class="in" id="e-s">
+                <option>Bar</option>
+                <option>Kitchen</option></select
+              ><svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg
+            ></span>
+          </div>
+          <div class="field2">
+            <label>Prep time</label
+            ><span style="padding-top: 6px"
+              ><b class="num">6 min 40 s</b>
+              <span class="muted t-sm">learned from 63 orders</span></span
+            >
+          </div>
+        </div>
+      </div>
+      <div class="panel__f">
+        <div class="acts">
+          <button class="b b--danger">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg>Delete</button
+          ><span class="grow" style="flex: 1"></span
+          ><button class="b b--primary" data-close-editor style="flex: 0 0 auto">Done</button>
+        </div>
+      </div>
+    </aside>
+    <div class="toast" role="status">
+      <span class="toast__msg grow"></span><button class="btn" hidden></button>
+    </div>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

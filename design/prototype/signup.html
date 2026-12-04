@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme-scope="dash">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Get started · Dalo</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/dash.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <script src="assets/qr.js"></script>
+    <style>
+      .reading {
+        display: grid;
+        gap: 0;
+      }
+      .reading .ritem {
+        grid-template-columns: 1fr 60px;
+      }
+      .qr {
+        width: 132px;
+        height: 132px;
+        flex: none;
+        color: #161614;
+        background: #fff;
+        border-radius: var(--r-sm);
+        padding: 6px;
+        outline: 1px solid var(--hairline);
+      }
+      .qr svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .cat-h {
+        padding: 14px 16px 6px;
+        font-weight: var(--w-bold);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      @media (min-width: 1024px) {
+        .onb__wrap {
+          padding-top: 32px;
+        }
+      }
+    </style>
+  </head>
+  <body class="onb" data-currency="MXN" data-locale="es-MX">
+    <div data-flow data-at="1">
+      <header class="onb__top">
+        <a href="index.html" class="wordmark" role="img" aria-label="Dalo"
+          ><span aria-hidden="true">dal</span><i class="wordmark__o" aria-hidden="true"></i
+        ></a>
+        <span class="grow" style="flex: 1"></span>
+        <div class="progress" aria-label="Setup progress">
+          <span data-step-dot="1"></span><span data-step-dot="2"></span
+          ><span data-step-dot="3"></span><span data-step-dot="4"></span
+          ><span data-step-dot="5"></span>
+        </div>
+      </header>
+
+      <!-- 1. Account -->
+      <main class="onb__wrap onb__split" data-step-panel="1">
+        <div class="onb__form">
+          <p class="caps">Step 1 of 5</p>
+          <h1>Take orders and bookings from your own link</h1>
+          <p class="onb__lead">
+            Customers scan your QR code or tap your link, then order or book and pay you directly.
+            The first month is free and needs no card.
+          </p>
+          <div class="claim">
+            <label class="field__label" for="slug">Your link</label>
+            <div class="claim__box">
+              <span class="claim__pre" aria-hidden="true">https://</span
+              ><input
+                id="slug"
+                class="claim__in"
+                value="tres-comales"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="slug-ok"
+              /><span class="claim__suf" aria-hidden="true">.example</span>
+            </div>
+            <p class="claim__ok" id="slug-ok" aria-live="polite">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check" /></svg
+              ><span class="js-ok">Available. Your QR code already uses it.</span>
+            </p>
+          </div>
+          <p class="claim__how">Save it with</p>
+          <div class="authrow">
+            <button class="authbtn" data-goto="2">
+              <svg class="pmark" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"
+                /></svg
+              >Google
+            </button>
+            <button class="authbtn authbtn--apple" data-goto="2">
+              <svg class="pmark" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"
+                /></svg
+              >Apple
+            </button>
+            <button class="authbtn" data-goto="2">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-send" /></svg>Email link
+            </button>
+          </div>
+          <p class="t-sm muted" style="margin-top: 12px">
+            No password. You can add a passkey after you sign in.
+          </p>
+        </div>
+        <aside class="stage" aria-label="What your link becomes">
+          <div
+            class="tcard"
+            role="img"
+            aria-label="Table card with your QR code and link, as printed from your dashboard"
+          >
+            <div class="tcard__band">
+              <img
+                class="tcard__logo"
+                src="assets/logos/tres-comales.svg"
+                alt=""
+                width="44"
+                height="44"
+              /><span lang="es">Taquería Tres Comales</span>
+            </div>
+            <div class="tcard__b">
+              <p class="tcard__t" lang="es">Pide y paga aquí</p>
+              <span class="tcard__qr js-qr"></span>
+              <p class="tcard__url"><span class="js-slug">tres-comales</span>.example</p>
+              <p class="tcard__s" lang="es">Escanea con la cámara. Sin app, sin cuenta.</p>
+            </div>
+          </div>
+          <p class="stage__cap">
+            Your table card, actual size. It updates as you type and prints from your dashboard.
+          </p>
+        </aside>
+      </main>
+
+      <!-- 2. Business -->
+      <main class="onb__wrap" data-step-panel="2" hidden>
+        <p class="caps">Step 2 of 5</p>
+        <h1 style="margin-top: 4px">About your business</h1>
+        <div class="stack" style="--gap: 18px; margin-top: 24px">
+          <fieldset style="border: 0; padding: 0; margin: 0" class="stack">
+            <legend class="field__label" style="margin-bottom: 8px">
+              What do you want to do? Pick any.
+            </legend>
+            <div class="typecards">
+              <div class="typecard">
+                <input type="checkbox" id="ty1" checked /><label for="ty1"
+                  ><span class="ic"
+                    ><svg class="icon"><use href="#i-utensils" /></svg></span
+                  ><span
+                    ><span class="strong">Take orders</span><br /><span class="t-sm muted"
+                      >Menu, pickup, delivery, table QR</span
+                    ></span
+                  ></label
+                >
+              </div>
+              <div class="typecard">
+                <input type="checkbox" id="ty2" /><label for="ty2"
+                  ><span class="ic"
+                    ><svg class="icon"><use href="#i-calendar" /></svg></span
+                  ><span
+                    ><span class="strong">Take bookings</span><br /><span class="t-sm muted"
+                      >Services, staff, time slots, deposits</span
+                    ></span
+                  ></label
+                >
+              </div>
+              <div class="typecard">
+                <input type="checkbox" id="ty3" /><label for="ty3"
+                  ><span class="ic"
+                    ><svg class="icon"><use href="#i-box" /></svg></span
+                  ><span
+                    ><span class="strong">Sell products online</span><br /><span class="t-sm muted"
+                      >Stock, shipping, local delivery</span
+                    ></span
+                  ></label
+                >
+              </div>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label class="field__label" for="bn">Business name</label
+            ><input class="input" id="bn" value="Taquería Tres Comales" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="co">Country</label
+            ><select class="select" id="co">
+              <option>Mexico</option>
+              <option>Nigeria</option>
+              <option>United Kingdom</option>
+              <option>Canada</option>
+            </select>
+          </div>
+          <div>
+            <div class="between" style="margin-bottom: 8px">
+              <span class="field__label">Set from your country</span
+              ><button class="link t-sm" style="background: none; border: 0">Change</button>
+            </div>
+            <dl class="prefill">
+              <div>
+                <dt>Currency</dt>
+                <dd>Mexican peso (MXN)</dd>
+              </div>
+              <div>
+                <dt>Time zone</dt>
+                <dd>Mexico City</dd>
+              </div>
+              <div>
+                <dt>Language</dt>
+                <dd>Español (México)</dd>
+              </div>
+              <div>
+                <dt>Tax</dt>
+                <dd>IVA 16%, in prices</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </main>
+
+      <!-- 3. Import -->
+      <main class="onb__wrap onb__wrap--wide" data-step-panel="3" hidden>
+        <p class="caps">Step 3 of 5</p>
+        <h1 style="margin-top: 4px">Add your menu</h1>
+        <p class="onb__lead">Take a photo of your printed menu and we draft it for you to check.</p>
+        <div class="importgrid">
+          <ul class="ways" aria-label="Ways to add your menu">
+            <li>
+              <button class="way way--main">
+                <span class="way__ic"
+                  ><svg class="icon"><use href="#i-camera" /></svg></span
+                ><span
+                  ><b>Take photos of your menu</b
+                  ><span>One page per photo, flat and well lit</span></span
+                ><svg class="icon icon--sm flip-rtl" aria-hidden="true">
+                  <use href="#i-chevron-right" />
+                </svg>
+              </button>
+            </li>
+            <li>
+              <button class="way">
+                <span class="way__ic"
+                  ><svg class="icon"><use href="#i-upload" /></svg></span
+                ><span><b>Upload photos or a PDF</b><span>Up to 10 files</span></span
+                ><svg class="icon icon--sm flip-rtl" aria-hidden="true">
+                  <use href="#i-chevron-right" />
+                </svg>
+              </button>
+            </li>
+            <li>
+              <button class="way">
+                <span class="way__ic"
+                  ><svg class="icon"><use href="#i-menu" /></svg></span
+                ><span
+                  ><b>Import a spreadsheet</b><span>CSV with name, price and category</span></span
+                ><svg class="icon icon--sm flip-rtl" aria-hidden="true">
+                  <use href="#i-chevron-right" />
+                </svg>
+              </button>
+            </li>
+            <li>
+              <button class="way">
+                <span class="way__ic"
+                  ><svg class="icon"><use href="#i-edit" /></svg></span
+                ><span><b>Type it in</b><span>Start with one category</span></span
+                ><svg class="icon icon--sm flip-rtl" aria-hidden="true">
+                  <use href="#i-chevron-right" />
+                </svg>
+              </button>
+            </li>
+          </ul>
+          <section class="readpanel" aria-labelledby="h-read" aria-busy="true">
+            <div class="readpanel__pages">
+              <div class="rthumb">
+                <div class="pmenu" aria-hidden="true">
+                  <p class="pmenu__brand">Tres Comales</p>
+                  <p class="pmenu__sub">Taquería · Roma Norte</p>
+                  <h4>Tacos</h4>
+                  <ul>
+                    <li class="f">
+                      <span>Al pastor <small>orden&nbsp;de&nbsp;3</small></span
+                      ><b>75</b>
+                    </li>
+                    <li class="f blur">
+                      <span>Suadero <small>orden&nbsp;de&nbsp;3</small></span
+                      ><b>78</b>
+                    </li>
+                    <li class="f">
+                      <span>Hongos <small>orden&nbsp;de&nbsp;3 · vegano</small></span
+                      ><b>72</b>
+                    </li>
+                    <li class="f">
+                      <span>Campechanos <small>orden&nbsp;de&nbsp;3</small></span
+                      ><b></b>
+                    </li>
+                  </ul>
+                  <p class="pmenu__note">
+                    Tortilla de maíz o harina (+6) · Salsa verde, roja o de la casa
+                  </p>
+                  <h4>Especialidades</h4>
+                  <ul>
+                    <li class="f"><span>Gringa de pastor</span><b>95</b></li>
+                    <li class=""><span>Costra de suadero</span><b>88</b></li>
+                    <li class=""><span>Quesadilla flor de calabaza</span><b>70</b></li>
+                  </ul>
+                  <h4>Bebidas</h4>
+                  <ul>
+                    <li class="">
+                      <span>Agua de jamaica <small>500 ml</small></span
+                      ><b>35</b>
+                    </li>
+                    <li class="">
+                      <span>Horchata <small>500 ml</small></span
+                      ><b>38</b>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div class="rthumb rthumb--2">
+                <div class="pmenu" aria-hidden="true">
+                  <p class="pmenu__brand">Tres Comales</p>
+                  <p class="pmenu__sub">Taquería · Roma Norte</p>
+                  <h4>Postres</h4>
+                  <ul>
+                    <li class=""><span>Flan napolitano</span><b>45</b></li>
+                    <li class=""><span>Pay de queso</span><b>50</b></li>
+                  </ul>
+                  <h4>Salsas y extras</h4>
+                  <ul>
+                    <li class=""><span>Guacamole</span><b>40</b></li>
+                    <li class=""><span>Cebollitas asadas</span><b>25</b></li>
+                    <li class=""><span>Nopales</span><b>25</b></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="readpanel__b">
+              <h2 id="h-read">Reading 2 photos</h2>
+              <p class="t-sm muted" aria-live="polite">11 items so far · about 20 seconds left</p>
+              <ol class="readlist">
+                <li class="readlist__cat">Tacos</li>
+                <li>
+                  <span lang="es">Tacos al pastor · orden&nbsp;de&nbsp;3</span><b>MX$75.00</b>
+                </li>
+                <li>
+                  <span lang="es">Tacos de suadero · orden&nbsp;de&nbsp;3</span><b>MX$78.00</b>
+                </li>
+                <li>
+                  <span lang="es">Tacos de hongos · orden&nbsp;de&nbsp;3</span><b>MX$72.00</b>
+                </li>
+                <li>
+                  <span lang="es">Campechanos · orden&nbsp;de&nbsp;3</span
+                  ><b class="readlist__q">no price yet</b>
+                </li>
+                <li class="readlist__cat">Especialidades</li>
+                <li><span lang="es">Gringa de pastor</span><b>MX$95.00</b></li>
+                <li><span lang="es">Volcán de suadero</span><b>MX$48.00</b></li>
+                <li class="readlist__cat">Bebidas</li>
+                <li><span lang="es">Agua de jamaica&nbsp;· 500&nbsp;ml</span><b>MX$35.00</b></li>
+                <li class="readlist__now">
+                  <span class="sk" style="height: 14px; width: 58%"></span
+                  ><span class="sk" style="height: 14px; width: 56px"></span>
+                </li>
+              </ol>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- 4. Review -->
+      <main class="onb__wrap onb__wrap--wide" data-step-panel="4" hidden>
+        <p class="caps">Step 4 of 5</p>
+        <h1 style="margin-top: 4px">Check your menu</h1>
+        <p class="onb__lead">
+          We found 5 categories, 14 items and 2 option groups.
+          <strong style="color: var(--text)"
+            >2 prices need a look and 1 label needs confirming.</strong
+          >
+        </p>
+        <div class="review" style="margin-top: 24px">
+          <div
+            class="review__src only-lg"
+            aria-label="Your photo, with the line being checked highlighted"
+          >
+            <div class="scan scan--photo">
+              <div class="pmenu" aria-hidden="true">
+                <p class="pmenu__brand">Tres Comales</p>
+                <p class="pmenu__sub">Taquería · Roma Norte</p>
+                <h4>Tacos</h4>
+                <ul>
+                  <li class="">
+                    <span>Al pastor <small>orden&nbsp;de&nbsp;3</small></span
+                    ><b>75</b>
+                  </li>
+                  <li class="hl blur">
+                    <span>Suadero <small>orden&nbsp;de&nbsp;3</small></span
+                    ><b>78</b>
+                  </li>
+                  <li class="">
+                    <span>Hongos <small>orden&nbsp;de&nbsp;3 · vegano</small></span
+                    ><b>72</b>
+                  </li>
+                  <li class="">
+                    <span>Campechanos <small>orden&nbsp;de&nbsp;3</small></span
+                    ><b></b>
+                  </li>
+                </ul>
+                <p class="pmenu__note">
+                  Tortilla de maíz o harina (+6) · Salsa verde, roja o de la casa
+                </p>
+                <h4>Especialidades</h4>
+                <ul>
+                  <li class=""><span>Gringa de pastor</span><b>95</b></li>
+                  <li class=""><span>Costra de suadero</span><b>88</b></li>
+                  <li class=""><span>Quesadilla flor de calabaza</span><b>70</b></li>
+                </ul>
+                <h4>Bebidas</h4>
+                <ul>
+                  <li class="">
+                    <span>Agua de jamaica <small>500 ml</small></span
+                    ><b>35</b>
+                  </li>
+                  <li class="">
+                    <span>Horchata <small>500 ml</small></span
+                    ><b>38</b>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <p class="t-sm muted" style="margin-top: 8px">
+              Photo 1 of 2 · the outlined line is the one being checked
+            </p>
+          </div>
+          <section class="panel" aria-label="Draft menu">
+            <div class="cat-h">
+              Tacos <span class="t-sm muted" style="font-weight: 400">4 items</span>
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Tacos al pastor · orden&nbsp;de&nbsp;3</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="75.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"
+                ><span class="badge">Tortilla: Maíz, Harina +MX$6</span
+                ><span class="badge">Salsas: up to 2</span></span
+              >
+            </div>
+            <div class="ritem ritem--check">
+              <span class="ritem__n" lang="es">Tacos de suadero · orden&nbsp;de&nbsp;3</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="78.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal"
+                  aria-invalid="true"
+                  style="border-color: var(--warning)" /></span
+              ><span class="ritem__d" style="color: var(--warning); font-weight: 600"
+                ><svg class="icon icon--sm"><use href="#i-alert" /></svg>Check this price: the photo
+                is blurry here (we read 78 or 76).</span
+              ><span class="ritem__src" aria-label="The line in your photo"
+                ><span class="ritem__line" lang="es"
+                  ><span>Suadero <small>orden&nbsp;de&nbsp;3</small></span
+                  ><b class="blurry">78</b></span
+                ><button class="btn btn--outline btn--sm" type="button">See photo</button></span
+              >
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Tacos de hongos · orden&nbsp;de&nbsp;3</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="72.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"
+                ><span class="suggest"
+                  ><svg class="icon icon--sm"><use href="#i-leaf" /></svg>Vegan?<button>
+                    Confirm
+                  </button></span
+                ><span>Only you can confirm diet labels.</span></span
+              >
+            </div>
+            <div class="ritem ritem--check">
+              <span class="ritem__n" lang="es">Campechanos · orden&nbsp;de&nbsp;3</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value=""
+                  placeholder="—"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal"
+                  aria-invalid="true"
+                  style="border-color: var(--warning)" /></span
+              ><span class="ritem__d" style="color: var(--warning); font-weight: 600"
+                ><svg class="icon icon--sm"><use href="#i-alert" /></svg>No price found. Add one or
+                remove the item.</span
+              ><span class="ritem__src" aria-label="The line in your photo"
+                ><span class="ritem__line" lang="es"
+                  ><span>Campechanos <small>orden&nbsp;de&nbsp;3</small></span
+                  ><b class="none">no price</b></span
+                ><button class="btn btn--outline btn--sm" type="button">See photo</button></span
+              >
+            </div>
+            <div class="cat-h" style="border-top: 8px solid var(--canvas)">
+              Especialidades <span class="t-sm muted" style="font-weight: 400">3 items</span>
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Gringa de pastor</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="95.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"></span>
+            </div>
+            <div class="cat-h" style="border-top: 8px solid var(--canvas)">
+              Bebidas <span class="t-sm muted" style="font-weight: 400">2 items</span>
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Agua de jamaica&nbsp;· 500&nbsp;ml</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="35.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"></span>
+            </div>
+            <div class="ritem">
+              <span class="ritem__n" lang="es">Horchata · 500 ml</span
+              ><span class="mwrap" data-cur="MX$"
+                ><input
+                  class="minput"
+                  value="38.00"
+                  aria-label="Price, Mexican pesos"
+                  inputmode="decimal" /></span
+              ><span class="ritem__d"></span>
+            </div>
+            <div class="row" style="border-top: 1px solid var(--hairline)">
+              <svg class="icon"><use href="#i-plus" /></svg
+              ><span class="row__main"><span class="row__title">Show 7 more items</span></span>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- 5. Payments and publish -->
+      <main class="onb__wrap" data-step-panel="5" hidden>
+        <p class="caps">Step 5 of 5</p>
+        <h1 style="margin-top: 4px">How customers pay you</h1>
+        <p class="onb__lead">Money goes straight to you. Pick at least one.</p>
+        <div class="panel" style="margin-top: 24px">
+          <div class="row">
+            <svg class="icon"><use href="#i-card" /></svg
+            ><span class="row__main"
+              ><span class="row__title">Cards</span
+              ><span class="row__meta"
+                >Connect your own payment account. Takes about 5 minutes.</span
+              ></span
+            ><button class="btn btn--outline btn--sm">Connect</button>
+          </div>
+          <label class="row" style="border-top: 1px solid var(--hairline)"
+            ><svg class="icon"><use href="#i-cash" /></svg
+            ><span class="row__main"
+              ><span class="row__title">Cash</span
+              ><span class="row__meta">At pickup or on delivery. You mark it paid.</span></span
+            ><span class="switch"
+              ><input type="checkbox" checked aria-label="Accept cash" /><span></span></span
+          ></label>
+          <label class="row" style="border-top: 1px solid var(--hairline)"
+            ><svg class="icon"><use href="#i-bank" /></svg
+            ><span class="row__main"
+              ><span class="row__title">Bank transfer</span
+              ><span class="row__meta">We show your bank details and a reference.</span></span
+            ><span class="switch"
+              ><input type="checkbox" aria-label="Accept bank transfer" /><span></span></span
+          ></label>
+        </div>
+        <div
+          class="panel"
+          style="margin-top: 20px; display: flex; gap: 20px; padding: 20px; align-items: center"
+        >
+          <div class="qr js-qr" role="img" aria-label="QR code for your storefront"></div>
+          <div class="stack" style="--gap: 8px">
+            <p class="strong">Your link</p>
+            <p class="num t-md"><span class="js-slug">tres-comales</span>.example</p>
+            <div class="cluster">
+              <button class="btn btn--outline btn--sm">
+                <svg class="icon icon--sm"><use href="#i-copy" /></svg>Copy</button
+              ><button class="btn btn--outline btn--sm">
+                <svg class="icon icon--sm"><use href="#i-download" /></svg>QR codes
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="onb__foot js-foot">
+        <div>
+          <button class="btn btn--ghost js-back">Back</button>
+          <span class="grow" style="flex: 1"></span>
+          <span class="t-sm muted js-hint only-lg"></span>
+          <button class="btn btn--primary btn--lg js-next">Continue</button>
+        </div>
+      </footer>
+    </div>
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var flow = document.querySelector('[data-flow]'),
+          next = document.querySelector('.js-next'),
+          back = document.querySelector('.js-back'),
+          foot = document.querySelector('.js-foot'),
+          hint = document.querySelector('.js-hint');
+        var L = { 2: 'Continue', 3: 'Review the draft', 4: 'Continue', 5: 'Preview and publish' };
+        var H = {
+          3: 'Reading your menu · about 20 s',
+          4: '2 items stay hidden until you fix them',
+          5: 'Your free month starts when you publish',
+        };
+        function upd(n) {
+          foot.hidden = n === 1;
+          foot.classList.toggle('onb__foot--wide', n === 3 || n === 4);
+          next.textContent = L[n] || 'Continue';
+          next.dataset.goto = Math.min(5, n + 1);
+          back.dataset.goto = Math.max(1, n - 1);
+          hint.textContent = H[n] || '';
+          var reading = n === 3 && !flow.dataset.read;
+          if (reading) {
+            next.setAttribute('aria-disabled', 'true');
+            setTimeout(function () {
+              if (document.body.classList.contains('shot')) return;
+              flow.dataset.read = 1;
+              next.removeAttribute('aria-disabled');
+              hint.textContent = 'Draft ready';
+            }, 2500);
+          } else next.removeAttribute('aria-disabled');
+        }
+        flow.addEventListener('proto:step', function (e) {
+          upd(+e.detail);
+        });
+        // The link is live: the address bar, the table card's QR code and step 5 follow what is typed.
+        var slug = document.getElementById('slug'),
+          ok = document.querySelector('.js-ok');
+        function live() {
+          var s = slug.value
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 40);
+          document.querySelectorAll('.js-slug').forEach(function (el) {
+            el.textContent = s || 'your-name';
+          });
+          document.querySelectorAll('.js-qr').forEach(function (el) {
+            el.innerHTML = QR.svg('https://' + (s || 'your-name') + '.example', {
+              quiet: 0,
+              markers: true,
+              eye: '#A8321E',
+            });
+          });
+          ok.textContent =
+            s.length < 3
+              ? 'Use at least 3 letters or numbers.'
+              : 'Available. Your QR code already uses it.';
+        }
+        slug.addEventListener('input', live);
+        live();
+        upd(+flow.dataset.at);
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

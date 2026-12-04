@@ -1,0 +1,558 @@
+<!doctype html>
+<html data-font="serif" lang="en-NG" dir="ltr" data-theme-scope="customer" data-accent="#6E2B62">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Book · Ìrísí Hair Studio · Lekki</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <style>
+      .svc {
+        position: relative;
+      }
+      .svc .choice {
+        align-items: flex-start;
+        padding-block: 14px;
+      }
+      .svc .choice__ctl {
+        margin-top: 2px;
+      }
+      .svc__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        color: var(--text-2);
+        font-size: var(--t-sm);
+        margin-top: 2px;
+      }
+      .svc__price {
+        font-weight: var(--w-semibold);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .addons {
+        padding: 0 var(--gutter) 12px calc(var(--gutter) + 36px);
+        display: grid;
+        gap: 0;
+      }
+      .addons .choice {
+        padding-inline: 0;
+        min-height: 48px;
+      }
+      .groupt {
+        padding: 16px var(--gutter) 8px;
+        font-size: var(--t-sm);
+        color: var(--text-2);
+        font-weight: var(--w-semibold);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .summary-mini {
+        display: grid;
+        gap: 10px;
+      }
+      .summary-mini .row {
+        padding-inline: 0;
+        min-height: 44px;
+      }
+      .stepname {
+        padding: 12px var(--gutter) 0;
+        font-size: var(--t-sm);
+        color: var(--text-2);
+      }
+      .bizhead {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 16px var(--gutter) 4px;
+      }
+      .bizhead .logo {
+        width: 44px;
+        height: 44px;
+        margin: 0;
+        font-size: 15px;
+        border-radius: var(--r-sm);
+        box-shadow: none;
+      }
+      .policy {
+        display: flex;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: var(--r-md);
+        background: var(--surface-2);
+        font-size: var(--t-md);
+      }
+    </style>
+  </head>
+  <body class="store no-bar" data-currency="NGN" data-locale="en-NG">
+    <div data-flow data-at="1">
+      <header class="appbar">
+        <div class="appbar__side">
+          <a class="iconbtn" href="#" aria-label="Back"
+            ><svg class="icon flip-rtl"><use href="#i-arrow-left" /></svg
+          ></a>
+        </div>
+        <div class="appbar__title">
+          Book an appointment
+          <div class="t-xs muted" style="font-weight: 400">Ìrísí Hair Studio</div>
+        </div>
+        <div class="appbar__side appbar__side--end">
+          <a class="iconbtn" href="#" aria-label="Call the business"
+            ><svg class="icon"><use href="#i-phone" /></svg
+          ></a>
+        </div>
+      </header>
+      <div class="steps" aria-label="Progress">
+        <span data-step-dot="1"></span><span data-step-dot="2"></span><span data-step-dot="3"></span
+        ><span data-step-dot="4"></span>
+      </div>
+
+      <div class="page page--split">
+        <main>
+          <!-- 1. Service -->
+          <section data-step-panel="1" aria-labelledby="h1">
+            <div class="bizhead">
+              <img class="logo" src="assets/logos/irisi.svg" alt="" width="56" height="56" />
+              <div>
+                <h1 id="h1" class="t-xl">Ìrísí Hair Studio</h1>
+                <p class="t-sm muted">Lekki Phase 1 · Open today until 20:00</p>
+              </div>
+            </div>
+            <p class="stepname">Step 1 of 4</p>
+            <h2 id="h1s" class="t-2xl pad" style="padding-block: 4px 4px">What would you like?</h2>
+            <div class="chips" style="padding-block: 12px" data-pressed-group>
+              <button class="chip" aria-pressed="true">Braids</button
+              ><button class="chip" aria-pressed="false">Silk press</button
+              ><button class="chip" aria-pressed="false">Lashes</button
+              ><button class="chip" aria-pressed="false">Treatments</button>
+            </div>
+            <div role="radiogroup" aria-label="Services">
+              <div class="svc">
+                <label class="choice"
+                  ><input type="radio" name="svc" checked /><span
+                    class="choice__ctl choice__ctl--radio"
+                  ></span
+                  ><span class="choice__main"
+                    ><span class="strong">Knotless braids · medium</span
+                    ><span class="svc__meta"
+                      ><span>5 h</span><span>·</span
+                      ><span class="badge badge--outline" style="height: 20px"
+                        >₦10,000 deposit</span
+                      ></span
+                    ></span
+                  ><span class="svc__price">₦48,600</span></label
+                >
+                <div class="addons" aria-label="Add-ons">
+                  <label class="choice"
+                    ><input
+                      type="checkbox"
+                      data-addon="Hip length"
+                      data-minor="850000"
+                      data-fee="62963"
+                    /><span class="choice__ctl choice__ctl--check"></span
+                    ><span class="choice__main t-md">Hip length · +45 min</span
+                    ><span class="choice__end">+₦8,500</span></label
+                  >
+                  <label class="choice"
+                    ><input
+                      type="checkbox"
+                      data-addon="Wash before"
+                      data-minor="450000"
+                      data-fee="33333"
+                    /><span class="choice__ctl choice__ctl--check"></span
+                    ><span class="choice__main t-md">Wash before · +30 min</span
+                    ><span class="choice__end">+₦4,500</span></label
+                  >
+                </div>
+              </div>
+              <label class="choice"
+                ><input type="radio" name="svc" /><span
+                  class="choice__ctl choice__ctl--radio"
+                ></span
+                ><span class="choice__main"
+                  ><span class="strong">Cornrows · straight back</span
+                  ><span class="svc__meta"><span>1 h 30 min</span></span></span
+                ><span class="svc__price">₦16,200</span></label
+              >
+              <label class="choice"
+                ><input type="radio" name="svc" /><span
+                  class="choice__ctl choice__ctl--radio"
+                ></span
+                ><span class="choice__main"
+                  ><span class="strong">Silk press</span
+                  ><span class="svc__meta"
+                    ><span>2 h</span><span>·</span
+                    ><span class="badge badge--outline" style="height: 20px"
+                      >₦5,000 deposit</span
+                    ></span
+                  ></span
+                ><span class="svc__price">₦27,000</span></label
+              >
+              <label class="choice"
+                ><input type="radio" name="svc" /><span
+                  class="choice__ctl choice__ctl--radio"
+                ></span
+                ><span class="choice__main"
+                  ><span class="strong">Wash and deep treatment</span
+                  ><span class="svc__meta"><span>1 h</span></span></span
+                ><span class="svc__price">₦12,960</span></label
+              >
+              <label class="choice"
+                ><input type="radio" name="svc" /><span
+                  class="choice__ctl choice__ctl--radio"
+                ></span
+                ><span class="choice__main"
+                  ><span class="strong">Classic lash set</span
+                  ><span class="svc__meta"
+                    ><span>2 h</span><span>·</span
+                    ><span class="badge badge--outline" style="height: 20px"
+                      >₦8,000 deposit</span
+                    ></span
+                  ></span
+                ><span class="svc__price">₦32,400</span></label
+              >
+            </div>
+            <p class="t-sm muted pad" style="padding-block: 12px 24px">
+              Prices include the 8% service fee.
+            </p>
+          </section>
+
+          <!-- 2. Staff -->
+          <section data-step-panel="2" aria-labelledby="h2" hidden>
+            <p class="stepname">Step 2 of 4</p>
+            <h2 id="h2" class="t-2xl pad" style="padding-block: 4px 12px">Who would you like?</h2>
+            <div role="radiogroup" aria-label="Staff">
+              <label class="choice"
+                ><input type="radio" name="staff" checked /><span
+                  class="choice__ctl choice__ctl--radio"
+                ></span
+                ><span class="choice__main"
+                  ><span class="strong">Anyone available</span><br /><span class="t-sm muted"
+                    >Most times to choose from<br />Next free Fri&nbsp;10:30</span
+                  ></span
+                ></label
+              >
+              <label class="choice"
+                ><input type="radio" name="staff" /><span
+                  class="choice__ctl choice__ctl--radio"
+                ></span
+                ><span class="choice__main"
+                  ><span class="strong">Tolu A.</span><br /><span class="t-sm muted"
+                    >Senior stylist · knotless and beads<br />Next free Fri&nbsp;10:30</span
+                  ><span class="work" aria-label="Recent work by Tolu"
+                    ><span class="ph ph--work-beads"></span
+                    ><span class="ph ph--work-knotless"></span></span></span
+              ></label>
+              <label class="choice"
+                ><input type="radio" name="staff" /><span
+                  class="choice__ctl choice__ctl--radio"
+                ></span
+                ><span class="choice__main"
+                  ><span class="strong">Ada O.</span><br /><span class="t-sm muted"
+                    >Braider · cornrows and feed-ins<br />Next free Sat&nbsp;09:00</span
+                  ><span class="work" aria-label="Recent work by Ada"
+                    ><span class="ph ph--work-cornrows"></span
+                    ><span class="ph ph--work-twobraids"></span></span></span
+              ></label>
+            </div>
+            <p class="t-sm muted pad" style="padding-block: 12px 24px">
+              Only staff who offer knotless braids are listed.
+            </p>
+          </section>
+
+          <!-- 3. Time -->
+          <section data-step-panel="3" aria-labelledby="h3" hidden>
+            <p class="stepname">Step 3 of 4</p>
+            <div class="between pad" style="padding-block: 4px 12px">
+              <h2 id="h3" class="t-2xl">Pick a time</h2>
+              <button class="btn btn--sm btn--ghost">Next available: Fri 10:30</button>
+            </div>
+            <div class="datestrip" role="group" aria-label="Dates" data-pressed-group>
+              <button class="day" disabled aria-label="Thursday 3 December, fully booked">
+                <span class="day__dow">Thu</span><span class="day__n">3</span
+                ><span class="t-xs">Full</span>
+              </button>
+              <button class="day" aria-pressed="true" aria-label="Friday 4 December">
+                <span class="day__dow">Fri</span><span class="day__n">4</span
+                ><span class="day__dot"></span>
+              </button>
+              <button class="day" aria-pressed="false" aria-label="Saturday 5 December">
+                <span class="day__dow">Sat</span><span class="day__n">5</span
+                ><span class="day__dot"></span>
+              </button>
+              <button class="day" disabled aria-label="Sunday 6 December, closed">
+                <span class="day__dow">Sun</span><span class="day__n">6</span
+                ><span class="t-xs">Closed</span>
+              </button>
+              <button class="day" aria-pressed="false" aria-label="Monday 7 December">
+                <span class="day__dow">Mon</span><span class="day__n">7</span
+                ><span class="day__dot"></span>
+              </button>
+              <button class="day" aria-pressed="false" aria-label="Tuesday 8 December">
+                <span class="day__dow">Tue</span><span class="day__n">8</span
+                ><span class="day__dot"></span>
+              </button>
+              <button class="day" aria-pressed="false" aria-label="Wednesday 9 December">
+                <span class="day__dow">Wed</span><span class="day__n">9</span
+                ><span class="day__dot"></span>
+              </button>
+              <button class="day" aria-pressed="false" aria-label="Thursday 10 December">
+                <span class="day__dow">Thu</span><span class="day__n">10</span
+                ><span class="day__dot"></span>
+              </button>
+            </div>
+            <div data-pressed-group>
+              <p class="groupt">Morning</p>
+              <div class="slots pad">
+                <button class="slot" aria-pressed="false">09:00</button
+                ><button class="slot" aria-pressed="true">10:30</button
+                ><button class="slot" aria-pressed="false">11:00</button>
+              </div>
+              <p class="groupt">Afternoon</p>
+              <div class="slots pad">
+                <button class="slot" aria-pressed="false">12:30</button
+                ><button class="slot" aria-pressed="false">13:00</button
+                ><button class="slot" aria-pressed="false">14:30</button>
+              </div>
+              <p class="groupt">Evening</p>
+              <p class="pad t-md muted">No evening times for a 5-hour service.</p>
+            </div>
+            <p class="t-sm muted pad" style="padding-block: 20px 24px">
+              <svg class="icon icon--sm" style="display: inline; vertical-align: -3px">
+                <use href="#i-globe" />
+              </svg>
+              Times are Lagos time (WAT). Your phone is set to London time.
+            </p>
+          </section>
+
+          <!-- 4. Details and deposit -->
+          <section data-step-panel="4" aria-labelledby="h4" hidden>
+            <div class="hold" role="timer" aria-live="off">
+              <svg class="icon icon--sm"><use href="#i-clock" /></svg
+              ><span
+                >Fri 4 Dec, 10:30 is held for you ·
+                <strong class="js-hold">9 min 41 s</strong></span
+              >
+            </div>
+            <p class="stepname">Step 4 of 4</p>
+            <h2 id="h4" class="t-2xl pad" style="padding-block: 20px 16px">Your details</h2>
+            <div class="pad stack" style="--gap: 14px; padding-bottom: 20px">
+              <div class="field">
+                <label class="field__label" for="bn">Name</label
+                ><input class="input" id="bn" autocomplete="name" value="Funmi" />
+              </div>
+              <div class="field">
+                <label class="field__label" for="bp">Mobile number</label>
+                <div class="input-group">
+                  <span class="input-group__addon">NG +234</span
+                  ><input
+                    class="input"
+                    id="bp"
+                    type="tel"
+                    inputmode="tel"
+                    autocomplete="tel-national"
+                    placeholder="803 000 0000"
+                  />
+                </div>
+                <span class="field__hint">For your confirmation and reminders.</span>
+              </div>
+              <div class="policy">
+                <svg class="icon" style="color: var(--text-2)"><use href="#i-info" /></svg
+                ><span
+                  ><strong>Cancellation policy.</strong> Free cancellation or rescheduling until 24
+                  hours before. After that, or if you don't come, the deposit is kept.</span
+                >
+              </div>
+              <div class="payhow">
+                <p class="payhow__amt">
+                  <strong>₦10,000 deposit now</strong
+                  ><span><span class="js-bal">₦38,600</span> at the salon</span>
+                </p>
+                <p class="t-sm muted">
+                  Pay by card or bank transfer on the next screen. The deposit goes straight to
+                  Ìrísí Hair Studio; prices include the service fee.
+                </p>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <aside aria-labelledby="hs">
+          <section class="block">
+            <h2 class="block__title" id="hs">Your booking</h2>
+            <div class="summary-mini">
+              <div class="row" style="align-items: flex-start">
+                <svg class="icon"><use href="#i-scissors" /></svg
+                ><span class="row__main"
+                  ><span class="row__title">Knotless braids · medium</span
+                  ><span class="row__meta">5 h</span></span
+                ><button class="link t-sm" data-goto="1" style="background: none; border: 0">
+                  Change
+                </button>
+              </div>
+              <div class="row">
+                <svg class="icon"><use href="#i-user" /></svg
+                ><span class="row__main"
+                  ><span
+                    class="row__title js-staff"
+                    data-done="Anyone available"
+                    data-todo="Choose a stylist"
+                    >Anyone available</span
+                  ></span
+                ><button class="link t-sm" data-goto="2" style="background: none; border: 0">
+                  Change
+                </button>
+              </div>
+              <div class="row" style="align-items: flex-start">
+                <svg class="icon"><use href="#i-calendar" /></svg
+                ><span class="row__main"
+                  ><span
+                    class="row__title js-when"
+                    data-done="Fri 4 Dec · 10:30–15:30"
+                    data-todo="Pick a time"
+                    >Fri 4 Dec · 10:30–15:30</span
+                  ><span class="row__meta js-when-meta">Lagos time</span></span
+                ><button class="link t-sm" data-goto="3" style="background: none; border: 0">
+                  Change
+                </button>
+              </div>
+            </div>
+            <div class="ledger">
+              <div class="ledger__row">
+                <span class="ledger__label">Knotless braids</span><span class="ledger__lead"></span
+                ><span class="ledger__amt">₦48,600</span>
+              </div>
+              <div class="ledger__row js-addon-row" hidden>
+                <span class="ledger__label js-addon-l">Add-ons</span
+                ><span class="ledger__lead"></span><span class="ledger__amt js-addon-a">₦0</span>
+              </div>
+              <div class="ledger__row ledger__row--sub">
+                <span class="ledger__label">Prices include the service fee (8%)</span
+                ><span class="ledger__lead"></span><span class="ledger__amt js-bfee">₦3,600</span>
+              </div>
+              <div class="ledger__row ledger__row--total">
+                <span class="ledger__label">Deposit now</span><span class="ledger__lead"></span
+                ><span class="ledger__amt">₦10,000</span>
+              </div>
+              <div class="ledger__row">
+                <span class="ledger__label">Balance at the salon</span
+                ><span class="ledger__lead"></span><span class="ledger__amt js-bal">₦38,600</span>
+              </div>
+            </div>
+          </section>
+          <div class="stickyfoot">
+            <button class="btn btn--accent btn--lg btn--block js-next" data-goto="2">
+              Continue
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var flow = document.querySelector('[data-flow]'),
+          next = document.querySelector('.js-next');
+        var label = { 1: 'Continue', 2: 'Continue', 3: 'Continue', 4: 'Pay ₦10,000 deposit' };
+        function upd(n) {
+          next.dataset.goto = Math.min(4, n + 1);
+          next.textContent = label[n];
+          if (n === 4) next.removeAttribute('data-goto');
+        }
+        flow.addEventListener('proto:step', function (e) {
+          upd(e.detail);
+        });
+        upd(+flow.dataset.at);
+        // The summary reflects what is chosen, not which step is showing: step 2 starts with "Anyone
+        // available" selected, and a time counts as soon as a slot is pressed.
+        function summary(n) {
+          var staffSet = n >= 2,
+            slot = document.querySelector('.slot[aria-pressed="true"]'),
+            whenSet = n >= 3 && !!slot;
+          document.querySelectorAll('.js-staff').forEach(function (e) {
+            e.textContent = staffSet ? e.dataset.done : e.dataset.todo;
+            e.classList.toggle('muted', !staffSet);
+          });
+          document.querySelectorAll('.js-when').forEach(function (e) {
+            e.textContent = whenSet
+              ? 'Fri 4 Dec · ' + slot.textContent + '–' + endOf(slot.textContent)
+              : e.dataset.todo;
+            e.classList.toggle('muted', !whenSet);
+          });
+          document.querySelectorAll('.js-when-meta').forEach(function (e) {
+            e.hidden = !whenSet;
+          });
+          document.querySelectorAll('[data-goto="2"].link').forEach(function (b) {
+            b.textContent = staffSet ? 'Change' : 'Choose';
+          });
+          document.querySelectorAll('[data-goto="3"].link').forEach(function (b) {
+            b.textContent = whenSet ? 'Change' : 'Choose';
+          });
+          if (slot) label[3] = 'Continue';
+          if (+flow.dataset.at === 3) upd(3);
+        }
+        function endOf(t) {
+          var p = t.split(':'),
+            m = +p[0] * 60 + +p[1] + 300;
+          return (
+            String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
+          );
+        }
+        flow.addEventListener('proto:step', function (e) {
+          summary(e.detail);
+        });
+        document.addEventListener('click', function (e) {
+          var b = e.target.closest('.slot');
+          if (!b) return;
+          document.querySelectorAll('.slot').forEach(function (x) {
+            x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+          });
+          summary(+flow.dataset.at);
+        });
+        summary(+flow.dataset.at);
+        function totals() {
+          var base = 4860000,
+            fee = 360000,
+            names = [],
+            add = 0;
+          document.querySelectorAll('[data-addon]:checked').forEach(function (c) {
+            add += +c.dataset.minor;
+            fee += +c.dataset.fee;
+            names.push(c.dataset.addon);
+          });
+          var f = function (m) {
+            return Proto.fmt(m, 'NGN', 'en-NG').replace('.00', '');
+          };
+          document.querySelector('.js-addon-row').hidden = !add;
+          document.querySelector('.js-addon-l').textContent = names.join(', ');
+          document.querySelector('.js-addon-a').textContent = f(add);
+          document.querySelector('.js-bfee').textContent = f(fee);
+          document.querySelectorAll('.js-bal').forEach(function (e) {
+            e.textContent = f(base + add - 1000000);
+          });
+        }
+        document.addEventListener('change', function (e) {
+          if (e.target.matches('[data-addon]')) totals();
+        });
+        var left = 581,
+          el = document.querySelector('.js-hold');
+        setInterval(function () {
+          if (left > 0 && !document.body.classList.contains('shot')) {
+            left--;
+            el.textContent = Math.floor(left / 60) + ' min ' + (left % 60) + ' s';
+            if (left === 60) Proto.say('1 minute left on your held time');
+          }
+        }, 1000);
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

@@ -1,0 +1,815 @@
+<!doctype html>
+<html
+  data-font="serif"
+  lang="es-MX"
+  dir="ltr"
+  data-theme-scope="customer"
+  data-business="tres-comales"
+  data-accent="#A8321E"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Taquería Tres Comales · Tacos · Roma Norte</title>
+    <meta
+      name="description"
+      content="Pide para llevar o a domicilio. Tacos al pastor, suadero y más."
+    />
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <script src="assets/brandpicker.js" defer></script>
+    <script>
+      if (new URLSearchParams(location.search).get('photos') === '0')
+        document.documentElement.classList.add('no-photos');
+    </script>
+  </head>
+  <body class="store" data-currency="MXN" data-locale="es-MX">
+    <header class="cover cover--taqueria" aria-label="Portada">
+      <div
+        class="cover__img"
+        role="img"
+        aria-label="Foto de portada de Taquería Tres Comales"
+      ></div>
+      <div class="topbar">
+        <span class="grow"></span>
+        <button class="iconbtn iconbtn--onmedia" aria-label="Idioma: Español">
+          <svg class="icon"><use href="#i-globe" /></svg>
+        </button>
+        <button class="iconbtn iconbtn--onmedia" aria-label="Compartir">
+          <svg class="icon"><use href="#i-arrow-up-right" /></svg>
+        </button>
+        <a class="iconbtn iconbtn--onmedia" href="#" aria-label="Llamar al negocio"
+          ><svg class="icon"><use href="#i-phone" /></svg
+        ></a>
+      </div>
+    </header>
+
+    <div class="sf-head">
+      <div>
+        <div class="identity">
+          <img class="logo" src="assets/logos/tres-comales.svg" alt="" width="64" height="64" />
+          <div class="identity__t">
+            <h1>Taquería Tres Comales</h1>
+            <p class="identity__meta">
+              <span>Tacos</span><span class="sep"></span><span>Antojitos</span
+              ><span class="sep"></span
+              ><a class="link link--quiet" href="#">Calle Ejemplo 214, Roma Norte</a>
+            </p>
+          </div>
+        </div>
+        <dl class="info" aria-label="Estado de la tienda">
+          <div>
+            <dt class="info__k"><span class="ok" aria-hidden="true"></span>Abierto</dt>
+            <dd class="info__v">hasta 01:00</dd>
+          </div>
+          <div>
+            <dt class="info__k">Listo en</dt>
+            <dd class="info__v">15–20 min</dd>
+          </div>
+        </dl>
+        <p class="feeline">
+          <svg class="icon icon--sm"><use href="#i-receipt" /></svg
+          ><span>Tarifa de servicio 8 % · la ves antes de pagar</span
+          ><a href="#" class="link" data-open="details">Detalles</a>
+        </p>
+      </div>
+      <div class="modebar">
+        <div class="segmented" role="radiogroup" aria-label="Modo de entrega">
+          <input type="radio" name="mode" id="m-pick" checked /><label for="m-pick"
+            ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Para llevar</label
+          >
+          <input type="radio" name="mode" id="m-del" /><label for="m-del"
+            ><svg class="icon icon--sm"><use href="#i-truck" /></svg>A domicilio</label
+          >
+        </div>
+        <button class="when" data-open="when">
+          <svg class="icon"><use href="#i-clock" /></svg
+          ><span class="grow">Lo antes posible · 15–20 min</span
+          ><span class="muted t-sm">Programar</span
+          ><svg class="icon chev"><use href="#i-chevron-right" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="sf">
+      <nav class="catnav" aria-label="Categorías del menú">
+        <button class="catnav__search" aria-label="Buscar en el menú">
+          <svg class="icon"><use href="#i-search" /></svg>
+        </button>
+        <div class="catnav__tabs" data-spy>
+          <a href="#recomendados" class="is-on" aria-current="true">Recomendados</a>
+          <a href="#tacos">Tacos</a>
+          <a href="#especialidades">Especialidades</a>
+          <a href="#bebidas">Bebidas</a>
+          <a href="#postres">Postres</a>
+          <a href="#extras">Salsas y extras</a>
+        </div>
+      </nav>
+
+      <main id="menu">
+        <section class="menu-section" id="recomendados" aria-labelledby="h-rec">
+          <div class="menu-section__head">
+            <h2 id="h-rec">Recomendados</h2>
+            <span class="count">de la casa</span>
+          </div>
+          <div class="rail">
+            <button class="feat" data-open="item-pastor">
+              <div class="feat__img ph ph--pastor"></div>
+              <span class="feat__name">Tacos al pastor&nbsp;· orden&nbsp;de&nbsp;3</span
+              ><span class="feat__price">$75.00</span>
+            </button>
+            <button class="feat" data-open="item-pastor">
+              <div class="feat__img ph ph--gringa"></div>
+              <span class="feat__name">Gringa de pastor</span
+              ><span class="feat__price">$95.00</span>
+            </button>
+            <button class="feat" data-open="item-pastor">
+              <div class="feat__img ph ph--suadero"></div>
+              <span class="feat__name">Tacos de suadero&nbsp;· orden&nbsp;de&nbsp;3</span
+              ><span class="feat__price">$78.00</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="menu-section" id="tacos" aria-labelledby="h-tacos">
+          <div class="menu-section__head">
+            <h2 id="h-tacos">Tacos</h2>
+            <span class="count">4</span>
+          </div>
+          <p class="menu-section__desc">Tortillas de maíz nixtamalizado hechas al momento.</p>
+          <div class="items">
+            <article class="item">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Tacos al pastor, orden de&nbsp;3, $75.00. Abrir opciones"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name clamp-2">Tacos al pastor&nbsp;· orden&nbsp;de&nbsp;3</h3>
+                <p class="item__desc clamp-2">
+                  Cerdo marinado en achiote y chiles secos, con piña asada al trompo.
+                </p>
+                <div class="item__foot">
+                  <span class="item__price">$75.00</span
+                  ><span class="qty-pill" style="position: static">2</span>
+                </div>
+              </div>
+              <div class="item__media ph ph--pastor"></div>
+            </article>
+            <article class="item">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Tacos de suadero, orden de&nbsp;3, $78.00. Abrir opciones"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name clamp-2">Tacos de suadero&nbsp;· orden&nbsp;de&nbsp;3</h3>
+                <p class="item__desc clamp-2">
+                  Suadero confitado lentamente, con cebolla, cilantro y limón.
+                </p>
+                <div class="item__foot"><span class="item__price">$78.00</span></div>
+              </div>
+              <div class="item__media ph ph--suadero"></div>
+            </article>
+            <article class="item item--text">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Tacos de hongos, vegano, $72.00. Abrir opciones"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name clamp-2">Tacos de hongos&nbsp;· orden&nbsp;de&nbsp;3</h3>
+                <p class="item__desc clamp-2">
+                  Hongos de temporada al ajillo con epazote y chile guajillo.
+                </p>
+                <div class="item__foot">
+                  <span class="item__price">$72.00</span
+                  ><span class="diet"
+                    ><svg class="icon" role="img" aria-label="Vegano">
+                      <use href="#i-leaf" /></svg></span
+                  ><span class="badge">Vegano</span>
+                </div>
+              </div>
+            </article>
+            <article class="item item--soldout">
+              <button
+                class="item__btn"
+                aria-disabled="true"
+                aria-label="Campechanos, agotado hoy. Vuelve mañana a las 13:00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name clamp-2">Campechanos&nbsp;· orden&nbsp;de&nbsp;3</h3>
+                <p class="item__desc clamp-2">
+                  Suadero, longaniza y chicharrón en la misma tortilla.
+                </p>
+                <div class="item__foot">
+                  <span class="item__price">$82.00</span
+                  ><span class="badge badge--outline"
+                    ><svg class="icon"><use href="#i-clock" /></svg>Agotado · vuelve mañana
+                    13:00</span
+                  >
+                </div>
+              </div>
+              <div class="item__media ph ph--costra"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="menu-section" id="especialidades" aria-labelledby="h-esp">
+          <div class="menu-section__head">
+            <h2 id="h-esp">Especialidades</h2>
+            <span class="count">3</span>
+          </div>
+          <div class="items">
+            <article class="item">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Gringa de pastor, $95.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name clamp-2">Gringa de pastor</h3>
+                <p class="item__desc clamp-2">
+                  Tortilla de harina, queso Oaxaca gratinado y pastor con piña.
+                </p>
+                <div class="item__foot"><span class="item__price">$95.00</span></div>
+              </div>
+              <div class="item__media ph ph--gringa"></div>
+            </article>
+            <article class="item">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Quesadilla de flor de calabaza, vegetariana, $68.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name clamp-2">Quesadilla de flor de calabaza</h3>
+                <p class="item__desc clamp-2">
+                  Masa azul, flor de calabaza, queso Oaxaca y epazote.
+                </p>
+                <div class="item__foot">
+                  <span class="item__price">$68.00</span><span class="badge">Vegetariana</span>
+                </div>
+              </div>
+              <div class="item__media ph ph--flor"></div>
+            </article>
+            <article class="item item--text">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Costra de suadero, $89.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name clamp-2">Costra de suadero</h3>
+                <p class="item__desc clamp-2">
+                  Queso dorado en la plancha hasta hacer costra, relleno de suadero.
+                </p>
+                <div class="item__foot"><span class="item__price">$89.00</span></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="menu-section" id="bebidas" aria-labelledby="h-beb">
+          <div class="menu-section__head">
+            <h2 id="h-beb">Bebidas</h2>
+            <span class="count">3</span>
+          </div>
+          <div class="items">
+            <article class="item">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Agua de jamaica 500 mililitros, $35.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name">Agua de jamaica · 500&nbsp;ml</h3>
+                <p class="item__desc clamp-2">Flor de jamaica, poca azúcar.</p>
+                <div class="item__foot">
+                  <span class="item__price">$35.00</span><span class="badge">Vegana</span>
+                </div>
+              </div>
+              <div class="item__media ph ph--jamaica"><span class="qty-pill">1</span></div>
+              <button
+                class="item__add is-added js-add"
+                data-name="Agua de jamaica"
+                data-minor="3500"
+                aria-label="Agregar otra agua de jamaica"
+              >
+                <svg class="icon"><use href="#i-plus" /></svg>
+              </button>
+            </article>
+            <article class="item">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Horchata 500 mililitros, $38.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name">Horchata · 500&nbsp;ml</h3>
+                <p class="item__desc clamp-2">Arroz, canela y vainilla.</p>
+                <div class="item__foot"><span class="item__price">$38.00</span></div>
+              </div>
+              <div class="item__media ph ph--horchata"></div>
+              <button
+                class="item__add js-add"
+                data-name="Horchata"
+                data-minor="3800"
+                aria-label="Agregar horchata"
+              >
+                <svg class="icon"><use href="#i-plus" /></svg>
+              </button>
+            </article>
+            <article class="item item--text">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Refresco de vidrio, $32.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name">Refresco de vidrio</h3>
+                <p class="item__desc clamp-2">Pregunta por los sabores del día.</p>
+                <div class="item__foot"><span class="item__price">$32.00</span></div>
+              </div>
+              <button
+                class="item__add js-add"
+                data-name="Refresco de vidrio"
+                data-minor="3200"
+                aria-label="Agregar refresco de vidrio"
+              >
+                <svg class="icon"><use href="#i-plus" /></svg>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <section class="menu-section" id="postres" aria-labelledby="h-pos">
+          <div class="menu-section__head">
+            <h2 id="h-pos">Postres</h2>
+            <span class="count">1</span>
+          </div>
+          <div class="items">
+            <article class="item">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Flan napolitano, $45.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name">Flan napolitano</h3>
+                <p class="item__desc clamp-2">Receta de la casa, con cajeta.</p>
+                <div class="item__foot"><span class="item__price">$45.00</span></div>
+              </div>
+              <div class="item__media ph ph--flan"></div>
+              <button
+                class="item__add js-add"
+                data-name="Flan napolitano"
+                data-minor="4500"
+                aria-label="Agregar flan napolitano"
+              >
+                <svg class="icon"><use href="#i-plus" /></svg>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <section class="menu-section" id="extras" aria-labelledby="h-ext">
+          <div class="menu-section__head">
+            <h2 id="h-ext">Salsas y extras</h2>
+            <span class="count">2</span>
+          </div>
+          <div class="items">
+            <article class="item item--text">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Salsa de habanero, muy picante, $15.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name">Salsa de habanero · 60 ml</h3>
+                <div class="item__foot">
+                  <span class="item__price">$15.00</span
+                  ><span class="diet" role="img" aria-label="Picante nivel 3 de 3"
+                    ><svg class="icon"><use href="#i-flame" /></svg
+                    ><svg class="icon"><use href="#i-flame" /></svg
+                    ><svg class="icon"><use href="#i-flame" /></svg
+                  ></span>
+                </div>
+              </div>
+              <button
+                class="item__add js-add"
+                data-name="Salsa de habanero"
+                data-minor="1500"
+                aria-label="Agregar salsa de habanero"
+              >
+                <svg class="icon"><use href="#i-plus" /></svg>
+              </button>
+            </article>
+            <article class="item item--text">
+              <button
+                class="item__btn"
+                data-open="item-pastor"
+                aria-label="Guacamole, $45.00"
+              ></button>
+              <div class="item__body">
+                <h3 class="item__name">Guacamole · 200 g</h3>
+                <div class="item__foot">
+                  <span class="item__price">$45.00</span><span class="badge">Vegano</span>
+                </div>
+              </div>
+              <button
+                class="item__add js-add"
+                data-name="Guacamole"
+                data-minor="4500"
+                aria-label="Agregar guacamole"
+              >
+                <svg class="icon"><use href="#i-plus" /></svg>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <p class="allergen">
+          <svg class="icon"><use href="#i-info" /></svg
+          ><span
+            >Etiquetas de dieta y alérgenos puestas por el negocio. Si tienes una alergia, pregunta
+            al negocio antes de pedir.</span
+          >
+        </p>
+
+        <footer class="foot">
+          <span
+            >Tres Comales S. de R.L. · <a href="#">Políticas</a> ·
+            <a href="#">Reportar este negocio</a></span
+          >
+          <span class="poweredby"
+            >Hecho con
+            <span class="wordmark" role="img" aria-label="Dalo"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+          ></span>
+        </footer>
+      </main>
+
+      <aside class="cartcol only-lg" aria-label="Tu pedido">
+        <div class="block">
+          <h2 class="block__title">
+            Tu pedido <span class="grow"></span><span class="badge">Para llevar</span>
+          </h2>
+          <div class="cline">
+            <span class="cline__qty">2</span>
+            <div class="cline__main">
+              <span class="strong">Tacos al pastor&nbsp;· orden&nbsp;de&nbsp;3</span
+              ><span class="cline__opts">Maíz · Con todo · Salsa verde</span>
+            </div>
+            <span class="cline__amt">$150.00</span>
+          </div>
+          <div class="cline">
+            <span class="cline__qty">1</span>
+            <div class="cline__main"><span class="strong">Agua de jamaica · 500&nbsp;ml</span></div>
+            <span class="cline__amt">$35.00</span>
+          </div>
+        </div>
+        <div class="block">
+          <div class="ledger">
+            <div class="ledger__row">
+              <span class="ledger__label">Subtotal</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-sub">$185.00</span>
+            </div>
+            <p class="ledger__note">
+              La tarifa de servicio (8 %) y los impuestos se muestran en el siguiente paso, antes de
+              pagar.
+            </p>
+          </div>
+          <a
+            href="checkout.html"
+            class="btn btn--accent btn--lg btn--block"
+            style="margin-top: 16px"
+            >Ir a pagar</a
+          >
+        </div>
+      </aside>
+    </div>
+
+    <div class="cartbar">
+      <a href="cart.html" class="cartbar__btn" aria-live="polite"
+        ><span class="cartbar__count js-count">3</span><span class="cartbar__label">Ver pedido</span
+        ><span class="cartbar__total"
+          ><small>Subtotal</small> <span class="js-total">$185.00</span></span
+        ></a
+      >
+    </div>
+
+    <div class="toast" role="status">
+      <span class="toast__msg grow"></span><button class="btn" hidden></button>
+    </div>
+
+    <!-- Item sheet -->
+    <dialog class="sheet isheet" id="item-pastor" aria-labelledby="ip-title">
+      <button class="iconbtn iconbtn--onmedia sheet__close" data-close aria-label="Cerrar">
+        <svg class="icon"><use href="#i-x" /></svg>
+      </button>
+      <div class="sheet__body">
+        <div
+          class="isheet__media ph ph--pastor"
+          role="img"
+          aria-label="Foto de tacos al pastor"
+        ></div>
+        <div class="isheet__head">
+          <h2 id="ip-title">Tacos al pastor&nbsp;· orden&nbsp;de&nbsp;3</h2>
+          <p>
+            Cerdo marinado en achiote y chiles secos, con piña asada al trompo. Tortillas hechas al
+            momento.
+          </p>
+          <p class="t-lg strong num" style="color: var(--text)">$75.00</p>
+        </div>
+        <form id="ip-form" novalidate>
+          <fieldset class="og" data-required>
+            <legend>
+              <span class="og__title">Tortilla</span
+              ><span class="badge badge--req">Obligatorio</span>
+            </legend>
+            <p class="og__rule">Elige 1</p>
+            <label class="choice"
+              ><input type="radio" name="tortilla" value="0" checked /><span
+                class="choice__ctl choice__ctl--radio"
+              ></span
+              ><span class="choice__main">Maíz</span></label
+            >
+            <label class="choice"
+              ><input type="radio" name="tortilla" value="600" /><span
+                class="choice__ctl choice__ctl--radio"
+              ></span
+              ><span class="choice__main">Harina</span
+              ><span class="choice__end">+$6.00</span></label
+            >
+          </fieldset>
+          <fieldset class="og" data-required>
+            <legend>
+              <span class="og__title">¿Cómo los quieres?</span
+              ><span class="badge badge--req">Obligatorio</span>
+            </legend>
+            <p class="og__rule">Elige 1</p>
+            <label class="choice"
+              ><input type="radio" name="prep" value="0" /><span
+                class="choice__ctl choice__ctl--radio"
+              ></span
+              ><span class="choice__main"
+                >Con todo<br /><span class="t-sm muted">Cebolla, cilantro y piña</span></span
+              ></label
+            >
+            <label class="choice"
+              ><input type="radio" name="prep" value="0" /><span
+                class="choice__ctl choice__ctl--radio"
+              ></span
+              ><span class="choice__main">Sin piña</span></label
+            >
+            <label class="choice"
+              ><input type="radio" name="prep" value="0" /><span
+                class="choice__ctl choice__ctl--radio"
+              ></span
+              ><span class="choice__main">Naturales</span></label
+            >
+          </fieldset>
+          <fieldset class="og" data-max-choice="3">
+            <legend>
+              <span class="og__title">Extras</span><span class="badge">Opcional</span>
+            </legend>
+            <p class="og__rule">Elige hasta 3</p>
+            <label class="choice"
+              ><input type="checkbox" value="1500" /><span
+                class="choice__ctl choice__ctl--check"
+              ></span
+              ><span class="choice__main">Queso gratinado</span
+              ><span class="choice__end">+$15.00</span></label
+            >
+            <label class="choice"
+              ><input type="checkbox" value="1800" /><span
+                class="choice__ctl choice__ctl--check"
+              ></span
+              ><span class="choice__main">Aguacate</span
+              ><span class="choice__end">+$18.00</span></label
+            >
+            <label class="choice"
+              ><input type="checkbox" value="2500" /><span
+                class="choice__ctl choice__ctl--check"
+              ></span
+              ><span class="choice__main">Costra de queso</span
+              ><span class="choice__end">+$25.00</span></label
+            >
+            <label class="choice"
+              ><input type="checkbox" value="1200" /><span
+                class="choice__ctl choice__ctl--check"
+              ></span
+              ><span class="choice__main">Cebollitas asadas</span
+              ><span class="choice__end">+$12.00</span></label
+            >
+          </fieldset>
+          <fieldset class="og" data-max-choice="2">
+            <legend>
+              <span class="og__title">Salsas</span><span class="badge">Opcional</span>
+            </legend>
+            <p class="og__rule">Elige hasta 2 · sin costo</p>
+            <label class="choice"
+              ><input type="checkbox" value="0" /><span
+                class="choice__ctl choice__ctl--check"
+              ></span
+              ><span class="choice__main">Verde</span></label
+            >
+            <label class="choice"
+              ><input type="checkbox" value="0" /><span
+                class="choice__ctl choice__ctl--check"
+              ></span
+              ><span class="choice__main">Roja de árbol</span
+              ><span class="diet" role="img" aria-label="Picante nivel 2 de 3"
+                ><svg class="icon"><use href="#i-flame" /></svg
+                ><svg class="icon"><use href="#i-flame" /></svg></span
+            ></label>
+            <label class="choice"
+              ><input type="checkbox" value="0" /><span
+                class="choice__ctl choice__ctl--check"
+              ></span
+              ><span class="choice__main">Habanero</span
+              ><span class="diet" role="img" aria-label="Picante nivel 3 de 3"
+                ><svg class="icon"><use href="#i-flame" /></svg
+                ><svg class="icon"><use href="#i-flame" /></svg
+                ><svg class="icon"><use href="#i-flame" /></svg></span
+            ></label>
+          </fieldset>
+          <fieldset class="og">
+            <legend><span class="og__title">Va bien con</span></legend>
+            <div class="pairs">
+              <button
+                type="button"
+                class="pair js-add"
+                data-name="Agua de jamaica"
+                data-minor="3500"
+              >
+                <span class="pair__img ph ph--jamaica"></span><span>Agua de jamaica</span
+                ><span class="muted num">+ $35.00</span>
+              </button>
+              <button type="button" class="pair js-add" data-name="Horchata" data-minor="3800">
+                <span class="pair__img ph ph--horchata"></span><span>Horchata</span
+                ><span class="muted num">+ $38.00</span>
+              </button>
+              <button
+                type="button"
+                class="pair js-add"
+                data-name="Flan napolitano"
+                data-minor="4500"
+              >
+                <span class="pair__img ph ph--flan"></span><span>Flan</span
+                ><span class="muted num">+ $45.00</span>
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+      <div class="sheet__foot isheet__foot">
+        <div class="stepper" data-stepper data-min="1" data-max="20" id="ip-qty">
+          <button type="button" data-step="-1" aria-label="Quitar uno">
+            <svg class="icon"><use href="#i-minus" /></svg>
+          </button>
+          <output aria-live="polite" aria-label="Cantidad">1</output>
+          <button type="button" data-step="1" aria-label="Agregar uno">
+            <svg class="icon"><use href="#i-plus" /></svg>
+          </button>
+        </div>
+        <button class="btn btn--accent btn--lg" id="ip-add">
+          <span>Agregar</span><span class="num" id="ip-total">$75.00</span>
+        </button>
+      </div>
+    </dialog>
+
+    <!-- Details sheet -->
+    <dialog class="sheet" id="details" aria-labelledby="d-title">
+      <div class="sheet__grab"></div>
+      <button class="iconbtn sheet__close" data-close aria-label="Cerrar">
+        <svg class="icon"><use href="#i-x" /></svg>
+      </button>
+      <div class="sheet__body">
+        <div class="sheet__head"><h2 id="d-title" class="t-xl">Detalles</h2></div>
+        <ul class="list">
+          <li class="row">
+            <svg class="icon"><use href="#i-clock" /></svg>
+            <div class="row__main">
+              <span class="row__title">Horario</span
+              ><span class="row__meta"
+                >Lun–Jue 13:00–00:00 · Vie–Sáb 13:00–02:00 · Dom 13:00–22:00 (hora de Ciudad de
+                México)</span
+              >
+            </div>
+          </li>
+          <li class="row">
+            <svg class="icon"><use href="#i-truck" /></svg>
+            <div class="row__main">
+              <span class="row__title">Envío a domicilio</span
+              ><span class="row__meta"
+                >Hasta 2 km $29.00 · 2–4 km $45.00 · pedido mínimo $150.00</span
+              >
+            </div>
+          </li>
+          <li class="row">
+            <svg class="icon"><use href="#i-receipt" /></svg>
+            <div class="row__main">
+              <span class="row__title">Tarifa de servicio 8 %</span
+              ><span class="row__meta"
+                >La tarifa de servicio es el 8 % de los productos antes de impuestos y cubre esta
+                página de pedidos. Siempre la ves como una línea aparte antes de pagar.</span
+              >
+            </div>
+          </li>
+          <li class="row">
+            <svg class="icon"><use href="#i-pin" /></svg>
+            <div class="row__main">
+              <span class="row__title">Calle Ejemplo 214, Roma Norte, CDMX</span
+              ><span class="row__meta">Abrir en mapas</span>
+            </div>
+            <svg class="icon chev"><use href="#i-chevron-right" /></svg>
+          </li>
+          <li class="row">
+            <svg class="icon"><use href="#i-phone" /></svg>
+            <div class="row__main"><span class="row__title">Llamar al negocio</span></div>
+            <svg class="icon chev"><use href="#i-chevron-right" /></svg>
+          </li>
+        </ul>
+      </div>
+    </dialog>
+
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var count = 3,
+          total = 18500;
+        var cEl = document.querySelectorAll('.js-count'),
+          tEl = document.querySelectorAll('.js-total, .js-sub');
+        function bump(n, minor, name) {
+          count += n;
+          total += minor;
+          cEl.forEach(function (e) {
+            e.textContent = count;
+            e.classList.remove('bump');
+            void e.offsetWidth;
+            e.classList.add('bump');
+          });
+          tEl.forEach(function (e) {
+            e.textContent = Proto.fmt(total);
+          });
+          Proto.toast('Agregado: ' + name, 'Deshacer');
+        }
+        document.querySelectorAll('.js-add').forEach(function (b) {
+          b.addEventListener('click', function (e) {
+            e.stopPropagation();
+            b.classList.add('is-added');
+            bump(1, +b.dataset.minor, b.dataset.name);
+          });
+        });
+        // Item sheet: live total, validation that scrolls to and announces the first unmet group
+        var form = document.getElementById('ip-form'),
+          qty = document.getElementById('ip-qty'),
+          out = document.getElementById('ip-total');
+        function calc() {
+          var sum = 7500;
+          form.querySelectorAll('input:checked').forEach(function (i) {
+            sum += +i.value;
+          });
+          var q = +qty.querySelector('output').textContent;
+          out.textContent = Proto.fmt(sum * q);
+          return { each: sum, q: q };
+        }
+        form.addEventListener('change', function (e) {
+          var g = e.target.closest('.og');
+          if (g) g.classList.remove('is-unmet');
+          calc();
+        });
+        qty.addEventListener('proto:change', calc);
+        document.getElementById('ip-add').addEventListener('click', function () {
+          var unmet = [].find.call(form.querySelectorAll('.og[data-required]'), function (g) {
+            return !g.querySelector('input:checked');
+          });
+          if (unmet) {
+            unmet.classList.add('is-unmet');
+            unmet.scrollIntoView({
+              block: 'center',
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            });
+            Proto.say('Falta elegir: ' + unmet.querySelector('.og__title').textContent);
+            return;
+          }
+          var r = calc();
+          Proto.close(document.getElementById('item-pastor'));
+          bump(r.q, r.each * r.q, 'Tacos al pastor');
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><button data-open="brand-picker">Brand colour</button><a href="themes.html">Colour schemes</a
+      ><a href="?photos=0">No photos</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

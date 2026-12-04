@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme-scope="customer">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brand sheet · Dalo prototype</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <script src="assets/qr.js"></script>
+    <style>
+      body {
+        background: var(--canvas);
+      }
+      .sheet {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 32px 40px;
+      }
+      .sheet__top {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 64px;
+        border-bottom: 1px solid var(--hairline);
+        margin-bottom: 24px;
+      }
+      .sheet__top h1 {
+        font-size: var(--t-md);
+        font-weight: 600;
+        letter-spacing: 0;
+      }
+      .sheet__top .grow {
+        flex: 1;
+      }
+      .g {
+        display: grid;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      .g--hero {
+        grid-template-columns: 2fr 1fr;
+      }
+      .g--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .g--2 {
+        grid-template-columns: 3fr 2fr;
+      }
+      .g--4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .ab {
+        position: relative;
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+        background: var(--surface);
+        min-height: 240px;
+        display: grid;
+        place-items: center;
+        padding: 52px 28px 72px;
+        overflow: hidden;
+      }
+      .ab__l {
+        position: absolute;
+        top: 14px;
+        inset-inline-start: 16px;
+        font-size: var(--t-xs);
+        font-weight: 600;
+        letter-spacing: var(--track-caps);
+        text-transform: uppercase;
+        color: var(--text-2);
+      }
+      .ab__n {
+        position: absolute;
+        bottom: 14px;
+        inset-inline-start: 16px;
+        inset-inline-end: 16px;
+        font-size: var(--t-sm);
+        color: var(--text-2);
+      }
+      .ab--paper {
+        background: #f7f6f3;
+        color: #161614;
+      }
+      .ab--paper .ab__l,
+      .ab--paper .ab__n {
+        color: #5e5e58;
+      }
+      .ab--ink {
+        background: #161614;
+        border-color: #161614;
+        color: #f3f3ef;
+        --wm-o: #f0784a;
+      }
+      .ab--ink .ab__l,
+      .ab--ink .ab__n {
+        color: #b9b9b2;
+      }
+      .ab--ember {
+        background: #c8431a;
+        border-color: #c8431a;
+        color: #ffffff;
+        --wm-o: #161614;
+      }
+      .ab--ember .ab__l,
+      .ab--ember .ab__n {
+        color: #ffe9df;
+      }
+      .ab--mono {
+        --wm-o: currentColor;
+      }
+      .ab .wordmark {
+        color: inherit;
+      }
+      .xl {
+        min-height: 360px;
+      }
+      .xl .wordmark {
+        font-size: 150px;
+      }
+      .lg .wordmark {
+        font-size: 76px;
+      }
+      .icons {
+        display: flex;
+        align-items: flex-end;
+        gap: 18px;
+      }
+      /* construction */
+      .cons {
+        width: 100%;
+        max-width: 640px;
+        color: var(--text);
+      }
+      .cons svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        overflow: visible;
+      }
+      .cons .grid line {
+        stroke: var(--info);
+        stroke-width: 0.5;
+        opacity: 0.35;
+      }
+      .cons .ann {
+        font: 600 7px/1 var(--font-sans);
+        fill: var(--info);
+      }
+      .cons .box {
+        fill: none;
+        stroke: var(--info);
+        stroke-width: 0.8;
+        stroke-dasharray: 3 2;
+      }
+      .clear {
+        position: relative;
+        padding: 30px;
+        outline: 1px dashed var(--info);
+        outline-offset: 0;
+      }
+      .clear .wordmark {
+        font-size: 64px;
+      }
+      .clear i {
+        position: absolute;
+        background: color-mix(in srgb, var(--info) 14%, transparent);
+      }
+      .mins {
+        display: flex;
+        align-items: flex-end;
+        gap: 24px;
+        margin-top: 28px;
+      }
+      .mins figure {
+        display: grid;
+        gap: 6px;
+        justify-items: start;
+        font-size: var(--t-xs);
+        color: var(--text-2);
+      }
+      /* in product */
+      .card9 {
+        width: 210px;
+        background: #fff;
+        color: #161614;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #e4e4e0;
+      }
+      .card9 b {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: #2e5b3f;
+        color: #fff;
+        font-size: 12px;
+      }
+      .card9 b img {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+      }
+      .card9 div {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        padding: 12px;
+      }
+      .card9 .qr {
+        width: 132px;
+        height: 132px;
+      }
+      .card9 .qr svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .card9 small {
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .hdr {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 52px;
+        padding-inline: 14px;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      .hdr .wordmark {
+        font-size: 22px;
+      }
+      .hdr span.s {
+        flex: 1;
+        height: 34px;
+        border-radius: 17px;
+        background: var(--surface-2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-inline: 12px;
+        font-size: 13px;
+        color: var(--text-2);
+        white-space: nowrap;
+        overflow: hidden;
+        min-width: 0;
+        text-overflow: ellipsis;
+      }
+      .hdr .si {
+        flex: none;
+        height: 32px;
+        padding-inline: 12px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .sfoot {
+        width: 100%;
+        display: grid;
+        gap: 4px;
+        padding: 14px 16px;
+        border-top: 1px solid var(--hairline);
+        font-size: 13px;
+        color: var(--text-2);
+        text-align: start;
+      }
+      .sfoot b {
+        color: var(--text);
+        font-size: 14px;
+      }
+      .sfoot__l {
+        display: flex;
+        gap: 12px;
+      }
+      .sfoot__l a {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .sfoot .foot {
+        margin-top: 8px;
+      }
+      .foot {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-2);
+        font-size: var(--t-sm);
+      }
+      .foot .wordmark {
+        font-size: 14px;
+        color: var(--text-2);
+      }
+      /* colour table */
+      .ct {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--t-md);
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .ct th {
+        text-align: start;
+        font-size: var(--t-xs);
+        font-weight: 600;
+        letter-spacing: var(--track-caps);
+        text-transform: uppercase;
+        color: var(--text-2);
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .ct td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--hairline);
+        vertical-align: middle;
+        font-variant-numeric: tabular-nums;
+      }
+      .ct tr:last-child td {
+        border-bottom: 0;
+      }
+      .ct .sw {
+        display: inline-block;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        border: 1px solid var(--hairline);
+        vertical-align: middle;
+        margin-inline-end: 10px;
+      }
+      .ct code {
+        font-size: var(--t-sm);
+      }
+      /* type */
+      .ty {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      .ty .ab {
+        place-items: start;
+        align-content: start;
+        gap: 12px;
+        padding-bottom: 28px;
+      }
+      .ty__d {
+        font-family: var(--font-platform);
+        font-weight: 800;
+        font-size: 44px;
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+      }
+      .ty__n {
+        font-family: var(--font-platform);
+        font-weight: 700;
+        font-size: 28px;
+      }
+      .ty__s {
+        font-size: 40px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+      .ty p.m {
+        color: var(--text-2);
+        font-size: var(--t-md);
+        line-height: 1.5;
+        max-width: 52ch;
+      }
+      /* misuse */
+      .no .ab {
+        min-height: 170px;
+        padding-bottom: 28px;
+      }
+      .no .wordmark {
+        font-size: 46px;
+      }
+      .no .x {
+        position: absolute;
+        top: 12px;
+        inset-inline-end: 14px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--danger);
+        color: #fff;
+        display: grid;
+        place-items: center;
+      }
+      .no .x .icon {
+        width: 14px;
+        height: 14px;
+      }
+      .no .bad-col {
+        --wm-o: #2457d6;
+      }
+      .no .bad-fx .wordmark {
+        filter: drop-shadow(0 4px 6px rgb(200 67 26 / 0.55));
+      }
+      .no .bad-photo {
+        background: #2a2420 url(assets/img/cover-taqueria.webp) center / cover;
+        color: #fff;
+      }
+      .no .bad-photo .ab__l,
+      .no .bad-photo .ab__n {
+        color: #fff;
+        text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+      }
+      .no .bad-squash .wordmark svg {
+        transform: scaleX(1.35);
+        transform-origin: center;
+      }
+      .mins img {
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px var(--hairline);
+      }
+      .no .ab__l {
+        inset-inline-end: 48px;
+      }
+      .no .bad-photo .ab__l {
+        inset-inline-end: auto;
+        background: rgb(0 0 0 / 0.6);
+        padding: 4px 8px;
+        border-radius: 4px;
+        top: 10px;
+      }
+      [data-theme='dark'] .ab--paper {
+        background: var(--surface);
+        color: var(--text);
+      }
+      [data-theme='dark'] .ab--paper .ab__l,
+      [data-theme='dark'] .ab--paper .ab__n {
+        color: var(--text-2);
+      }
+      h2.s {
+        font-family: var(--font-sans) !important;
+        letter-spacing: var(--track-caps) !important;
+        font-size: var(--t-xs);
+        font-weight: 600;
+        letter-spacing: var(--track-caps);
+        text-transform: uppercase;
+        color: var(--text-2);
+        margin-top: 48px;
+      }
+      @media (max-width: 900px) {
+        .g--hero,
+        .g--3,
+        .g--2,
+        .g--4,
+        .ty {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .xl .wordmark {
+          font-size: 90px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <header class="sheet__top">
+        <h1>Brand sheet</h1>
+        <span class="caps">Working name · trademark clearance pending</span>
+        <span class="grow"></span>
+        <span class="themectl" data-theme-control></span>
+      </header>
+
+      <div class="g g--hero">
+        <div class="ab ab--paper xl">
+          <span class="ab__l">Primary mark</span
+          ><span class="wordmark" role="img" aria-label="Dalo"></span
+          ><span class="ab__n"
+            >The bowls of d, a and o are the rings of a QR position marker. The o is a whole marker,
+            its centre in ember: your link, ready to scan.</span
+          >
+        </div>
+        <div class="ab">
+          <span class="ab__l">App icon</span
+          ><span class="icons"
+            ><span class="appicon" style="--s: 144px" role="img" aria-label="App icon"></span></span
+          ><span class="ab__n">The d with the ember centre.</span>
+        </div>
+      </div>
+
+      <div class="g g--3">
+        <div class="ab ab--ink lg">
+          <span class="ab__l">On ink</span
+          ><span class="wordmark" role="img" aria-label="Dalo on ink"></span
+          ><span class="ab__n">Dark mode, print, signage</span>
+        </div>
+        <div class="ab ab--ember lg">
+          <span class="ab__l">On ember</span
+          ><span class="wordmark" role="img" aria-label="Dalo on ember"></span
+          ><span class="ab__n">Marketing only, never in product chrome</span>
+        </div>
+        <div class="ab ab--paper ab--mono lg">
+          <span class="ab__l">One colour</span
+          ><span class="wordmark" role="img" aria-label="Dalo in one colour"></span
+          ><span class="ab__n">Stamps, receipts, embossing</span>
+        </div>
+      </div>
+
+      <div class="g g--2">
+        <div class="ab">
+          <span class="ab__l">Construction</span>
+          <div class="cons" id="cons" aria-label="The mark on its module grid"></div>
+          <span class="ab__n"
+            >Drawn on a 14-unit module. Rings are 5 modules square and 1 module thick, corners 19 /
+            5 units; stems are 1 module wide; the centre is 1.6 modules square.</span
+          >
+        </div>
+        <div class="ab" style="align-content: center; justify-items: center">
+          <span class="ab__l">Clear space and minimum size</span>
+          <div class="clear">
+            <span class="wordmark" role="img" aria-label="Dalo with clear space"></span>
+          </div>
+          <div class="mins">
+            <figure>
+              <span
+                class="wordmark"
+                style="font-size: 14px"
+                role="img"
+                aria-label="Dalo at 14 px"
+              ></span>
+              <figcaption>Wordmark 14 px</figcaption>
+            </figure>
+            <figure>
+              <span
+                class="appicon"
+                style="--s: 20px"
+                role="img"
+                aria-label="App icon at 20 px"
+              ></span>
+              <figcaption>Icon 20 px</figcaption>
+            </figure>
+            <figure>
+              <img src="assets/dalo-icon.svg" width="16" height="16" alt="Favicon at 16 px" />
+              <figcaption>Favicon 16 px</figcaption>
+            </figure>
+          </div>
+          <span class="ab__n">Clear space on every side: the height of the o.</span>
+        </div>
+      </div>
+
+      <h2 class="s">In product</h2>
+      <div class="g g--3">
+        <div class="ab">
+          <span class="ab__l">Table card QR</span>
+          <div class="card9" aria-label="A business's table card">
+            <b><img src="assets/logos/larch-lane.svg" alt="" />Larch &amp; Lane Coffee</b>
+            <div>
+              <span class="qr js-qr" data-url="https://larch-lane.example" data-eye="#2E5B3F"></span
+              ><small>larch-lane.example</small>
+            </div>
+          </div>
+          <span class="ab__n"
+            >Every QR code we print uses the marker shape, with the centre in the business's colour.
+            It scans like any QR code.</span
+          >
+        </div>
+        <div class="ab">
+          <span class="ab__l">Platform header · 22 px</span>
+          <div class="hdr">
+            <span class="wordmark" role="img" aria-label="Dalo"></span
+            ><span class="s"
+              ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-search" /></svg
+              >Search</span
+            ><span class="si">Sign in</span>
+          </div>
+          <span class="ab__n"
+            >Marketplace and sign-in only. A business's storefront carries its own logo, not
+            ours.</span
+          >
+        </div>
+        <div class="ab">
+          <span class="ab__l">Storefront footer · 14 px</span>
+          <div class="sfoot">
+            <b>Larch &amp; Lane Coffee</b><span>Queen St E, Leslieville · open until 18:00</span
+            ><span class="sfoot__l"
+              ><a href="#">Hours</a><a href="#">Allergens</a><a href="#">Terms</a
+              ><a href="#">Privacy</a></span
+            ><span class="foot"
+              >Made with <span class="wordmark" role="img" aria-label="Dalo"></span
+            ></span>
+          </div>
+          <span class="ab__n">Grey letters, ember centre. Pro plans can remove it.</span>
+        </div>
+      </div>
+
+      <h2 class="s">Colour</h2>
+      <div style="margin-top: 16px">
+        <table class="ct" id="ct">
+          <thead>
+            <tr>
+              <th>Colour</th>
+              <th>Token</th>
+              <th>Light</th>
+              <th>Dark</th>
+              <th>Use</th>
+              <th>Text contrast</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h2 class="s">Type</h2>
+      <div class="ty">
+        <div class="ab">
+          <span class="ab__l">Platform display · Schibsted Grotesk</span>
+          <p class="ty__d">Thursday 3 December</p>
+          <p class="ty__n">CA$1,965.30 · 14:18</p>
+          <p class="m">
+            Page titles and large figures on platform surfaces: dashboard, app large titles, kitchen
+            ticket numbers, onboarding, marketplace. 400–900, SIL Open Font License, 50 KB Latin
+            subset, preloaded, <code>font-display: optional</code>. Never on a business's
+            storefront.
+          </p>
+        </div>
+        <div class="ab">
+          <span class="ab__l">Everything else · system sans</span>
+          <p class="ty__s">System sans</p>
+          <p class="m">
+            Body text, labels, tables and controls: San Francisco, Segoe UI, Roboto, with Noto for
+            Arabic, Devanagari and other scripts. Zero download. Figures are always tabular.
+            Storefront headings use the business's choice of Clean, Classic or Friendly.
+          </p>
+        </div>
+      </div>
+
+      <h2 class="s">Don't</h2>
+      <div class="g g--4 no">
+        <div class="ab bad-col">
+          <span class="x"
+            ><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></span
+          ><span class="ab__l">Recolour the centre</span
+          ><span class="wordmark" role="img" aria-label="Wrong: recoloured centre"></span>
+        </div>
+        <div class="ab bad-squash">
+          <span class="x"
+            ><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></span
+          ><span class="ab__l">Stretch or redraw</span
+          ><span class="wordmark" role="img" aria-label="Wrong: stretched"></span>
+        </div>
+        <div class="ab bad-fx">
+          <span class="x"
+            ><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></span
+          ><span class="ab__l">Add shadows or glows</span
+          ><span class="wordmark" role="img" aria-label="Wrong: shadow"></span>
+        </div>
+        <div class="ab bad-photo">
+          <span class="x"
+            ><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></span
+          ><span class="ab__l">Place on a business's photo</span
+          ><span class="wordmark" role="img" aria-label="Wrong: on a photo"></span>
+        </div>
+      </div>
+
+      <h2 class="s">Alternative, if the primary does not clear trademark</h2>
+      <div class="g g--2">
+        <div class="ab lg">
+          <span class="ab__l">Monoline</span
+          ><span
+            class="wordmark"
+            role="img"
+            aria-label="Dalo, monoline alternative"
+            data-style="mono"
+          ></span
+          ><span class="ab__n"
+            >Circles and stems of one weight with an ember point. Friendlier, but rounded lowercase
+            marks are common among consumer apps and harder to own.</span
+          >
+        </div>
+        <div class="ab">
+          <span class="ab__l">Its icon</span
+          ><span
+            class="appicon appicon--mono"
+            style="--s: 96px"
+            role="img"
+            aria-label="Alternative app icon"
+          ></span>
+        </div>
+      </div>
+    </div>
+    <script>
+      document.addEventListener('proto:ready', function () {
+        document.querySelectorAll('.js-qr').forEach(function (el) {
+          el.innerHTML = QR.svg(el.dataset.url, { quiet: 0, markers: true, eye: el.dataset.eye });
+        });
+        // construction drawing: the mark with its module grid and one annotated ring
+        var M = Wordmark.svg().replace(
+          '<svg viewBox="-2 -114 288 116"',
+          '<svg viewBox="-12 -124 308 150"',
+        );
+        var grid = '<g class="grid">';
+        for (var x = 0; x <= 284; x += 14)
+          grid += '<line x1="' + x + '" y1="-114" x2="' + x + '" y2="0"/>';
+        for (var y = 0; y >= -112; y -= 14)
+          grid += '<line x1="0" y1="' + y + '" x2="284" y2="' + y + '"/>';
+        grid +=
+          '</g><rect class="box" x="214" y="-70" width="70" height="70"/><text class="ann" x="214" y="12">position marker · 5 × 5</text><text class="ann" x="0" y="12">ring · 5 × 5</text><text class="ann" x="180" y="-118">stem · 1</text>';
+        document.getElementById('cons').innerHTML = M.replace('</svg>', grid + '</svg>');
+        var R = [
+          ['Ember', '--brand', 'Mark centre, platform links, selected platform chips'],
+          ['Ember text', '--brand-text', 'Ember used as text', 1],
+          ['Ink', '--ink', 'Text, primary buttons, the mark', 1],
+          ['Paper', '--canvas', 'Page background'],
+          ['Surface', '--surface', 'Cards and sheets'],
+          ['Sand', '--surface-2', 'Fills and tracks'],
+          ['Hairline', '--hairline', 'Dividers only'],
+          ['Allergy', '--allergen', 'Allergy blocks only, with white text'],
+        ];
+        var html = document.documentElement;
+        function val(t, theme) {
+          var prev = html.getAttribute('data-theme');
+          html.setAttribute('data-theme', theme);
+          var v = getComputedStyle(html).getPropertyValue(t).trim();
+          if (prev) html.setAttribute('data-theme', prev);
+          else html.removeAttribute('data-theme');
+          return v.toUpperCase();
+        }
+        function draw() {
+          var cs = getComputedStyle(html),
+            surf = cs.getPropertyValue('--surface').trim();
+          document.querySelector('#ct tbody').innerHTML = R.map(function (r) {
+            var c = r[3]
+              ? Accent.contrast(cs.getPropertyValue(r[1]).trim(), surf).toFixed(1) + ':1 on surface'
+              : '<span class="muted">not for text</span>';
+            if (r[1] === '--allergen')
+              c =
+                Accent.contrast(cs.getPropertyValue(r[1]).trim(), '#FFFFFF').toFixed(1) +
+                ':1 with white';
+            return (
+              '<tr><td><span class="sw" style="background:var(' +
+              r[1] +
+              ')"></span><b>' +
+              r[0] +
+              '</b></td><td><code>' +
+              r[1] +
+              '</code></td><td>' +
+              val(r[1], 'light') +
+              '</td><td>' +
+              val(r[1], 'dark') +
+              '</td><td>' +
+              r[2] +
+              '</td><td>' +
+              c +
+              '</td></tr>'
+            );
+          }).join('');
+        }
+        draw();
+        document.addEventListener('click', function (e) {
+          if (e.target.closest('[data-theme-control]')) setTimeout(draw, 0);
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

@@ -62,6 +62,13 @@ tester.run('no-literal-ui-strings', noLiteralUiStrings, {
     'const a = <Icon iconName="ShoppingCart" />;',
     'const a = <Fade transition="Opacity 200ms ease" />;',
     'const a = <div style={{ fontFamily: "Inter Display" }} />;',
+    // Second re-check: class maps and font settings, at any depth.
+    'const a = <Calendar classNames={{ months: "flex flex-col gap-4", day: "Day cell" }} />;',
+    'const a = <Toaster toastOptions={{ classNames: { toast: "group toast border" } }} />;',
+    'const a = <Toaster toastOptions={{ contentClassName: "Grid gap-2" }} />;',
+    'const a = <Tabs listClassNames={{ tab: "flex gap-2" }} />;',
+    'const a = <Theme theme={{ fonts: { body: "Inter, sans-serif" } }} />;',
+    'const a = <Theme theme={{ type: { fontFamily: "Inter Display" } }} />;',
   ],
   invalid: [
     { code: 'const a = <p>Hello</p>;', errors: [{ messageId: 'literal', line: 1 }] },
@@ -116,6 +123,10 @@ tester.run('no-literal-ui-strings', noLiteralUiStrings, {
     { code: 'const a = <Stack.Screen options={{ title: "Home" }} />;', errors: 1 },
     { code: 'const a = <Image src={hero} placeholder="Blurred photo" />;', errors: 1 },
     { code: 'const a = <input placeholder="blur me" />;', errors: 1 },
+    {
+      code: 'const a = <Toaster toastOptions={{ classNames: { toast: "x" }, title: "Saved" }} />;',
+      errors: 1,
+    },
   ],
 });
 

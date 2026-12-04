@@ -286,6 +286,17 @@ describe('i18n key census: planted violations', () => {
       "export async function f() {\n  const { getTranslator: g } = await import('@platform/i18n');\n  const t = g('en', 'common');\n  return t('missing');\n}",
       2,
     ],
+    // Second re-check: computed keys and import-equals aliases.
+    [
+      'a factory renamed by a computed destructuring key',
+      "import * as i18n from '@platform/i18n';\nconst { ['getTranslator']: g } = i18n;\nconst t = g('en', 'common');\nexport const x = t('missing');",
+      2,
+    ],
+    [
+      'a factory aliased by import-equals',
+      "import * as i18n from '@platform/i18n';\nimport gt = i18n.getTranslator;\nconst t = gt('en', 'common');\nexport const x = t('missing');",
+      2,
+    ],
     [
       'a factory as an object property',
       "import { getTranslator } from '@platform/i18n';\nexport const api = {\n  make: getTranslator,\n};",

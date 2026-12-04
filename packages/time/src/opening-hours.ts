@@ -319,7 +319,10 @@ export function isOpenAt(hours: OpeningHours, instant: Temporal.Instant): boolea
 }
 
 export interface SlotOptions {
-  /** Minutes between slot starts, on the wall clock from the opening time (1 to 1440). */
+  /**
+   * Minutes between slot starts on the wall clock. Slots sit on multiples of the step counted from
+   * local midnight, so the step must divide the day (1440): 5, 10, 15, 20, 30, 45, 60, 90, 120…
+   */
   readonly stepMinutes: number;
   /** How long a slot lasts, in exact minutes. Defaults to `stepMinutes`. */
   readonly durationMinutes?: number;
@@ -330,10 +333,13 @@ export interface SlotOptions {
  * the intervals of one date never overlap, so every slot has a different wall time, and an instant
  * has only one wall time.
  *
- * Slots are laid on the wall clock every `stepMinutes` from each opening time. A wall time inside a
- * spring-forward gap is not offered (it is not moved onto another time). A wall time inside a
- * fall-back overlap is offered once, at the earlier instant. A slot is offered only if it ends, in
- * exact time, no later than its interval closes.
+ * Slots sit on the wall-clock grid of multiples of `stepMinutes` counted from local midnight in the
+ * business zone (product-lead ruling, 2026-12-03): 15-minute slots start at :00, :15, :30 and :45,
+ * so an opening at 09:10 gives 09:15, 09:30… The step must divide 1440, so the grid is the same
+ * every day, including after midnight in an overnight interval. A grid time inside a spring-forward
+ * gap is not offered (it is not moved onto another time). A grid time inside a fall-back overlap is
+ * offered once, at the earlier instant. A slot is offered only if it ends, in exact time, no later
+ * than its interval closes.
  */
 export function slotsForDate(
   hours: OpeningHours,
@@ -341,9 +347,14 @@ export function slotsForDate(
   options: SlotOptions,
 ): Temporal.Instant[] {
   const { stepMinutes, durationMinutes = stepMinutes } = options;
-  if (!Number.isInteger(stepMinutes) || stepMinutes < 1 || stepMinutes > MINUTES_PER_DAY) {
+  if (
+    !Number.isInteger(stepMinutes) ||
+    stepMinutes < 1 ||
+    stepMinutes > MINUTES_PER_DAY ||
+    MINUTES_PER_DAY % stepMinutes !== 0
+  ) {
     throw new RangeError(
-      `stepMinutes must be an integer from 1 to 1440, got ${String(stepMinutes)}`,
+      `stepMinutes must be an integer that divides 1440 (the grid is aligned to local midnight), got ${String(stepMinutes)}`,
     );
   }
   if (!Number.isSafeInteger(durationMinutes) || durationMinutes < 1) {
@@ -358,7 +369,9 @@ export function slotsForDate(
   const midnight = day.toPlainDateTime();
   const slots: Temporal.Instant[] = [];
   for (const interval of intervalsStartingOn(hours, day)) {
-    for (let minute = interval.opensMinute; minute < interval.closesMinute; minute += stepMinutes) {
+    // The first grid time at or after the opening time.
+    const first = Math.ceil(interval.opensMinute / stepMinutes) * stepMinutes;
+    for (let minute = first; minute < interval.closesMinute; minute += stepMinutes) {
       const wall = midnight.add({ minutes: minute });
       const earlier = wall.toZonedDateTime(zone, { disambiguation: 'earlier' });
       // In a gap no instant shows this wall time: the slot does not exist, so it is not offered.

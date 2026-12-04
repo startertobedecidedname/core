@@ -3,14 +3,8 @@ import examples from 'libphonenumber-js/examples.mobile.json';
 import { getCountries, getExampleNumber } from 'libphonenumber-js/max';
 import { describe, expect, it } from 'vitest';
 
-import {
-  COUNTRY_CODES,
-  formatPhone,
-  isE164,
-  parsePhone,
-  type CountryCode,
-  type E164,
-} from '../src/index.js';
+import { COUNTRY_CODES, type CountryCode, type E164 } from '../src/index.js';
+import { formatPhone, isE164, parsePhone } from '../src/phone.js';
 
 // Fixture numbers are fictional: the published drama/fiction ranges (US 555-01xx, UK 020 7946 0xxx,
 // Australia 0491 570 xxx), and otherwise the metadata's own example numbers, which are generated

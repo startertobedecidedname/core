@@ -114,11 +114,61 @@ describe('relayOutbox()', () => {
     );
     const id = rows[0]?.id ?? '';
     expect(await relay()).toEqual({ relayed: 0, held: 1, failed: 0 });
-    expect(await relay()).toEqual({ relayed: 0, held: 1, failed: 0 });
     expect(await outboxRow(b, id)).toEqual({ relayed: false });
+    // Held: not tried again before its retry time, 1 s to 5 minutes away.
+    const wait = await withBusiness(relayDb, b, async (ctx) => {
+      const { rows: r } = await ctx.tx.execute<{ seconds: number }>(
+        sql`select extract(epoch from next_attempt_at - now())::float8 as seconds
+            from job_outbox where id = ${id}`,
+      );
+      return r[0]?.seconds ?? -1;
+    });
+    expect(wait).toBeGreaterThan(0.5);
+    expect(wait).toBeLessThanOrEqual(300);
     const wider = { ...TEST_QUEUES.note, parse: (p: unknown) => p as { orderId: string } };
+    expect(await relay([wider])).toEqual({ relayed: 0, held: 0, failed: 0 });
+    // Once due, a release that can parse it sends it.
+    await withBusiness(relayDb, b, (ctx) =>
+      ctx.tx.execute(sql`update job_outbox set next_attempt_at = now() where id = ${id}`),
+    );
     expect(await relay([wider])).toEqual({ relayed: 1, held: 0, failed: 0 });
     expect(await outboxRow(b, id)).toEqual({ relayed: true });
+  });
+
+  it('a held row is neither scanned nor read before its retry time', async () => {
+    const c = (await createTestBusiness(testDb.db)).id;
+    for (const key of ['nd-1', 'nd-2', 'nd-3']) {
+      await withBusiness(testDb.db, c, (ctx) =>
+        ctx.tx.execute(
+          sql`insert into job_outbox (business_id, queue, key, payload)
+              values (${c}, 'test.note', ${key}, '{"orderId":"Other Shape"}'::jsonb)`,
+        ),
+      );
+    }
+    // Held an hour ago, not due for another hour.
+    await withBusiness(relayDb, c, (ctx) =>
+      ctx.tx.execute(sql`update job_outbox set next_attempt_at = now() + interval '1 hour'`),
+    );
+    const scanned = await scanPendingOutbox(relayDb, 1000, ['test.note']);
+    expect(scanned.map((x) => x.businessId)).not.toContain(c);
+    // A valid row makes the business due: only that row is read.
+    const valid = await withBusiness(testDb.db, c, (ctx) =>
+      enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o-nd' }, { key: 'o-nd' }),
+    );
+    expect(
+      (await scanPendingOutbox(relayDb, 1000, ['test.note'])).find((x) => x.businessId === c),
+    ).toMatchObject({ due: 1 });
+    expect(await relay()).toEqual({ relayed: 1, held: 0, failed: 0 });
+    expect(await outboxRow(c, valid.id)).toEqual({ relayed: true });
+    const waits = await withBusiness(relayDb, c, async (ctx) => {
+      const { rows } = await ctx.tx.execute<{ minutes: number }>(
+        sql`select extract(epoch from next_attempt_at - now())::float8 / 60 as minutes
+            from job_outbox where relayed_at is null`,
+      );
+      return rows.map((r) => r.minutes);
+    });
+    expect(waits).toHaveLength(3);
+    for (const minutes of waits) expect(minutes).toBeGreaterThan(50);
   });
 
   it('keeps a row pending while pg-boss refuses it, without failing the business write', async () => {
@@ -165,7 +215,7 @@ describe('relayOutbox()', () => {
     const scanned = await scanPendingOutbox(relayDb, 10, ['test.note']);
     expect(new Set(scanned.map((x) => x.businessId))).toEqual(new Set([a, b]));
     for (const row of scanned) {
-      expect(Object.keys(row).sort()).toEqual(['businessId', 'oldestAgeSeconds', 'pending']);
+      expect(Object.keys(row).sort()).toEqual(['businessId', 'due', 'oldestAgeSeconds']);
     }
     // The setting is transaction-local: it is gone after the scan.
     const after = await platform.query<{ v: string | null }>(

@@ -43,8 +43,11 @@ const base = {
 /** `base`, with the producer file replaced by `text`. */
 const producing = (text: string) => check({ ...base, 'apps/api/src/orders.ts': text });
 
+// Parses every source file in the repository: seconds alone, longer beside a full test run.
+const REPOSITORY_SCAN_TIMEOUT_MS = 30_000;
+
 describe('queue-handler census on the repository', () => {
-  it('every queue has a producer and a handler', () => {
+  it('every queue has a producer and a handler', { timeout: REPOSITORY_SCAN_TIMEOUT_MS }, () => {
     const root = repoRoot();
     const findings = checkQueueHandlers(
       readSourceFiles(

@@ -43,6 +43,12 @@ export const jobOutbox = pgTable(
      * stays pending, never refused: a later relay that knows it sends it.
      */
     relayedAt: timestamp('relayed_at', { withTimezone: true }),
+    /**
+     * Set when the relay held the row back (a payload its parser refused): the row is not tried
+     * again before this time, with back-off, so a held row never keeps its business at the front of
+     * the relay or its own business's newer rows behind it. Null for a row never held.
+     */
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }),
   },
   (t) => [
     // Also the tenant index: its first column is business_id.
@@ -64,8 +70,8 @@ export const jobOutbox = pgTable(
     tenantPolicy('business_id'),
     // A named lookup before a business context exists (ARCHITECTURE §3, registry.ts): the relay
     // finds which businesses have pending rows. Keyed on its own transaction-local setting, which
-    // only scanPendingOutbox() in the tenancy module sets, and which returns business ids and
-    // counts only. The rows themselves are read inside each business's own context.
+    // only the tenancy module's outbox scan sets (scanPendingOutbox, outboxTotals), and which
+    // returns business ids, counts and ages only. The rows themselves are read inside each business's own context.
     pgPolicy('job_outbox_relay_scan', {
       as: 'permissive',
       for: 'select',

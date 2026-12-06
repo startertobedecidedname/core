@@ -48,8 +48,9 @@ export const TENANT_POLICY_EXCEPTIONS: Readonly<Record<string, readonly TenantPo
         reason:
           'a lookup before a business context exists (ARCHITECTURE §3): the job relay (§11) finds ' +
           'which businesses have pending outbox rows. Keyed on its own transaction-local setting, ' +
-          'set only by scanPendingOutbox() (tenancy/outbox-scan.ts), which returns business ids and ' +
-          "counts only; the rows are read inside each business's own context. While the setting " +
+          'set only by scanPendingOutbox() and outboxTotals() (tenancy/outbox-scan.ts), which return ' +
+          "business ids, counts and ages only; the rows are read inside each business's own " +
+          'context. While the setting ' +
           'is on, the policy itself would show app_platform whole pending rows, payloads included ' +
           '(the same data its relayed jobs hold); only the scan sets it. Two reviews (P0-12).',
       },
@@ -80,7 +81,8 @@ export const TENANT_GRANT_EXCEPTIONS: Readonly<Record<string, readonly TenantGra
       role: 'app_platform',
       privileges: ['SELECT', 'UPDATE'],
       reason:
-        'the job relay reads pending rows and marks them relayed (UPDATE of relayed_at only), ' +
+        "the job relay reads pending rows, marks them relayed, and sets a held row's retry time " +
+        '(UPDATE of relayed_at and next_attempt_at only), ' +
         "inside each business's own context (ARCHITECTURE §11).",
     },
   ],

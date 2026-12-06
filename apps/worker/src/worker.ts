@@ -87,7 +87,7 @@ export async function startWorker(
   config: WorkerConfig,
   options: {
     report: ReportError;
-    /** The worker's signals (counts only): the outbox backlog, held rows, dead letters. */
+    /** The worker's signals (counts only): outbox totals and dead letters. */
     signals: (signals: WorkerSignals) => void;
     /** Tests only: a faster scheduler, and a schedule list of their own. */
     cronMonitorIntervalSeconds?: number;

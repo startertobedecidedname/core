@@ -6,6 +6,7 @@ CREATE TABLE "job_outbox" (
 	"payload" jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"relayed_at" timestamp with time zone,
+	"next_attempt_at" timestamp with time zone,
 	CONSTRAINT "job_outbox_business_queue_key" UNIQUE("business_id","queue","key"),
 	CONSTRAINT "job_outbox_queue_format" CHECK (queue ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$' and queue !~ '^platform\.' and queue !~ '\.dead$' and length(queue) <= 100),
 	CONSTRAINT "job_outbox_key_format" CHECK (key ~ '^[A-Za-z0-9_.:-]{1,200}$'),
@@ -29,12 +30,13 @@ CREATE POLICY "job_outbox_relay_scan" ON "job_outbox" AS PERMISSIVE FOR SELECT T
 -- The outbox is a tenant table (FORCE, like every tenant table). app_user enqueues in its own
 -- business only (the tenant policy's WITH CHECK) and may not change or remove a row. The worker
 -- (app_platform) finds which businesses have pending rows (job_outbox_relay_scan, keyed on its own
--- setting), then reads them and marks them relayed inside each business's context.
+-- setting), then reads them and marks them relayed (or, for a payload it cannot parse, sets when to
+-- try again) inside each business's context.
 ALTER TABLE "job_outbox" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 GRANT SELECT ON "job_outbox" TO app_user;--> statement-breakpoint
 GRANT INSERT ("business_id", "queue", "key", "payload") ON "job_outbox" TO app_user;--> statement-breakpoint
 GRANT SELECT ON "job_outbox" TO app_platform;--> statement-breakpoint
-GRANT UPDATE ("relayed_at") ON "job_outbox" TO app_platform;--> statement-breakpoint
+GRANT UPDATE ("relayed_at", "next_attempt_at") ON "job_outbox" TO app_platform;--> statement-breakpoint
 -- worker_heartbeats (global): the worker (app_platform) records beats, the API (app_user) reads them.
 GRANT SELECT ON "worker_heartbeats" TO app_user;--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE ("beat_at") ON "worker_heartbeats" TO app_platform;--> statement-breakpoint

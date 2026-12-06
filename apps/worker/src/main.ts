@@ -22,8 +22,8 @@ function signals(s: WorkerSignals): void {
       source: 'worker',
       event: 'signals',
       outboxPending: s.outbox.pending,
+      outboxHeld: s.outbox.held,
       outboxOldestAgeSeconds: s.outbox.oldestAgeSeconds,
-      outboxHeld: s.heldSinceLastReport,
       deadLetters: s.deadLetters,
     })}\n`,
   );

@@ -10,8 +10,8 @@
 // 3. registers the schedules and removes any schedule no longer in the list. pg-boss sends each
 //    occurrence of a schedule once, however many workers run it;
 // 4. relays the outbox into pg-boss (relay.ts), every `relayIntervalMs`;
-// 5. reports its signals every `signalIntervalMs`: the outbox backlog (pending rows and the oldest
-//    one's age), rows held back (a payload this release cannot parse), and dead-letter depth. Counts
+// 5. reports its signals every `signalIntervalMs`: the outbox totals (pending rows, rows held back
+//    for a payload a release could not parse, the oldest row's age) and dead-letter depth. Counts
 //    only; the app logs them, and alerts read them.
 //
 // Handlers must be idempotent: a job can run again after a crash or a timeout. When a job times
@@ -23,14 +23,14 @@
 // A handler's error is reported (name and message, to the worker's log) and stored by pg-boss on
 // the job row as its name and code only: job rows are not under RLS and are kept for days, so an
 // error's message, details and stack (which may quote data) never reach them.
-import { assertUuid, type Database } from '@platform/db';
+import { assertUuid, outboxTotals, type Database, type OutboxTotals } from '@platform/db';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { PgBoss, type Job } from 'pg-boss';
 import { PGBOSS_SCHEMA } from './construction.js';
 import { DEAD_LETTER_RETENTION_SECONDS, type QueueDefinition, type Queues } from './queues.js';
 import { deadLetterDepth } from './dead-letters.js';
-import { outboxBacklog, relayOutbox, type OutboxBacklog } from './relay.js';
+import { relayOutbox } from './relay.js';
 import type { Schedule } from './schedules.js';
 
 /** The data of a business job in pg-boss: its business, and the queue's payload. */
@@ -101,9 +101,7 @@ export interface WorkerOptions<R extends Registry = Queues> {
 
 /** What an alert reads. Counts and ages only. */
 export interface WorkerSignals {
-  readonly outbox: OutboxBacklog;
-  /** Rows the relay held back since the last report: a payload this release cannot parse. */
-  readonly heldSinceLastReport: number;
+  readonly outbox: OutboxTotals;
   /** Waiting dead letters per queue name; a queue with none is absent. */
   readonly deadLetters: Readonly<Record<string, number>>;
 }
@@ -257,13 +255,9 @@ export async function startJobWorker<R extends Registry>(
     throw error;
   }
 
-  let held = 0;
   const relayLoop = () => {
     if (stopped) return;
     relaying = relayOutbox(boss, relayDb, queueList, options.onError)
-      .then((result) => {
-        held += result.held;
-      })
       .catch((error: unknown) => {
         options.onError(error instanceof Error ? error : new Error(String(error)));
       })
@@ -279,12 +273,10 @@ export async function startJobWorker<R extends Registry>(
     if (stopped) return;
     signalling = (async () => {
       const [outbox, deadLetters] = await Promise.all([
-        outboxBacklog(relayDb),
+        outboxTotals(relayDb),
         deadLetterDepth(relayPool, queueList),
       ]);
-      const heldSinceLastReport = held;
-      held = 0;
-      options.onSignals({ outbox, heldSinceLastReport, deadLetters });
+      options.onSignals({ outbox, deadLetters });
     })()
       .catch((error: unknown) => {
         options.onError(error instanceof Error ? error : new Error(String(error)));

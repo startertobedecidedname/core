@@ -1,5 +1,5 @@
 {
-  "id": "316f6487-35d1-496f-992c-1690c87f7ad8",
+  "id": "1f9b482c-aa33-4e36-b886-2ba57fac3338",
   "prevId": "15642288-1347-4f53-9832-5e8d51a823fc",
   "version": "7",
   "dialect": "postgresql",
@@ -360,6 +360,12 @@
         },
         "relayed_at": {
           "name": "relayed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_attempt_at": {
+          "name": "next_attempt_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

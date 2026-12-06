@@ -83,4 +83,73 @@ describe('relay fairness', () => {
     expect((await relay()).relayed).toBe(1);
     expect(await pendingIn(last)).toBe(0);
   });
+
+  it('held rows give up their places: more held businesses than a pass takes, then a valid row', async () => {
+    const relay = () => relayOutbox(boss, relayDb, Object.values(TEST_QUEUES), () => undefined);
+    // A rollback: 52 businesses hold a row of a known queue in a shape this release refuses.
+    const holders = businesses.slice(0, 52);
+    for (const [i, business] of holders.entries())
+      await insertRefused(business, `held-${String(i)}`);
+    const late = businesses[54] ?? '';
+    await enqueue(late, 'late');
+    try {
+      // Pass 1 takes the 50 longest-waiting, all holders: each is held and steps back.
+      expect(await relay()).toEqual({ relayed: 0, held: 50, failed: 0 });
+      expect(await relayedKey(late, 'late')).toBe(false);
+      // Pass 2 serves the valid row: it has been due longer than any held row due again.
+      expect((await relay()).relayed).toBe(1);
+      expect(await relayedKey(late, 'late')).toBe(true);
+    } finally {
+      await settle([...holders, late]);
+    }
+  });
+
+  it("held rows give up their places: more held rows than a pass reads, ahead of a business's valid row", async () => {
+    const relay = () => relayOutbox(boss, relayDb, Object.values(TEST_QUEUES), () => undefined);
+    const business = businesses[53] ?? '';
+    for (let i = 0; i < 101; i += 1) await insertRefused(business, `many-${String(i)}`);
+    await enqueue(business, 'behind');
+    try {
+      // Pass 1 reads 100 rows, all refused.
+      expect(await relay()).toEqual({ relayed: 0, held: 100, failed: 0 });
+      expect(await relayedKey(business, 'behind')).toBe(false);
+      // Pass 2 reads the valid row: it has been due longer than any held row due again.
+      expect((await relay()).relayed).toBe(1);
+      expect(await relayedKey(business, 'behind')).toBe(true);
+    } finally {
+      await settle([business]);
+    }
+  });
 });
+
+// A row of a known queue whose payload the queue's parser refuses (a shape from another release).
+async function insertRefused(business: string, key: string): Promise<void> {
+  await withBusiness(testDb.db, business, (ctx) =>
+    ctx.tx.execute(
+      sql`insert into job_outbox (business_id, queue, key, payload)
+          values (${business}, 'test.note', ${key}, '{"orderId":"Other Shape"}'::jsonb)`,
+    ),
+  );
+}
+
+async function relayedKey(business: string, key: string): Promise<boolean> {
+  return withBusiness(testDb.db, business, async (ctx) => {
+    const { rows } = await ctx.tx.execute<{ relayed: boolean }>(
+      sql`select relayed_at is not null as relayed from job_outbox where key = ${key}`,
+    );
+    return rows[0]?.relayed ?? false;
+  });
+}
+
+// Marks the businesses' pending rows of the known queue relayed (as the worker role may), so later
+// tests start clean.
+async function settle(list: readonly string[]): Promise<void> {
+  for (const business of list) {
+    await withBusiness(relayDb, business, (ctx) =>
+      ctx.tx.execute(
+        sql`update job_outbox set relayed_at = now()
+            where relayed_at is null and queue = 'test.note'`,
+      ),
+    );
+  }
+}

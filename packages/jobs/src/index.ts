@@ -25,7 +25,7 @@ export {
   type Queues,
   type RetryPolicy,
 } from './queues.js';
-export { outboxBacklog, relayOutbox, type OutboxBacklog, type RelayPassResult } from './relay.js';
+export { relayOutbox, type RelayPassResult } from './relay.js';
 export { SCHEDULES, type Schedule } from './schedules.js';
 export {
   JobFailedError,

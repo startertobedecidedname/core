@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { PgTransaction } from 'drizzle-orm/pg-core';
 import pg from 'pg';
+import { OUTBOX_SCAN_SETTING } from '../schema/jobs.js';
 import { TENANT_SETTING } from '../schema/tenancy.js';
 
 /** A Drizzle database over the app_user pool. */
@@ -61,13 +62,20 @@ function poolOf(db: Database): PoolLike | undefined {
 
 const currentSetting = sql`select current_setting(${TENANT_SETTING}, true) as id`;
 
+/**
+ * True when the session carries the tenant setting or the outbox scan's setting (ARCHITECTURE §3).
+ * The worker's boot guard checks its connections with it too.
+ */
+export const TENANCY_SETTINGS_PRESENT_SQL =
+  `(nullif(current_setting('${TENANT_SETTING}', true), '') is not null` +
+  ` or nullif(current_setting('${OUTBOX_SCAN_SETTING}', true), '') is not null)`;
+
+const settingsPresent = `select ${TENANCY_SETTINGS_PRESENT_SQL} as present`;
+
 async function carriesNoSetting(client: pg.PoolClient): Promise<boolean> {
   try {
-    const { rows } = await client.query<{ id: string | null }>(
-      'select current_setting($1, true) as id',
-      [TENANT_SETTING],
-    );
-    return !rows[0]?.id;
+    const { rows } = await client.query<{ present: boolean }>(settingsPresent);
+    return rows[0]?.present === false;
   } catch {
     return false;
   }
@@ -91,7 +99,8 @@ async function carriesNoSetting(client: pg.PoolClient): Promise<boolean> {
  * Refused, because each would let a setting reach queries it was not meant for:
  * - `db` that is already a transaction: the inner setting would outlive the inner call;
  * - `db` over a single client rather than a pool: concurrent calls would share one connection;
- * - a connection that already carries a setting (a session-level `SET` or a connection option);
+ * - a connection that already carries a setting, the tenant's or the outbox scan's (a
+ *   session-level `SET` or a connection option);
  * - `fn` leaving the setting changed: the transaction is rolled back and the call fails. This check
  *   sees only the end state. A switch that is restored inside `fn` is kept out by the rule that no
  *   source file outside the tenancy module names the setting (tenant-setting-scan.test.ts).
@@ -124,8 +133,8 @@ export async function withBusiness<T>(
   let healthy = false;
   try {
     const result = await guardedDb.transaction(async (tx) => {
-      const before = await tx.execute<{ id: string | null }>(currentSetting);
-      if (before.rows[0]?.id) {
+      const before = await tx.execute<{ present: boolean }>(sql.raw(settingsPresent));
+      if (before.rows[0]?.present !== false) {
         throw new Error('withBusiness() refused: the connection already carries a tenant setting');
       }
       await tx.execute(sql`select set_config(${TENANT_SETTING}, ${id}, true)`);

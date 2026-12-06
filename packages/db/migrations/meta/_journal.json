@@ -36,6 +36,13 @@
       "when": 1796351099354,
       "tag": "0004_platform_audit_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796355841841,
+      "tag": "0005_jobs",
+      "breakpoints": true
     }
   ]
 }

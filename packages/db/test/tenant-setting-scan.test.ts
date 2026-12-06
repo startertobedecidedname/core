@@ -13,13 +13,30 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
-/** The only files that may name the setting: its definition and withBusiness(). */
-const ALLOWED = new Set([
-  'packages/db/src/schema/tenancy.ts',
-  'packages/db/src/tenancy/context.ts',
-]);
+/**
+ * What each file may name, by kind:
+ * - `tenant`: the tenant setting, defined in schema/tenancy.ts and set by withBusiness(); the
+ *   registry quotes it in the outbox-scan policy's text, which it compares with the catalog.
+ * - `scan`: the outbox scan's setting (ARCHITECTURE §3), defined beside its policy, set by the
+ *   scan, refused on entry by withBusiness(), and quoted by the registry.
+ * - `set_config`: only withBusiness() and the scan set a setting.
+ */
+const KINDS = {
+  tenant: /app\.business_id|TENANT_SETTING/i,
+  scan: /outbox_scan/i,
+  set_config: /set_config/i,
+} as const;
+type Kind = keyof typeof KINDS;
 
-const FORBIDDEN = /set_config|app\.business_id|TENANT_SETTING/i;
+const ALLOWED: Readonly<Record<string, readonly Kind[]>> = {
+  'packages/db/src/schema/tenancy.ts': ['tenant'],
+  'packages/db/src/schema/jobs.ts': ['scan'],
+  'packages/db/src/tenancy/context.ts': ['tenant', 'scan', 'set_config'],
+  'packages/db/src/tenancy/outbox-scan.ts': ['scan', 'set_config'],
+  'packages/db/src/tenancy/registry.ts': ['tenant', 'scan'],
+};
+
+const FORBIDDEN = /set_config|app\.business_id|TENANT_SETTING|outbox_scan/i;
 const SCANNED = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|sql)$/;
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', 'test', 'tests']);
 const SKIPPED_PATHS = ['packages/db/migrations/'];
@@ -49,6 +66,30 @@ function namingFiles(root: string): string[] {
     .sort();
 }
 
+/** `<file>: <kind>` for every kind a file names that it may not. */
+function violations(root: string): string[] {
+  return namingFiles(root).flatMap((f) => {
+    const text = readFileSync(join(root, f), 'utf8');
+    const allowed = ALLOWED[f] ?? [];
+    return (Object.keys(KINDS) as Kind[])
+      .filter((k) => KINDS[k].test(text) && !allowed.includes(k))
+      .map((k) => `${f}: ${k}`);
+  });
+}
+
+/** `<file>: <kind>` for every allowance a file no longer uses (so the list cannot go stale). */
+function staleAllowances(root: string): string[] {
+  return Object.entries(ALLOWED).flatMap(([f, kinds]) => {
+    let text = '';
+    try {
+      text = readFileSync(join(root, f), 'utf8');
+    } catch {
+      return kinds.map((k) => `${f}: ${k}`);
+    }
+    return kinds.filter((k) => !KINDS[k].test(text)).map((k) => `${f}: ${k}`);
+  });
+}
+
 const fixtures: string[] = [];
 afterAll(() => {
   for (const dir of fixtures) rmSync(dir, { recursive: true, force: true });
@@ -65,8 +106,20 @@ function fixture(tree: Record<string, string>): string {
 }
 
 describe('the tenant setting is only set by withBusiness()', () => {
-  it('names it in the two allowed files and nowhere else', () => {
-    expect(namingFiles(repoRoot)).toEqual([...ALLOWED].sort());
+  it('names a setting only in the allowed files, and only the kinds each is allowed', () => {
+    expect(violations(repoRoot)).toEqual([]);
+    expect(staleAllowances(repoRoot)).toEqual([]);
+  });
+
+  it("finds the outbox scan's setting outside its files, and the tenant setting in the scan", () => {
+    const root = fixture({
+      'packages/jobs/src/handler.ts': `await db.execute(sql\`set local app.outbox_scan = on\`)`,
+      'packages/db/src/tenancy/outbox-scan.ts': `select set_config('app.business_id', $1, true)`,
+    });
+    expect(violations(root)).toEqual([
+      'packages/db/src/tenancy/outbox-scan.ts: tenant',
+      'packages/jobs/src/handler.ts: scan',
+    ]);
   });
 
   it('finds a planted use anywhere a source file can live, and skips tests and migrations', () => {

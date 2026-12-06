@@ -72,6 +72,8 @@ export const SUBJECT_TYPES: Readonly<Record<string, RegExp>> = {
   membership: UUID,
   user: UUID,
   session: UUID,
+  // A sealed secret in the credentials vault (packages/vault): stored, decrypted, re-wrapped.
+  vault_secret: UUID,
 };
 
 /** The value formats a meta key may have. */

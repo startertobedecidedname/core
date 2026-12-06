@@ -17,3 +17,4 @@ export {
   QUEUE_REGISTRY_FILE,
   SCHEDULES_FILE,
 } from './queue-handlers.js';
+export { checkVaultBoundary, VAULT_DIR } from './vault-boundary.js';

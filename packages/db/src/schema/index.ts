@@ -11,3 +11,4 @@ export {
   platformAuditChainHead,
   platformAuditLogs,
 } from './audit.js';
+export { vaultSecrets } from './vault.js';

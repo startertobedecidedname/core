@@ -37,7 +37,7 @@ async function snapshot(db: Database) {
 
 describe('seedDatabase()', () => {
   it('writes the six businesses, inactive, and their staff', async () => {
-    const result = await seedDatabase(testDb.db);
+    const result = await seedDatabase(testDb.db, testDb.authDb);
     expect(result).toEqual({
       businesses: { inserted: 6, present: 0 },
       memberships: {
@@ -64,26 +64,26 @@ describe('seedDatabase()', () => {
   });
 
   it('is idempotent: a second run inserts nothing and changes nothing', async () => {
-    await seedDatabase(testDb.db);
+    await seedDatabase(testDb.db, testDb.authDb);
     const before = await snapshot(testDb.db);
     // The first run did write: otherwise "nothing changed" would hold trivially.
     expect(before.map((r) => r.business?.id)).toEqual(SEED_BUSINESSES.map((b) => b.id));
     expect(before.every((r) => r.members.length > 0)).toBe(true);
-    const again = await seedDatabase(testDb.db);
+    const again = await seedDatabase(testDb.db, testDb.authDb);
     expect(again.businesses).toEqual({ inserted: 0, present: 6 });
     expect(again.memberships.inserted).toBe(0);
     expect(await snapshot(testDb.db)).toEqual(before);
   });
 
   it('fills in what is missing: a removed membership comes back, the rest stays', async () => {
-    await seedDatabase(testDb.db);
+    await seedDatabase(testDb.db, testDb.authDb);
     const b = nth(SEED_BUSINESSES, 2);
     const staff = nth(b.staff.filter((s) => s.role !== 'owner'));
     await withBusiness(testDb.db, b.id, (ctx) =>
       ctx.tx.delete(memberships).where(eq(memberships.userId, staff.userId)),
     );
     const before = await snapshot(testDb.db);
-    const result = await seedDatabase(testDb.db);
+    const result = await seedDatabase(testDb.db, testDb.authDb);
     expect(result.memberships.inserted).toBe(1);
     const after = await snapshot(testDb.db);
     expect(after.map((r) => r.business)).toEqual(before.map((r) => r.business));
@@ -92,7 +92,7 @@ describe('seedDatabase()', () => {
 
   it('leaves other businesses alone', async () => {
     const other = await createTestBusiness(testDb.db);
-    const result = await seedDatabase(testDb.db);
+    const result = await seedDatabase(testDb.db, testDb.authDb);
     expect(result.businesses.inserted + result.businesses.present).toBe(SEED_BUSINESSES.length);
     // The real check: the seed rows are there.
     expect((await snapshot(testDb.db)).every((r) => r.business !== undefined)).toBe(true);
@@ -105,7 +105,15 @@ describe('seedDatabase()', () => {
 
   it('refuses to run as any role but app_user', async () => {
     const asOwner = drizzle({ client: testDb.pool('app_owner') });
-    await expect(seedDatabase(asOwner)).rejects.toThrow('runs as app_user only, not app_owner');
+    await expect(seedDatabase(asOwner, testDb.authDb)).rejects.toThrow(
+      'runs as app_user only, not app_owner',
+    );
+  });
+
+  it('refuses to write accounts as any role but app_auth', async () => {
+    await expect(seedDatabase(testDb.db, testDb.db)).rejects.toThrow(
+      'writes accounts as app_auth only, not app_user',
+    );
   });
 });
 

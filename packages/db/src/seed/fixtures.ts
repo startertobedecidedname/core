@@ -5,8 +5,8 @@
 //
 // Everything is fictional (GUARDRAILS §5.4). The loader refuses unknown fields at every level (the
 // hours included) and returns only the fields it checked, so contact details
-// cannot be added without changing this file and its review: when users arrive (P0-10) their
-// addresses are example.com, and phone numbers are reserved test numbers.
+// cannot be added without changing this file and its review. Members' accounts (P0-10) get an
+// example.invalid address from their fixed id (seed.ts), and phone numbers are reserved test numbers.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { countryDefaults, isCountryCode, type CountryCode } from '@platform/intl-data';

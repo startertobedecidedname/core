@@ -6,6 +6,7 @@
 --   app_user         the API's role. Does not own tables, cannot bypass RLS.
 --   app_platform     platform-wide jobs (billing close and similar), through explicit policies.
 --   app_marketplace  reads only the public listings projection.
+--   app_auth         sign-in (packages/auth): the only role with grants on the identity tables.
 --
 -- None is a superuser, none can bypass RLS, create roles or create databases. Table privileges are
 -- granted table by table in the migrations, never by default.
@@ -13,7 +14,7 @@ DO $$
 DECLARE
   r text;
 BEGIN
-  FOREACH r IN ARRAY ARRAY['app_owner', 'app_user', 'app_platform', 'app_marketplace'] LOOP
+  FOREACH r IN ARRAY ARRAY['app_owner', 'app_user', 'app_platform', 'app_marketplace', 'app_auth'] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
       EXECUTE format('CREATE ROLE %I LOGIN', r);
     END IF;

@@ -217,6 +217,9 @@ importers:
       '@platform/config':
         specifier: workspace:*
         version: link:../config
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../db
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.7

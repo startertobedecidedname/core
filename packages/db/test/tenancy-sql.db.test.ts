@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { useTestDatabase } from '../src/testing/index.js';
+import { createTestUser, useTestDatabase } from '../src/testing/index.js';
 
 const testDb = useTestDatabase();
 
@@ -47,11 +47,12 @@ async function createTenant(name: string): Promise<Tenant> {
      values ($1, $2, 'PT', 'EUR', 'Europe/Lisbon', 'pt-PT')`,
     [id, name],
   );
+  const user = await createTestUser(testDb.authDb);
   const m = await asBusiness<{ id: string }>(
     testDb.pool(),
     id,
     `insert into memberships (business_id, user_id, role) values ($1, $2, 'owner') returning id`,
-    [id, randomUUID()],
+    [id, user.id],
   );
   const membershipId = m.rows[0]?.id;
   if (membershipId === undefined) throw new Error('fixture membership was not created');
@@ -216,7 +217,7 @@ describe('memberships: direct SQL as app_user', () => {
     const r = await asBusiness(
       testDb.pool(),
       a.id,
-      "update memberships set role = 'staff' where id = $1",
+      "update memberships set role = 'cashier' where id = $1",
       [b.membershipId],
     );
     expect(r.rowCount).toBe(0);

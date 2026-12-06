@@ -9,6 +9,8 @@
 // Names: a platform queue's name starts with `platform.`, a business queue's never does (the outbox
 // refuses `platform.*` and `*.dead` at the database), and `.dead` is reserved for dead-letter queues.
 
+import { assertUuid } from '@platform/db';
+
 /**
  * `business`: the job belongs to one business. It is enqueued inside that business's tenant
  * transaction, carries the business id, and its handler works inside `withBusiness()`.
@@ -111,6 +113,19 @@ export function emptyPayload(payload: unknown): Record<string, never> {
   return {};
 }
 
+/** A notification to deliver (ARCHITECTURE §10): its id only. The row holds everything else. */
+export interface NotificationPayload {
+  readonly notificationId: string;
+}
+
+export function notificationPayload(payload: unknown): NotificationPayload {
+  const p = payload as Partial<NotificationPayload> | null;
+  if (typeof p !== 'object' || p === null || Array.isArray(p) || Object.keys(p).length !== 1) {
+    throw new TypeError('expected { notificationId }');
+  }
+  return { notificationId: assertUuid(p.notificationId, 'notificationId') };
+}
+
 /** Every queue. A new queue is added here, with a handler in the worker and at least one producer. */
 export const QUEUES = Object.freeze({
   /** The scheduler's heartbeat: a scheduled job whose handler records that it ran (/ready). */
@@ -121,6 +136,16 @@ export const QUEUES = Object.freeze({
     // nothing to keep when one fails.
     retry: { retryLimit: 0, expireInSeconds: 30 },
     deadLetter: false,
+  }),
+  /**
+   * Delivers one notification (packages/notify), trying its channels in order. Each channel gets
+   * up to 3 attempts, then the next channel is tried in the same run; so the retries cover three
+   * channels of three attempts each (packages/notify checks this against its channel list).
+   */
+  notification: defineQueue('notify.deliver', {
+    scope: 'business',
+    parse: notificationPayload,
+    retry: { retryLimit: 8 },
   }),
 });
 

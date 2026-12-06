@@ -1,0 +1,20 @@
+{
+  "channel_test": {
+    "email": {
+      "subject": "Test message from {business}",
+      "text": "This is a test message from {business}. You received it, so messages to this email address work."
+    },
+    "sms": {
+      "text": "Test message from {business}: messages to this number work."
+    }
+  },
+  "business_news": {
+    "email": {
+      "subject": "News from {business}",
+      "text": "{message}\n\nYou are receiving this because you agreed to receive news from {business}."
+    },
+    "sms": {
+      "text": "{business}: {message}"
+    }
+  }
+}

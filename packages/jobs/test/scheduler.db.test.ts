@@ -45,7 +45,7 @@ async function heartbeatWorker(errors: Error[]): Promise<RunningWorker> {
     onError: (e) => errors.push(e),
     onJobFailed: (_q, e) => errors.push(e),
     onSignals: () => undefined,
-    handlers: { heartbeat: () => recordHeartbeat(platform) },
+    handlers: { heartbeat: () => recordHeartbeat(platform), notification: () => Promise.resolve() },
   });
   running.push(worker);
   return worker;
@@ -160,7 +160,7 @@ describe('the pg-boss schema (migration 0005)', () => {
           onError: () => undefined,
           onJobFailed: () => undefined,
           onSignals: () => undefined,
-          handlers: { heartbeat: () => Promise.resolve() },
+          handlers: { heartbeat: () => Promise.resolve(), notification: () => Promise.resolve() },
         }),
       ).rejects.toThrow('pg-boss database requires migrations');
     } finally {
@@ -196,7 +196,7 @@ describe('the pg-boss schema (migration 0005)', () => {
       onError: () => undefined,
       onJobFailed: () => undefined,
       onSignals: () => undefined,
-      handlers: { heartbeat: () => Promise.resolve() },
+      handlers: { heartbeat: () => Promise.resolve(), notification: () => Promise.resolve() },
     });
     running.push(worker);
     const { rows } = await platform.query<{ name: string; key: string }>(
@@ -223,7 +223,7 @@ describe('the pg-boss schema (migration 0005)', () => {
       onError: () => undefined,
       onJobFailed: () => undefined,
       onSignals: () => undefined,
-      handlers: { heartbeat: () => Promise.resolve() },
+      handlers: { heartbeat: () => Promise.resolve(), notification: () => Promise.resolve() },
     });
     running.push(worker);
     const { rows } = await platform.query<{ name: string; key: string }>(
@@ -249,7 +249,7 @@ describe('the pg-boss schema (migration 0005)', () => {
       onError: () => undefined,
       onJobFailed: () => undefined,
       onSignals: () => undefined,
-      handlers: { heartbeat: () => Promise.resolve() },
+      handlers: { heartbeat: () => Promise.resolve(), notification: () => Promise.resolve() },
     });
     await expect(Promise.all([worker.stop(5_000), worker.stop(5_000)])).resolves.toEqual([
       undefined,
@@ -267,7 +267,7 @@ describe('the pg-boss schema (migration 0005)', () => {
         onError: () => undefined,
         onJobFailed: () => undefined,
         onSignals: () => undefined,
-        handlers: { heartbeat: () => Promise.resolve() },
+        handlers: { heartbeat: () => Promise.resolve(), notification: () => Promise.resolve() },
       });
     running.push(await start());
     await platform.query(

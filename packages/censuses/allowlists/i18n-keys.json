@@ -12,5 +12,19 @@
     "match": "return strict(translator as LooseTranslator);",
     "keys": [],
     "reason": "translatorFor is a translator factory over caller-supplied messages (tests and tools), wrapping its translator in the strict-values check; the census follows every call to it, and product code uses getTranslator."
+  },
+  {
+    "file": "packages/notify/src/render.ts",
+    "rule": "i18n/dynamic-key",
+    "match": "return t(key, values);",
+    "keys": [
+      "notify.business_news.email.subject",
+      "notify.business_news.email.text",
+      "notify.business_news.sms.text",
+      "notify.channel_test.email.subject",
+      "notify.channel_test.email.text",
+      "notify.channel_test.sms.text"
+    ],
+    "reason": "The notification renderer formats the keys the event registry (packages/notify/src/events.ts) names for each channel; a notify test keeps this list equal to the registry's keys."
   }
 ]

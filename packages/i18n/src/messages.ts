@@ -15,9 +15,11 @@ export interface MessageTree {
 const LOADERS = {
   en: async () => ({
     common: (await import('../messages/en/common.json', { with: { type: 'json' } })).default,
+    notify: (await import('../messages/en/notify.json', { with: { type: 'json' } })).default,
   }),
   'en-XA': async () => ({
     common: (await import('../messages/en-XA/common.json', { with: { type: 'json' } })).default,
+    notify: (await import('../messages/en-XA/notify.json', { with: { type: 'json' } })).default,
   }),
 } satisfies Record<Locale, () => Promise<Record<string, MessageTree>>>;
 

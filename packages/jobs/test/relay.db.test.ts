@@ -309,6 +309,39 @@ describe('relayOutbox()', () => {
     expect(await relay([...QUEUE_LIST, later])).toEqual({ relayed: 1, held: 0, failed: 0 });
   });
 
+  it('a send that fails inside the database is undone alone, by its savepoint', async () => {
+    // pg-boss's insert fails in SQL for this row only, which would abort a transaction without one.
+    const owner = testDb.pool('app_owner');
+    await owner.query(
+      `alter table pgboss.job_common add constraint test_refuse_one
+         check (coalesce(data->'payload'->>'orderId', '') <> 'o-sqlfail')`,
+    );
+    try {
+      const failing = await withBusiness(testDb.db, a, (ctx) =>
+        enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o-sqlfail' }, { key: 'o-sqlfail' }),
+      );
+      const fine = await withBusiness(testDb.db, a, (ctx) =>
+        enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o-sqlfine' }, { key: 'o-sqlfine' }),
+      );
+      const errors: Error[] = [];
+      expect(await relay(QUEUE_LIST, errors)).toEqual({ relayed: 1, held: 0, failed: 1 });
+      expect(errors.map((e) => e.message)).toEqual([
+        expect.stringContaining(`relay: a send failed in business ${a}`),
+      ]);
+      expect(await outboxRow(a, fine.id)).toEqual({ relayed: true });
+      expect(await outboxRow(a, failing.id)).toEqual({ relayed: false });
+      expect(await retryInSeconds(a, failing.id)).toBeGreaterThan(0.5);
+    } finally {
+      await owner.query('alter table pgboss.job_common drop constraint test_refuse_one');
+    }
+    // Settled, so later tests start clean.
+    await relay(QUEUE_LIST);
+    await withBusiness(relayDb, a, (ctx) =>
+      ctx.tx.execute(sql`update job_outbox set next_attempt_at = now() where relayed_at is null`),
+    );
+    expect((await relay(QUEUE_LIST)).relayed).toBe(1);
+  });
+
   it("sends the stored payload, never the parser's output", async () => {
     // An older release's parser that accepts a newer payload but drops what it does not know.
     const lenient = {

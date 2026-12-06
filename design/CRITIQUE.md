@@ -339,3 +339,53 @@ Fresh critic, screenshots and pages only. Overall 8.3. FAIL: marketplace (deskto
 | S2 | Import step mostly empty. | Larger photo thumbnails and a fuller live list grouped by category, with the missing price flagged as it is read. |
 | S2 | Brand sheet product cards looked like wireframes. | A real marketplace header and a real storefront footer. |
 | S3 | Assorted. | "Detalles" inline; storefront order column aligned to the logo; item sheet title in the business face; product header in the bakery's face; stylist availability on its own line; tip tiles fold instead of clipping; sand for bulk selection; ink radios in the dashboard; "+10 min"; the kitchen's pacing chip on phones and only the late ticket's Listo bright; no amber outline on one New card; offline hides the swipe hint; Show more rows without an add tile; index locale labels; blurrier doubtful price in the photo; brand sheet dark artboards and photo label. |
+
+## Round 10: three-critic panel
+
+From this round on, each round is judged by a panel of three fresh critics who work independently. Each sees only the screenshots and the pages. The gate is a panel mean of 8.5 or more. A page counts as "AI-generic" only when two of the three critics fail it. An earlier single-critic run of round 10 (8.0) was not kept, so this round replaces it.
+
+**Panel: 8.2, 8.4, 8.1. Mean 8.23, below the gate.**
+- "AI-generic" overall: no, no, no.
+- FAIL pages: marketplace-1440 from one critic only, so it does not count. The other two named it as the closest to failing.
+- Weakest screens on all three: marketplace (6.9 to 7.6), index, billing, cart, booking.
+- Strongest: dash-orders, kitchen, store-taqueria, dash-menu, track.
+
+### Fixed after round 10
+
+| Sev | Finding (critics) | Fix |
+|---|---|---|
+| S2 | Desktop marketplace: one stretched list, 72 px thumbnails, and 28 px times outweighing the names (3 of 3). | "Soonest" is three photo columns ordered by ready time. Each has a 16:10 photo, then the name with the time at reading size on the same line, then the meta. |
+| S2 | "Ready on time 60 of 64" with 8 orders still open (3 of 3). | Counted over finished orders: "95%, 53 of 56 done". |
+| S2 | Import draft listed "Volcán de suadero", which is not on the photographed menu; "11 items so far" against 7 rows (3 of 3). | The draft reads the photo's lines (Costra 88, Quesadilla flor de calabaza 70); "8 items so far". |
+| S2 | Card expiring 31 Dec said to update it "before your bill on 14 Dec" (2 of 3). | "before your 14 Jan bill". |
+| S2 | The storefront order panel omitted the sold-out line that the cart shows; "3" meant units on one screen and lines on the other; "Salsa verde" against "Verde" (3 of 3). | The panel shows the sold-out Campechanos struck through ("Se agotó. No se te cobra."). The cart reads "3 productos y 1 agotado". One modifier string, "Verde". |
+| S2 | Milk +0.75 on the printed menu, +0.60 in the editor; an uncharged "extra shot"; "3 groups" with two groups drawn; "options" against "groups" (2 of 3). | Printed menu +0.60. The editor has a third group (Extra shot, +CA$1.00). The extra shot is gone from #1043. "groups" in the app and the dashboard. |
+| S2 | Order totals that did not match menu prices (#1042 Drip coffee ×2 at CA$12.40, #1036 at CA$14.40). | #1042 is CA$7.26 (6.00 + HST 0.78 + fee 0.48); #1036 is Flat white ×2, CA$13.31. Item counts match on Home. |
+| S2 | Cart "Va bien con" rows indented twice (3 of 3). | One gutter; the rows share the cart lines' edge. |
+| S2 | Orders skeleton columns did not match the loaded table; the Total bar was left-aligned; the nav badge vanished while loading (3 of 3). | Loading keeps the detail panel, so the pinned widths are the loaded ones. Number placeholders end-align. The navigation badge stays while a page loads. |
+| S2 | Allergy missing on the Home live board next to Accept; the table tag was 9.5 px and did not name the allergen (1 of 3). | "ALLERGY Egg" on the Home row, at 12 px in the table, matching the app card. |
+| S2 | Urgency colour reversed: the newer order was amber, the older grey (1 of 3). | Colour by waiting time: "waiting 4 min" is amber, "waiting 2 min" neutral. |
+| S2 | #1042 card in the app showed no items (1 of 3). | "2 Drip coffee". |
+| S2 | Selected and unavailable days shared one fill (1 of 3). | Unavailable days have no fill and a dashed border. |
+| S2 | Kitchen header on a phone pushed the online state and clock off screen (2 of 3). | On phones the pacing chip takes its own row. |
+| S2 | Order 4127: placed 14:01 against a 14:18–14:23 window quoted at 14:03; the kitchen showed it 1 min old at 14:07 (1 of 3). | Placed and paid 14:03, accepted 14:04; 3 min on the kitchen display at 14:07. |
+| S2 | Business mode used inset rounded cards (2 of 3). | App order rows and "Add from a photo" run edge to edge; dashboard panels are full-bleed on phones. |
+| S3 | Booking dividers ran 24 px outside the column, one was missing, "Next available" looked like bold text and ended short of the grid, and the summary spacing was uneven (3 of 3). | Dividers sit inside the column and every service has one. "Next available" is a text link on the grid edge. The summary rows are evenly spaced and closed with a hairline. "Your device is set to London time". |
+| S3 | Billing chart: three thin bars in an empty plot, no projection for 5–13 Dec (3 of 3). | Wider bars, dotted gridlines with values, and a dashed projection for the last 9 days, labelled as 9 days. |
+| S3 | Sidebar "Business" label and the plan "no" cells at 3.3:1 (3 of 3). | `--text-2`. |
+| S3 | Tip tiles in the pseudo-locale wrapped and were cut (3 of 3). | Tiles measure each label on one line after translation and fonts load, and fold to two per row. |
+| S3 | Storefront at 1440: a narrow menu column, a broken rule under "Tacos", and a gap above the order panel (2 of 3). | Category nav 168 px, so the menu gets 544 px. Item rows have no column gap, so each rule runs unbroken. The order panel sits under the pickup and time controls. |
+| S3 | Dark-mode filled buttons had a lighter rim that read as a focus ring (1 of 3). | The edge shows only when the fill nearly vanishes into the page (under 1.5:1). `check-accents.mjs` checks it. DESIGN §7.2 is updated. |
+| S3 | The orders toolbar ("+ Filter", "Columns", "Export") read as a stock data-table demo (1 of 3). | Quick filters a counter uses (Late, Allergy, Cash due, Delivery), each with its count. Columns and export move into one overflow button. The menu toolbar is the same. |
+| S3 | Brand sheet: in dark mode the ink tile had no edge and matched "One colour" (2 of 3). | The ink tile has an edge on dark pages; the one-colour tile stays on paper. |
+| S3 | Index: numerals sat low; the five-step row ended short of the page edge (3 of 3). | Numerals centred; the phone frames share the row width. |
+| S3 | One café photo used for two businesses, one name used twice, the same card ending everywhere (1 of 3). | Kettle & Kiln has its own photo; the London tyre shop is "Kerbside Tyres"; card endings differ per business. |
+| S3 | Kitchen due time 13 px grey (1 of 3). | Body size, semibold, red when late. |
+
+**Not changed, with reasons.**
+- **Tax on the service fee** (2 of 3). PRODUCT.md Q6 says the fee line shows no tax until counsel rules. This is a business rule, not a design choice.
+- **Add-on prices "not ×1.08"** (2 of 3). The add-ons include the fee: +₦8,500 carries ₦630 of fee (`data-fee` in booking.html). Fee-inclusive prices are not required to be round multiples of 1.08 (D-Q1).
+- **Business colour across the dashboard** (1 of 3). DESIGN §7.2 keeps the dashboard on the platform palette so that status colours keep one meaning. The business colour appears in its logo chip.
+- **"Calle Ejemplo" and `.example` addresses** (1 of 3). GUARDRAILS §5.4 asks for clearly fictional contact details and reserved domains.
+- **Kitchen "Saturado · 22–28 min" against the 15–20 min quote** (1 of 3). The quote was given before the kitchen became busy, and the busy state is what new customers see now.
+- **Error state drops the detail panel.** This is the round 4 decision: there is no selected order to show.

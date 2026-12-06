@@ -436,13 +436,18 @@
         border-radius: 4px;
         top: 10px;
       }
-      [data-theme='dark'] .ab--paper {
+      [data-theme='dark'] .ab--paper:not(.ab--mono) {
         background: var(--surface);
         color: var(--text);
       }
-      [data-theme='dark'] .ab--paper .ab__l,
-      [data-theme='dark'] .ab--paper .ab__n {
+      [data-theme='dark'] .ab--paper:not(.ab--mono) .ab__l,
+      [data-theme='dark'] .ab--paper:not(.ab--mono) .ab__n {
         color: var(--text-2);
+      }
+      /* Lockup tiles are fixed artwork: the ink tile keeps a visible edge on a dark page, and the
+         one-colour tile stays on paper, so the two never look the same. */
+      [data-theme='dark'] .ab--ink {
+        border-color: #3a3a36;
       }
       h2.s {
         font-family: var(--font-sans) !important;

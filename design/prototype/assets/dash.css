@@ -758,6 +758,21 @@ body.kds {
   font-size: var(--t-lg) !important;
   height: auto;
 }
+/* Phones: station, online state and clock keep the first row; the pacing chip takes its own row. */
+@media (max-width: 599px) {
+  .kds__top {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 8px;
+    row-gap: 8px;
+  }
+  .kds__top .badge--warning {
+    order: 5;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    white-space: normal;
+  }
+}
 .kds__body {
   display: grid;
   gap: 12px;
@@ -819,11 +834,16 @@ body.kds {
   gap: 6px;
   align-items: center;
 }
+/* Read from a metre or two away: the due time is body size, and a late ticket says so in its colour. */
 .ticket__promise {
   color: var(--text-2);
-  font-size: var(--t-sm);
+  font-size: var(--t-base);
+  font-weight: var(--w-semibold);
   justify-self: end;
   font-variant-numeric: tabular-nums;
+}
+.age-late .ticket__promise {
+  color: var(--danger);
 }
 .ticket__items {
   padding: 4px 0;

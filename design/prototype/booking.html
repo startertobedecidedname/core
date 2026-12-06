@@ -43,6 +43,21 @@
         padding-inline: 0;
         min-height: 48px;
       }
+      /* Every service row has a divider, and on desktop the dividers stay inside the content column. */
+      [role='radiogroup'] > .svc + .choice {
+        border-top: 1px solid var(--hairline);
+      }
+      @media (min-width: 1024px) {
+        [role='radiogroup'] > .choice,
+        .svc > .choice {
+          margin-inline: var(--gutter);
+          padding-inline: 0;
+        }
+        .addons {
+          margin-inline: var(--gutter);
+          padding-inline: 36px 0;
+        }
+      }
       .groupt {
         padding: 16px var(--gutter) 8px;
         font-size: var(--t-sm);
@@ -54,11 +69,15 @@
       }
       .summary-mini {
         display: grid;
-        gap: 10px;
+        gap: 0;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--hairline);
       }
       .summary-mini .row {
-        padding-inline: 0;
+        padding: 8px 0;
         min-height: 44px;
+        align-items: flex-start;
       }
       .stepname {
         padding: 12px var(--gutter) 0;
@@ -270,7 +289,7 @@
             <p class="stepname">Step 3 of 4</p>
             <div class="between pad" style="padding-block: 4px 12px">
               <h2 id="h3" class="t-2xl">Pick a time</h2>
-              <button class="btn btn--sm btn--ghost">Next available: Fri 10:30</button>
+              <button class="link t-sm" type="button">Next available: Fri 10:30</button>
             </div>
             <div class="datestrip" role="group" aria-label="Dates" data-pressed-group>
               <button class="day" disabled aria-label="Thursday 3 December, fully booked">
@@ -326,7 +345,7 @@
               <svg class="icon icon--sm" style="display: inline; vertical-align: -3px">
                 <use href="#i-globe" />
               </svg>
-              Times are Lagos time (WAT). Your phone is set to London time.
+              Times are Lagos time (WAT). Your device is set to London time.
             </p>
           </section>
 

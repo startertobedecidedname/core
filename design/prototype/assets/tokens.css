@@ -56,6 +56,7 @@
   --accent-subtle: #f1f1ee;
   --accent-text: #2b2b28;
   --accent-line: #2b2b28;
+  --accent-edge: #2b2b28;
 
   /* Raised surfaces (sheets, dialogs, popovers). Elevation in dark = lighter surface. */
   --surface-raised: #ffffff;
@@ -212,6 +213,7 @@
   --accent-subtle: #2a2a27;
   --accent-text: #e6e6e1;
   --accent-line: #d8d8d2;
+  --accent-edge: #d8d8d2;
 
   --focus: #7fa6ff;
   --paper: #e9e3d6;

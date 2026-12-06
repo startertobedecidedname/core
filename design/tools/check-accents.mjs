@@ -30,6 +30,14 @@ const rules = [
     3,
   ],
   ['accent-line on surface', (t, m) => A.contrast(t['accent-line'], A.SURFACE[m]), 3],
+  [
+    'button edge: the fill at 1.5:1, or the 3:1 line',
+    (t, m) =>
+      t['accent-edge'] === t.accent
+        ? A.contrast(t.accent, A.SURFACE[m]) / 1.5
+        : A.contrast(t['accent-edge'], A.SURFACE[m]) / 3,
+    1,
+  ],
   ['accent-text on surface', (t, m) => A.contrast(t['accent-text'], A.SURFACE[m]), 4.5],
   ['accent-text on accent-subtle', (t) => A.contrast(t['accent-text'], t['accent-subtle']), 4.5],
 ];

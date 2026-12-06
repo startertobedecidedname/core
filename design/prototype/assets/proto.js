@@ -482,15 +482,21 @@
     function foldTiles() {
       document.querySelectorAll('.tiles').forEach(function (g) {
         g.classList.remove('tiles--fold');
+        // Measure each label on one line: a label that would wrap folds the row too.
+        g.classList.add('tiles--measure');
         var over =
           g.scrollWidth > g.clientWidth + 1 ||
           Array.prototype.some.call(g.querySelectorAll('label'), function (l) {
             return l.scrollWidth > l.clientWidth + 1;
           });
+        g.classList.remove('tiles--measure');
         g.classList.toggle('tiles--fold', over);
       });
     }
     foldTiles();
+    // Measure again once translated strings and web fonts are in place.
+    requestAnimationFrame(foldTiles);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(foldTiles);
     window.addEventListener('resize', foldTiles);
 
     live = document.createElement('div');

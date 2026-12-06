@@ -158,6 +158,9 @@
       'accent-subtle': subtle,
       'accent-text': text,
       'accent-line': line,
+      // Filled buttons carry a label, so they need an edge only when the fill nearly vanishes into
+      // the page (under 1.5:1); then the edge is the 3:1 line. Otherwise the edge is the fill.
+      'accent-edge': contrast(accent, surface) >= 1.5 ? accent : line,
       delta: Math.abs(fo.L - o.L),
     };
   }

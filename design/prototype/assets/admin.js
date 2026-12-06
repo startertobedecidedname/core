@@ -25,7 +25,7 @@ document.addEventListener('proto:ready', function () {
     ['Actions', 'Add a menu item', 'plus', 'dash-menu.html', 'N'],
     ['Actions', 'Quote +10 minutes (busy)', 'clock', '#busy', ''],
     ['Orders', '#1043 · Priya S. · CA$36.00 · new', 'inbox', 'dash-orders.html', ''],
-    ['Orders', '#1042 · Marco D. · CA$12.40 · new', 'inbox', 'dash-orders.html', ''],
+    ['Orders', '#1042 · Marco D. · CA$7.26 · new', 'inbox', 'dash-orders.html', ''],
   ];
   document.body.insertAdjacentHTML(
     'beforeend',
@@ -469,13 +469,7 @@ document.addEventListener('proto:ready', function () {
                   th.className +
                   '"><span class="sk" style="width:' +
                   Math.min(
-                    i === 0
-                      ? 16
-                      : th.classList.contains('pinend')
-                        ? 20
-                        : th.classList.contains('r')
-                          ? 56
-                          : 40 + ((i * 37) % 90),
+                    i === 0 ? 16 : th.classList.contains('r') ? 56 : 40 + ((i * 37) % 90),
                     Math.max(12, (parseFloat(th.style.width) || 80) - 32),
                   ) +
                   'px"></span></td>'
@@ -492,9 +486,11 @@ document.addEventListener('proto:ready', function () {
     $$('.views .n').forEach(function (n) {
       n.textContent = st === 'empty' ? '0' : '\u2013';
     });
-    $$('.nav .count, .tabbar .cnt').forEach(function (n) {
-      n.hidden = true;
-    });
+    // The navigation badge is global state from its own feed: it stays while a page loads.
+    if (st !== 'loading')
+      $$('.nav .count, .tabbar .cnt').forEach(function (n) {
+        n.hidden = true;
+      });
     $$('.tfoot').forEach(function (f) {
       f.hidden = true;
     });
@@ -509,12 +505,15 @@ document.addEventListener('proto:ready', function () {
           tn = d && d.nextSibling;
         if (tn && tn.nodeType === 3) tn.nodeValue = 'Reconnecting';
       });
-    if (panel) {
-      panel.hidden = true;
-      if (scrim) scrim.hidden = true;
+    // Empty and error states drop the panel; loading keeps it, so the pinned widths still fit.
+    if (st !== 'loading') {
+      if (panel) {
+        panel.hidden = true;
+        if (scrim) scrim.hidden = true;
+      }
+      var split = $('.split');
+      if (split) split.style.gridTemplateColumns = '1fr';
     }
-    var split = $('.split');
-    if (split) split.style.gridTemplateColumns = '1fr';
   }
 });
 

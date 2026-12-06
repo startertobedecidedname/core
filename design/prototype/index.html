@@ -95,8 +95,13 @@
         border: 1px solid var(--hairline);
         background: var(--surface);
       }
+      /* Phone frames share the row's width, so a five-step journey ends on the page edge. */
+      .strip .ph {
+        flex: 1 1 190px;
+        max-width: 230px;
+      }
       .strip .ph img {
-        width: 190px;
+        width: 100%;
       }
       .strip .dk img {
         width: 608px;
@@ -118,6 +123,10 @@
         display: grid;
         place-items: center;
         font-size: 11px;
+        line-height: 1;
+        padding-top: 1px;
+        box-sizing: border-box;
+        flex: none;
         font-variant-numeric: tabular-nums;
       }
       .strip a:hover .cap {
@@ -135,6 +144,9 @@
         }
         .strip img {
           height: 300px;
+        }
+        .strip .ph {
+          flex: none;
         }
         .strip .ph img {
           width: 150px;

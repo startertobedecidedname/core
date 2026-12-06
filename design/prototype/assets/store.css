@@ -638,7 +638,7 @@ body.store.no-bar {
     margin: 0 auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 40px;
+    gap: 32px;
     padding-inline: var(--gutter-lg);
   }
   .sf-head .identity,
@@ -666,8 +666,8 @@ body.store.no-bar {
     max-width: var(--content-max);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr) 360px;
-    gap: 40px;
+    grid-template-columns: 168px minmax(0, 1fr) 360px;
+    gap: 32px;
     padding-inline: var(--gutter-lg);
     align-items: start;
   }
@@ -712,14 +712,21 @@ body.store.no-bar {
   .sf .menu-section__desc {
     padding-inline: 0;
   }
+  /* Two columns with no gap between the cells, so each row's rule runs unbroken across the column. */
   .sf .items {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 32px;
+    column-gap: 0;
   }
   .sf .item {
     padding-inline: 0;
     border-top: 1px solid var(--hairline);
+  }
+  .sf .items > .item:nth-child(odd) {
+    padding-inline-end: 16px;
+  }
+  .sf .items > .item:nth-child(even) {
+    padding-inline-start: 16px;
   }
   .sf .item + .item {
     border-top: 1px solid var(--hairline);
@@ -736,10 +743,11 @@ body.store.no-bar {
   .sf .foot {
     padding-inline: 0;
   }
+  /* The order column sits directly under the pickup and time controls: one right-hand column. */
   .cartcol {
     position: sticky;
     top: 24px;
-    margin-top: 24px;
+    margin-top: -36px;
     border: 1px solid var(--hairline);
     border-radius: var(--r-lg);
     overflow: hidden;
@@ -1044,10 +1052,14 @@ body.store.no-bar {
 .day[aria-pressed='true'] .day__dot {
   background: currentColor;
 }
+/* Unavailable days carry no fill, so they never read as the selected (tinted) day. */
 .day:disabled {
   color: var(--text-2);
-  background: var(--surface-2);
-  border-color: transparent;
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+.day:disabled .day__n {
+  font-weight: var(--w-semibold);
 }
 .day:disabled .day__dot {
   display: none;
@@ -1854,6 +1866,11 @@ body.store.no-bar {
   }
 }
 /* List thumbnails: the business photo wins over the coloured tile. */
+/* Kettle & Kiln has its own photo: the café cover belongs to another sample business. */
+.soon__logo.ph--cover-kiln,
+.cover--kiln .cover__img {
+  background: var(--surface-2) url(img/cortado.webp) center / cover no-repeat;
+}
 .soon__logo.ph--cover-cafe {
   background: var(--surface-2) url(img/cover-cafe.webp) center / cover no-repeat;
 }
@@ -2241,7 +2258,7 @@ fieldset legend.caps {
 .ups {
   list-style: none;
   margin: 0;
-  padding: 0 var(--gutter);
+  padding: 0;
 }
 .ups li {
   display: flex;
@@ -2294,41 +2311,55 @@ fieldset legend.caps {
   position: absolute;
   inset: -4px;
 }
-@media (min-width: 1024px) {
-  .page--split .ups {
-    padding-inline: var(--gutter);
-  }
-}
-/* Marketplace, desktop: "Soonest" is the page, one column with the time as the headline figure;
+/* Marketplace, desktop: "Soonest" leads as three photo columns ordered by ready time. The time sits
+   on the name's line at reading size, so the business comes first and the time answers "when";
    "Open near you" shows each business in its own colour and heading face, two to a row. */
 @media (min-width: 1024px) {
   .mk .soon {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 24px;
+    row-gap: 36px;
     max-width: none;
-  }
-  .mk .soon li:nth-child(-n + 2) {
-    border-top: 0;
-  }
-  .mk .soon li:first-child {
+    padding-top: 20px;
     border-top: 1px solid var(--hairline);
   }
+  .mk .soon li,
+  .mk .soon li:nth-child(-n + 2),
+  .mk .soon li:first-child {
+    border: 0;
+  }
   .mk .soon li {
-    min-height: 96px;
-    gap: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'img img' 'name when';
+    align-items: start;
+    gap: 14px 16px;
+    min-height: 0;
+    padding: 0;
   }
   .mk .soon__logo.soon__logo--ph {
-    width: 72px;
-    height: 72px;
+    grid-area: img;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--r-md);
   }
   .mk .soon__name {
+    grid-area: name;
     font-size: var(--t-lg);
+    gap: 2px;
+  }
+  .mk .soon__name small {
+    -webkit-line-clamp: 1;
   }
   .mk .soon__when {
-    font-family: var(--font-platform);
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    font-variant-numeric: proportional-nums;
+    grid-area: when;
+    font-size: var(--t-md);
+    font-weight: var(--w-semibold);
+    padding-top: 2px;
+  }
+  .mk .soon li:hover .soon__logo {
+    filter: brightness(0.96);
   }
   .mk .mk-grid {
     grid-template-columns: 1fr 1fr;

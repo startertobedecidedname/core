@@ -352,18 +352,19 @@ body.napp {
 }
 
 /* Business mode */
+/* Order rows run edge to edge, like every other list: hairlines between, no inset cards. */
 .lo {
-  margin: 0 16px 10px;
-  border-radius: var(--r-md);
+  margin: 0 0 10px;
+  border-radius: 0;
   background: var(--surface);
-  border: 1px solid var(--hairline);
+  border-block: 1px solid var(--hairline);
   overflow: hidden;
 }
 .lo__h {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 14px 4px;
+  padding: 14px 16px 4px;
 }
 .lo__h b {
   font-size: 17px;
@@ -373,12 +374,12 @@ body.napp {
   flex: 1;
 }
 .lo__m {
-  padding: 0 14px 10px;
+  padding: 0 16px 10px;
   color: var(--text-2);
   font-size: 14px;
 }
 .lo__items {
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-top: 1px solid var(--hairline);
   font-size: 15px;
   display: grid;
@@ -391,7 +392,7 @@ body.napp {
 .lo__acts {
   display: flex;
   gap: 8px;
-  padding: 10px 14px 14px;
+  padding: 10px 16px 16px;
 }
 .lo__acts .btn {
   flex: 1;
@@ -454,11 +455,12 @@ body.napp {
   border-block: 1px solid var(--hairline);
 }
 .importcard {
-  margin: 4px 16px 8px;
-  padding: 14px;
-  border-radius: var(--r-md);
+  margin: 4px 0 8px;
+  padding: 14px 16px;
+  border-radius: 0;
   background: var(--surface);
-  border: 1px solid var(--hairline);
+  border: 0;
+  border-block: 1px solid var(--hairline);
   display: flex;
   gap: 12px;
   align-items: center;

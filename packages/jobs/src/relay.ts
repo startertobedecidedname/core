@@ -22,6 +22,25 @@ import type { QueueDefinition } from './queues.js';
 
 /** At most this many businesses per pass, and this many rows per business per pass. */
 const BUSINESSES_PER_PASS = 50;
+
+const SAFE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const SAFE_CODE = /^[A-Za-z0-9_]{1,32}$/;
+
+/**
+ * A relay failure as reported: the business id, and the error's name and code (the first code on
+ * its cause chain), never its message, which a driver may fill with a value from the row.
+ */
+function relayError(what: string, businessId: string, error: unknown): Error {
+  const e = error as { name?: unknown } | null;
+  const name = typeof e?.name === 'string' && SAFE_NAME.test(e.name) ? e.name : 'Error';
+  let code: string | undefined;
+  for (let c: unknown = error; c instanceof Error && code === undefined; c = c.cause) {
+    const value = (c as { code?: unknown }).code;
+    if (typeof value === 'string' && SAFE_CODE.test(value)) code = value;
+  }
+  const label = code === undefined ? name : `${name} [${code}]`;
+  return new Error(`relay: ${what} in business ${businessId} (${label})`, { cause: error });
+}
 const ROWS_PER_BUSINESS = 100;
 
 /**
@@ -101,6 +120,9 @@ export async function relayOutbox(
             // row backs off like a held one, so it neither blocks the business's other rows nor
             // keeps the business at the front of every pass.
             await ctx.tx.transaction(async (rowTx) => {
+              // pg-boss defers its queue foreign keys to commit; checked here, a send to a queue
+              // removed since pg-boss cached it fails inside this savepoint, not at the commit.
+              await rowTx.execute(sql`set constraints all immediate`);
               await boss.send(queue.name, data as object, {
                 id: row.id,
                 db: fromDrizzle(rowTx, sql),
@@ -114,14 +136,7 @@ export async function relayOutbox(
           } catch (error) {
             await backOff();
             refused += 1;
-            report(
-              new Error(
-                `relay: a send failed in business ${ctx.businessId}: ${
-                  error instanceof Error ? error.message : String(error)
-                }`,
-                { cause: error },
-              ),
-            );
+            report(relayError('a send failed', ctx.businessId, error));
           }
         }
         return { sent, kept, refused };
@@ -131,14 +146,7 @@ export async function relayOutbox(
       failed += counts.refused;
     } catch (error) {
       failed += 1;
-      report(
-        new Error(
-          `relay: business ${businessId} failed: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-          { cause: error },
-        ),
-      );
+      report(relayError('the pass failed', businessId, error));
     }
   }
   return { relayed, held, failed };

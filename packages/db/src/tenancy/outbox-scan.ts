@@ -60,7 +60,10 @@ export async function scanPendingOutbox(
 export interface OutboxTotals {
   /** Every pending row, of every business and queue. */
   readonly pending: number;
-  /** Pending rows the relay has held back at least once (a payload it could not parse). */
+  /**
+   * Pending rows the relay has backed off at least once: a payload it could not parse, or a send
+   * pg-boss refused.
+   */
   readonly held: number;
   /** How long the oldest pending row has waited since it was enqueued, in whole seconds; 0 if none. */
   readonly oldestAgeSeconds: number;

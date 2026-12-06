@@ -180,8 +180,9 @@ describe('relayOutbox()', () => {
     expect(created).toBe(true);
     const errors: Error[] = [];
     expect(await relay([later], errors)).toEqual({ relayed: 0, held: 0, failed: 1 });
+    // The business id and the error's name and code only: a driver message can quote a value.
     expect(errors.map((e) => e.message)).toEqual([
-      `relay: a send failed in business ${b}: Queue test.later does not exist`,
+      `relay: a send failed in business ${b} (Error [PGBOSS_QUEUE_NOT_FOUND])`,
     ]);
     expect(await outboxRow(b, id)).toEqual({ relayed: false });
     // The refused row backs off like a held one, so it never keeps its business at the front.
@@ -326,7 +327,9 @@ describe('relayOutbox()', () => {
       const errors: Error[] = [];
       expect(await relay(QUEUE_LIST, errors)).toEqual({ relayed: 1, held: 0, failed: 1 });
       expect(errors.map((e) => e.message)).toEqual([
-        expect.stringContaining(`relay: a send failed in business ${a}`),
+        expect.stringMatching(
+          new RegExp(`^relay: a send failed in business ${a} \\(\\w+ \\[23514\\]\\)$`),
+        ),
       ]);
       expect(await outboxRow(a, fine.id)).toEqual({ relayed: true });
       expect(await outboxRow(a, failing.id)).toEqual({ relayed: false });
@@ -340,6 +343,36 @@ describe('relayOutbox()', () => {
       ctx.tx.execute(sql`update job_outbox set next_attempt_at = now() where relayed_at is null`),
     );
     expect((await relay(QUEUE_LIST)).relayed).toBe(1);
+  });
+
+  it('a send whose queue was removed after pg-boss cached it is undone alone (deferred keys)', async () => {
+    // pg-boss checks a job's queue by a foreign key it defers to commit; a send to a queue removed
+    // after pg-boss cached it would otherwise fail the whole business's transaction at commit.
+    const gone = defineQueue('test.gone', { scope: 'business', parse: notePayload });
+    await boss.createQueue('test.gone');
+    await boss.send('test.gone', { cached: true });
+    const owner = testDb.pool('app_owner');
+    await owner.query(`delete from pgboss.job where name = 'test.gone'`);
+    await owner.query(`delete from pgboss.queue where name = 'test.gone'`);
+    const failing = await withBusiness(testDb.db, a, (ctx) =>
+      enqueueJob(ctx, gone, { orderId: 'o-gone' }, { key: 'o-gone' }),
+    );
+    const fine = await withBusiness(testDb.db, a, (ctx) =>
+      enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o-kept' }, { key: 'o-kept' }),
+    );
+    const errors: Error[] = [];
+    expect(await relay([...QUEUE_LIST, gone], errors)).toEqual({
+      relayed: 1,
+      held: 0,
+      failed: 1,
+    });
+    expect(await outboxRow(a, fine.id)).toEqual({ relayed: true });
+    expect(await outboxRow(a, failing.id)).toEqual({ relayed: false });
+    expect(await retryInSeconds(a, failing.id)).toBeGreaterThan(0.5);
+    // Settled, so later tests start clean.
+    await withBusiness(relayDb, a, (ctx) =>
+      ctx.tx.execute(sql`update job_outbox set relayed_at = now() where id = ${failing.id}`),
+    );
   });
 
   it("sends the stored payload, never the parser's output", async () => {

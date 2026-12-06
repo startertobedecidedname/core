@@ -7,9 +7,9 @@
 //    start sets the policy;
 // 2. registers a handler for every queue (the Handlers type makes a missing one a compile error;
 //    start() refuses a map that does not match the registry at run time too);
-// 3. registers the schedules and removes a schedule of a queue it knows that is no longer in the
-//    list (or under another key); a schedule of a queue it does not know belongs to another release
-//    and is left alone. pg-boss sends each occurrence of a schedule once, however many workers run it;
+// 3. registers the schedules and removes those listed as retired, and no other: a schedule it does
+//    not list may be another release's. pg-boss sends each occurrence of a schedule once, however
+//    many workers run it;
 // 4. relays the outbox into pg-boss (relay.ts), every `relayIntervalMs`;
 // 5. reports its signals every `signalIntervalMs`: the outbox totals (pending rows, rows held back
 //    for a payload a release could not parse, the oldest row's age) and dead-letter depth. Counts
@@ -32,7 +32,7 @@ import { PGBOSS_SCHEMA } from './construction.js';
 import { DEAD_LETTER_RETENTION_SECONDS, type QueueDefinition, type Queues } from './queues.js';
 import { deadLetterDepth } from './dead-letters.js';
 import { relayOutbox } from './relay.js';
-import type { Schedule } from './schedules.js';
+import type { RetiredSchedule, Schedule } from './schedules.js';
 
 /** The data of a business job in pg-boss: its business, and the queue's payload. */
 export interface BusinessJobData<P = unknown> {
@@ -78,6 +78,8 @@ export interface WorkerOptions<R extends Registry = Queues> {
   readonly handlers: Handlers<R>;
   /** The app passes SCHEDULES. */
   readonly schedules: readonly Schedule[];
+  /** Schedules to remove at start (the app passes RETIRED_SCHEDULES). Nothing else is removed. */
+  readonly retiredSchedules?: readonly RetiredSchedule[];
   /** How often an idle worker polls each queue. Default 2 s (pg-boss's default). */
   readonly pollingIntervalSeconds?: number;
   /**
@@ -238,16 +240,11 @@ export async function startJobWorker<R extends Registry>(
         },
       );
     }
-    // Reconciled on (queue, key) for the queues this release knows only: a schedule of a queue it
-    // does not know belongs to another release (in a rolling deploy, a newer one) and is left alone.
-    // Every schedule here uses pg-boss's default key, ''.
-    const known = new Set(queueList.map((q) => q.name));
-    const wanted = new Set(options.schedules.map((s) => s.queue.name));
-    for (const existing of await boss.getSchedules()) {
-      if (!known.has(existing.name)) continue;
-      if (!wanted.has(existing.name) || existing.key !== '') {
-        await boss.unschedule(existing.name, existing.key);
-      }
+    // A schedule is removed only when it is listed as retired: in a rolling deploy, a schedule this
+    // release does not list may be a newer release's (on a queue it knows or not), and an older
+    // worker that restarts must not remove it. Every schedule here uses pg-boss's default key, ''.
+    for (const r of options.retiredSchedules ?? []) {
+      await boss.unschedule(r.queue, r.key ?? '');
     }
     for (const s of options.schedules) {
       await boss.schedule(
@@ -295,17 +292,22 @@ export async function startJobWorker<R extends Registry>(
   };
   signalTimer = setTimeout(signalLoop, options.signalIntervalMs ?? 60_000);
 
+  // One stop for every caller: a pool ends only once.
+  let stopping: Promise<void> | undefined;
   return {
-    async stop(timeoutMs = 30_000) {
-      stopped = true;
-      clearTimeout(relayTimer);
-      clearTimeout(signalTimer);
-      await Promise.all([relaying, signalling]);
-      try {
-        await boss.stop({ graceful: true, timeout: timeoutMs });
-      } finally {
-        await relayPool.end();
-      }
+    stop(timeoutMs = 30_000) {
+      stopping ??= (async () => {
+        stopped = true;
+        clearTimeout(relayTimer);
+        clearTimeout(signalTimer);
+        await Promise.all([relaying, signalling]);
+        try {
+          await boss.stop({ graceful: true, timeout: timeoutMs });
+        } finally {
+          await relayPool.end();
+        }
+      })();
+      return stopping;
     },
   };
 }

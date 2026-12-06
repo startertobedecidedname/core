@@ -3,6 +3,7 @@
 import { closePool, createPool, TENANCY_SETTINGS_PRESENT_SQL } from '@platform/db';
 import {
   QUEUES,
+  RETIRED_SCHEDULES,
   SCHEDULES,
   startJobWorker,
   type Schedule,
@@ -124,6 +125,7 @@ export async function startWorker(
       queues: QUEUES,
       handlers: createHandlers({ platformDb }),
       schedules: options.schedules ?? SCHEDULES,
+      retiredSchedules: RETIRED_SCHEDULES,
       onError: options.report,
       // The error is the sanitized one stored on the job: a name and a code, never its message.
       onJobFailed: (queue, error) => {

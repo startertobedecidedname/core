@@ -182,7 +182,7 @@ describe('the pg-boss schema (migration 0005)', () => {
     ).rejects.toThrow('worker handlers must match the queue registry');
   });
 
-  it('removes a schedule that is no longer in the list', async () => {
+  it('removes a retired schedule', async () => {
     const platform = pool('app_platform');
     await platform.query(
       `insert into pgboss.schedule (name, key, cron, timezone, data, options)
@@ -192,17 +192,20 @@ describe('the pg-boss schema (migration 0005)', () => {
       connectionString: urlFor(testDb, 'app_platform'),
       queues: QUEUES,
       schedules: [],
+      retiredSchedules: [{ queue: 'platform.heartbeat', key: 'stale' }],
       onError: () => undefined,
       onJobFailed: () => undefined,
       onSignals: () => undefined,
       handlers: { heartbeat: () => Promise.resolve() },
     });
     running.push(worker);
-    const { rows } = await platform.query('select name from pgboss.schedule');
-    expect(rows).toEqual([]);
+    const { rows } = await platform.query<{ name: string; key: string }>(
+      'select name, key from pgboss.schedule order by name, key',
+    );
+    expect(rows.filter((r) => r.key === 'stale')).toEqual([]);
   });
 
-  it("leaves another release's schedules alone, and removes an extra key of a listed one", async () => {
+  it("leaves another release's schedules alone, of a queue it knows or not; adds its own", async () => {
     const platform = pool('app_platform');
     // A newer release's queue and schedule, which this release does not know.
     const other = await bareBoss(testDb);
@@ -226,11 +229,32 @@ describe('the pg-boss schema (migration 0005)', () => {
     const { rows } = await platform.query<{ name: string; key: string }>(
       'select name, key from pgboss.schedule order by name, key',
     );
+    // A newer release's schedules stay: on a queue this release does not know, and under another
+    // key on one it knows. Only a schedule listed as retired is ever removed.
     expect(rows).toEqual([
       { name: 'platform.future_close', key: '' },
       { name: 'platform.heartbeat', key: '' },
+      { name: 'platform.heartbeat', key: 'extra' },
     ]);
-    await platform.query(`delete from pgboss.schedule where name = 'platform.future_close'`);
+    await platform.query(
+      `delete from pgboss.schedule where name = 'platform.future_close' or key = 'extra'`,
+    );
+  });
+
+  it('stops once however many callers ask it to', async () => {
+    const worker = await startJobWorker({
+      connectionString: urlFor(testDb, 'app_platform'),
+      queues: QUEUES,
+      schedules: [],
+      onError: () => undefined,
+      onJobFailed: () => undefined,
+      onSignals: () => undefined,
+      handlers: { heartbeat: () => Promise.resolve() },
+    });
+    await expect(Promise.all([worker.stop(5_000), worker.stop(5_000)])).resolves.toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 
   it('a changed policy reaches a queue that already exists; the heartbeat keeps no dead letters', async () => {

@@ -139,7 +139,9 @@ const LEAK_CHECK_DEPTH = 32;
 function base64Cores(secret: Buffer): string[] {
   const cores: string[] = [];
   for (const lead of [0, 1, 2]) {
-    const text = Buffer.concat([Buffer.alloc(lead), secret]).toString('base64');
+    const padded = Buffer.concat([Buffer.alloc(lead), secret]);
+    const text = padded.toString('base64');
+    zero(padded);
     // The first 4 characters mix in the lead bytes; the last 4 the bytes after the secret.
     const core = text.slice(lead === 0 ? 0 : 4, -4);
     if (core.length >= 8) cores.push(core, core.replaceAll('+', '-').replaceAll('/', '_'));
@@ -148,8 +150,10 @@ function base64Cores(secret: Buffer): string[] {
 }
 
 /**
- * The forms of the secret an adapter's result or error is searched for: its bytes, hex, base64 and
- * base64url at any alignment (so `Basic base64(user:secret)` is found too), and URL-encoded.
+ * The forms of the secret an adapter's result or error is searched for: its bytes, hex (either
+ * case), base64 and base64url at any alignment (so `Basic base64(user:secret)` is found too), and
+ * URL-encoded. The Buffers are zeroed after the call; the JavaScript strings made on the way (as
+ * for any string) cannot be, and stay until the garbage collector reuses their memory.
  */
 function leakForms(secret: Buffer): Buffer[] {
   if (secret.length < LEAK_CHECK_FROM) return [];
@@ -157,6 +161,7 @@ function leakForms(secret: Buffer): Buffer[] {
   const forms = [
     secret,
     Buffer.from(secret.toString('hex'), 'utf8'),
+    Buffer.from(secret.toString('hex').toUpperCase(), 'utf8'),
     ...base64Cores(secret).map((core) => Buffer.from(core, 'utf8')),
   ];
   const encoded = encodeURIComponent(text);
@@ -166,16 +171,19 @@ function leakForms(secret: Buffer): Buffer[] {
 
 /**
  * True when `value` (a result or a thrown error of an adapter) holds the secret in one of
- * `forms`: in a string, in binary data, or in any own property (non-enumerable and symbol-keyed
- * ones too, so an AggregateError's errors and an error's message, stack and cause), a Map's or
- * Set's entries, a URL, and the URL and headers of a Request or Response, to LEAK_CHECK_DEPTH
- * levels.
+ * `forms`: in a string, in binary data, or in any own property of an object or a function
+ * (non-enumerable and symbol-keyed ones too, so an AggregateError's errors, an error's message,
+ * stack and cause, and an HTTP client instance's defaults), a Map's or Set's entries, a URL, and
+ * the URL and headers of a Request or Response, to LEAK_CHECK_DEPTH levels.
  *
  * Fails closed: a value deeper than that, one whose properties cannot be read (a throwing getter),
- * and a Request or Response with a body (which cannot be read here) count as holding it.
+ * and a Request with a body (which cannot be read here) count as holding it. A Response's body is
+ * the provider's reply, so it is not.
  *
- * Best effort: it is a net for an adapter's honest mistakes, not a guarantee. A closure, a private
- * field or a Proxy can still hide the secret; that is review's duty.
+ * Best effort: it is a net for an adapter's honest mistakes, not a guarantee. It does not see a
+ * closure's variables, private fields, a Proxy's hidden state, a WeakMap's values, getters defined
+ * on a class rather than on the object, a part of the secret, or other encodings; for a secret of
+ * fewer than 12 bytes some base64 alignments are too short to search. Those stay review's duty.
  */
 function containsSecret(
   value: unknown,
@@ -186,7 +194,8 @@ function containsSecret(
   if (forms.length === 0) return false;
   const holds = (bytes: Buffer) => forms.some((form) => bytes.includes(form));
   if (typeof value === 'string') return holds(Buffer.from(value, 'utf8'));
-  if (typeof value !== 'object' || value === null || seen.has(value)) return false;
+  if ((typeof value !== 'object' && typeof value !== 'function') || value === null) return false;
+  if (seen.has(value)) return false;
   if (depth > LEAK_CHECK_DEPTH) return true;
   seen.add(value);
   if (ArrayBuffer.isView(value)) {
@@ -199,8 +208,8 @@ function containsSecret(
   try {
     if (value instanceof URL) children.push(value.href);
     if (value instanceof Headers) children.push(...[...value.entries()].flat());
+    if (value instanceof Request && value.body !== null) return true;
     if (value instanceof Request || value instanceof Response) {
-      if (value.body !== null) return true;
       children.push(value.url, value.headers);
     }
     if (value instanceof Map) children.push(...value.keys(), ...value.values());
@@ -424,8 +433,8 @@ export function createVault(options: VaultOptions): Vault {
       zero(dataKey);
     }
 
-    // 3. The one adapter call. The secret, and the forms the leak check looks for, are zeroed
-    //    when it settles, whatever the outcome.
+    // 3. The one adapter call. The secret, and the leak check's Buffers, are zeroed when it
+    //    settles, whatever the outcome (the check's strings cannot be: see leakForms).
     const forms = leakForms(secret);
     try {
       let result: T;

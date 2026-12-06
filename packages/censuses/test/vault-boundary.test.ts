@@ -101,4 +101,28 @@ describe('vault boundary census', () => {
       'apps/worker/src/f.ts:2 vault/decipher',
     ]);
   });
+
+  it('finds the second review round: destructured subtle, Reflect.get, required crypto; not zod', () => {
+    expect(
+      check({
+        'apps/web/app/a.ts': `export const { decrypt } = crypto.subtle;`,
+        'apps/web/app/b.ts': `export const { unwrapKey: u } = globalThis.crypto.subtle;`,
+        'apps/web/app/c.ts': `export const d = Reflect.get(crypto.subtle, 'decrypt');`,
+        'apps/api/src/d.cjs': `const c = require('node:crypto');
+module.exports = (n) => c[n];`,
+        'apps/api/src/e.ts': `const c = await import('node:crypto');
+export const f = (n: string) => c[n as never];`,
+        'apps/api/src/zod.ts': `import { z } from 'zod';
+export const s = z.string().optional().unwrap();`,
+        'apps/api/src/clean.ts': `export const { encrypt } = crypto.subtle;
+export const g = Reflect.get(globalThis, 'x');`,
+      }),
+    ).toEqual([
+      'apps/api/src/d.cjs:2 vault/decipher',
+      'apps/api/src/e.ts:2 vault/decipher',
+      'apps/web/app/a.ts:1 vault/decipher',
+      'apps/web/app/b.ts:1 vault/decipher',
+      'apps/web/app/c.ts:1 vault/decipher',
+    ]);
+  });
 });

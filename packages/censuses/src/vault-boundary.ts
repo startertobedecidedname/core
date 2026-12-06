@@ -14,9 +14,12 @@
 // - call or take a key provider's `unwrap` or `rewrap`, which hand back or move a data key outside
 //   Vault.use and its audit (`vault/key-unwrap`): any property, index or destructuring of those
 //   names.
+// Destructuring `decrypt` or `unwrapKey` from `subtle`, `Reflect.get` on crypto or with those names,
+// and a variable set to `require('node:crypto')` or `await import('node:crypto')` count too. A
+// key provider's `unwrap` takes arguments, so a call with none (zod's `.unwrap()`) is not a finding.
 // A census catches mistakes, not a determined insider: an alias it cannot follow (a value passed
-// through a function, a third-party cipher library) stays review's duty, as does every new
-// dependency (GUARDRAILS §2.8).
+// through a function, a module name built at run time, a third-party cipher library) stays
+// review's duty, as does every new dependency (GUARDRAILS §2.8).
 // Code is read through the TypeScript AST, so a name inside a string or a comment is not a finding
 // (ENGINEERING-LESSONS #19). Static imports and re-exports, `import()`, `require()` and
 // `import x = require()` are all checked.
@@ -103,9 +106,39 @@ function isDynamicLoad(node: ts.Node): boolean {
   return (isImport || isRequire) && first !== undefined && !ts.isStringLiteralLike(first);
 }
 
-/** The names a file binds to Node's crypto module (`import * as c`, `import c`, `= require`). */
+/** `require('node:crypto')` or `import('node:crypto')`, awaited or not. */
+function loadsCrypto(node: ts.Expression | undefined): boolean {
+  if (node === undefined) return false;
+  const inner = ts.isAwaitExpression(node) ? node.expression : node;
+  if (!ts.isCallExpression(inner)) return false;
+  const isImport = inner.expression.kind === ts.SyntaxKind.ImportKeyword;
+  const isRequire = ts.isIdentifier(inner.expression) && inner.expression.text === 'require';
+  const [first] = inner.arguments;
+  return (
+    (isImport || isRequire) &&
+    first !== undefined &&
+    ts.isStringLiteralLike(first) &&
+    CRYPTO_MODULES.has(first.text)
+  );
+}
+
+/**
+ * The names a file binds to Node's crypto module: `import * as c`, `import c`, `import c =
+ * require(...)`, and a variable set to `require(...)` or `await import(...)`.
+ */
 function cryptoBindings(sf: ts.SourceFile): Set<string> {
   const names = new Set(['crypto']);
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      loadsCrypto(node.initializer)
+    ) {
+      names.add(node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
   for (const statement of sf.statements) {
     if (
       ts.isImportDeclaration(statement) &&
@@ -129,9 +162,41 @@ function cryptoBindings(sf: ts.SourceFile): Set<string> {
   return names;
 }
 
+/** True for `subtle`, `x.subtle` or one of the file's crypto bindings. */
+function isCryptoTarget(node: ts.Expression, crypto: ReadonlySet<string>): boolean {
+  return isSubtle(node) || (ts.isIdentifier(node) && crypto.has(node.text));
+}
+
 /** True when `node` names or reaches a decrypt primitive (`vault/decipher`). */
 function decipherUse(node: ts.Node, crypto: ReadonlySet<string>): boolean {
   if (ts.isIdentifier(node) && DECIPHER_NAMES.has(node.text)) return true;
+  // `const { decrypt } = crypto.subtle`, `const { unwrapKey: u } = subtle`.
+  if (ts.isBindingElement(node)) {
+    const name = node.propertyName ?? node.name;
+    const declaration = node.parent.parent;
+    return (
+      (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) &&
+      SUBTLE_NAMES.has(name.text) &&
+      ts.isVariableDeclaration(declaration) &&
+      declaration.initializer !== undefined &&
+      isCryptoTarget(declaration.initializer, crypto)
+    );
+  }
+  // `Reflect.get(crypto.subtle, ...)`, `Reflect.get(x, 'decrypt')`.
+  if (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    ts.isIdentifier(node.expression.expression) &&
+    node.expression.expression.text === 'Reflect'
+  ) {
+    const [target, key] = node.arguments;
+    return (
+      (target !== undefined && isCryptoTarget(target, crypto)) ||
+      (key !== undefined &&
+        ts.isStringLiteralLike(key) &&
+        (DECIPHER_NAMES.has(key.text) || SUBTLE_NAMES.has(key.text)))
+    );
+  }
   if (
     ts.isPropertyAccessExpression(node) &&
     SUBTLE_NAMES.has(node.name.text) &&
@@ -144,15 +209,23 @@ function decipherUse(node: ts.Node, crypto: ReadonlySet<string>): boolean {
     if (ts.isStringLiteralLike(arg)) {
       return DECIPHER_NAMES.has(arg.text) || SUBTLE_NAMES.has(arg.text);
     }
-    const target = node.expression;
-    return isSubtle(target) || (ts.isIdentifier(target) && crypto.has(target.text));
+    return isCryptoTarget(node.expression, crypto);
   }
   return false;
 }
 
-/** A property, index or destructuring named `unwrap` or `rewrap`. */
+/**
+ * A property, index or destructuring named `unwrap` or `rewrap`. A call with no arguments is not
+ * one (a key provider's take a wrapped key and a context): that is another library's `unwrap()`,
+ * such as zod's.
+ */
 function unwrapUse(node: ts.Node): boolean {
-  if (ts.isPropertyAccessExpression(node)) return UNWRAP_NAMES.has(node.name.text);
+  if (ts.isPropertyAccessExpression(node)) {
+    const call = node.parent;
+    const noArgumentCall =
+      ts.isCallExpression(call) && call.expression === node && call.arguments.length === 0;
+    return UNWRAP_NAMES.has(node.name.text) && !noArgumentCall;
+  }
   if (ts.isElementAccessExpression(node)) {
     const arg = node.argumentExpression;
     return ts.isStringLiteralLike(arg) && UNWRAP_NAMES.has(arg.text);

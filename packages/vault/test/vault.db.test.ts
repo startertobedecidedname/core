@@ -537,6 +537,17 @@ describe('the secret never leaves the adapter call', () => {
             throw new Error('unreadable');
           },
         }),
+      // Second review: a function with properties (an HTTP client instance is one), upper-case
+      // hex, and a request whose body cannot be read here.
+      (s) =>
+        Promise.resolve({
+          client: Object.assign(() => 0, { defaults: { key: s.toString('utf8') } }),
+        }),
+      (s) => Promise.resolve(s.toString('hex').toUpperCase()),
+      () =>
+        Promise.resolve({
+          r: new Request('https://api.example.com/v1', { method: 'POST', body: 'opaque' }),
+        }),
     ];
     for (const leak of leaks) {
       const error = await rejection(() => vault.use(testDb.db, business, request(), leak));
@@ -552,6 +563,31 @@ describe('the secret never leaves the adapter call', () => {
     await expect(
       vault.use(testDb.db, business, request(), () => Promise.reject(honest)),
     ).rejects.toBe(honest);
+    // An honest provider error that carries the provider's response (its body is the provider's
+    // reply, not ours) passes through too.
+    const declined = Object.assign(new Error('http 402'), {
+      response: new Response('{"error":"card_declined"}', {
+        status: 402,
+        headers: { 'content-type': 'application/json' },
+      }),
+    });
+    await expect(
+      vault.use(testDb.db, business, request(), () => Promise.reject(declined)),
+    ).rejects.toBe(declined);
+  });
+
+  it('finds the secret URL-encoded', async () => {
+    const vault = createVault({ keyProvider: devProvider().provider, access: ACCESS });
+    const business = (await createTestBusiness(testDb.db)).id;
+    // Characters that URL encoding changes, so the raw secret is not in the encoded text.
+    const secret = `fixture/${randomBytes(8).toString('hex')}+key=value`;
+    await store(vault, business, request(), secret);
+    const error = await rejection(() =>
+      vault.use(testDb.db, business, request(), (s) =>
+        Promise.resolve(`https://api.example.com/?k=${encodeURIComponent(s.toString('utf8'))}`),
+      ),
+    );
+    expect(error.code).toBe('secret_leak');
   });
 
   it('puts no secret material in any error it throws', async () => {

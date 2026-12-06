@@ -43,6 +43,13 @@
       "when": 1796355841841,
       "tag": "0005_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796572740721,
+      "tag": "0006_auth",
+      "breakpoints": true
     }
   ]
 }

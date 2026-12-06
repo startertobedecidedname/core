@@ -21,7 +21,7 @@ Acceptance criteria are tests, not opinions. Every item also meets the Definitio
 | Al-Noor Auto | Kuwait City | booking | KWD (3) | three-decimal currency |
 | Ridge Tutors | Kathmandu | booking | NPR (2) | +05:45 offset |
 
-All contact details in seed data are fictional: `example.com` addresses and reserved test phone numbers.
+All contact details in seed data are fictional: `example.com` or `.invalid` addresses and reserved test phone numbers.
 
 ---
 
@@ -115,11 +115,26 @@ All contact details in seed data are fictional: `example.com` addresses and rese
 
 **P0-10 Auth and roles.**
 - Better Auth with email magic link, passkeys, and Google and Apple sign-in. Sessions live in Postgres.
-- Business roles `owner`, `manager` and `staff` with a permission map. Staff invites.
+- Business roles `owner`, `manager`, `cashier`, `kitchen` and `driver` (product-lead ruling, 2026-12-03) with a permission map (`packages/auth`, `can(role, permission)`) and the member-change rule (`canChangeMember`: a manager gives and takes only the cashier, kitchen and driver roles). Staff invites.
+- Organisations are businesses: one account can be a customer and a member of several businesses, in a different role in each. The identity tables (accounts, sessions, sign-in methods, verifications, passkeys) are global, reachable only as the `app_auth` role, and hold no device data, provider tokens, passwords or profile images.
+- Built in two PRs: the identity tables, roles and permission map first; then sign-in (Better Auth), sessions and route guards.
+- Part 2 must also:
+  - connect Better Auth as `app_auth` only, with database-generated UUIDs;
+  - clear the IP address and user agent Better Auth writes on a session, the provider tokens on an account, and the profile image social sign-in sets on a user, before every write (the check constraints refuse them);
+  - normalise an email address as the database checks it (trimmed, NFC, lower-case) before every write;
+  - store magic-link tokens hashed, single-use and short-lived (a test shows a raw token is refused), and purge expired verifications and sessions;
+  - store session tokens hashed, or record the product lead's acceptance of raw ones (a backup or a read as `app_auth` would hold every live session token);
+  - link a provider identity to an existing account only through a verified email address;
+  - read the member's role from the database on every request;
+  - add a membership only with the person's consent (an invite they accept), enforce `canChangeMember`, and keep at least one owner, enforced by the database (a co-owner cannot remove the last other owner, and the last owner cannot step down);
+  - close the account-existence oracle: today `app_user` may insert a membership for any account id, and the foreign key's answer shows whether that account exists; membership inserts go through the invite path only;
+  - give the `app_auth` login the same boot guard the API has, refusing membership of any business role;
+  - test that every field Better Auth needs exists in the identity tables;
+  - grant `app_auth` what it needs to write sign-ins to the platform audit chain.
 - Every route declares its auth.
 - *Accept:*
   - A route without an auth declaration fails a test.
-  - A `staff` user cannot open billing or payments routes; each refusal is its own test.
+  - A `cashier`, `kitchen` or `driver` member cannot open billing or payments routes; each refusal is its own test.
   - Sessions can be revoked.
   - The login and magic-link routes are rate-limited.
   - Sign-ins and other events with no business are audited in the platform chain (ARCHITECTURE §12), never held until a business is known.
@@ -865,7 +880,7 @@ Builds `docs/RECEIPTS-AND-DOCUMENTS.md`. Items run alongside the phases named in
 
 **DOC-12 CSV exports.**
 - Exports of spec §8.2; money as decimal strings at the currency exponent plus currency; audited; customer name only with permission.
-- *Accept:* a KWD export shows three decimals and a JPY export none; a `staff` role cannot export (test); an export never contains phone numbers or emails (census); every export writes an audit row.
+- *Accept:* a KWD export shows three decimals and a JPY export none; a `cashier`, `kitchen` or `driver` member cannot export (test); an export never contains phone numbers or emails (census); every export writes an audit row.
 
 **DOC-13 Accounting exports.**
 - Daily journal summary files in the QuickBooks Online and Xero import formats (official docs cited) with a mapping screen to the business's accounts; service-fee mapping defaults to a clearing account (PRODUCT Q6).

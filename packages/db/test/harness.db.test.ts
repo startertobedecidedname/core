@@ -47,7 +47,7 @@ describe('test database harness', () => {
       where n.nspname = 'public' and a.grantee = 0
     `);
     expect(rows[0]?.publicGrants).toBe('0');
-    for (const role of ['app_user', 'app_platform', 'app_marketplace']) {
+    for (const role of ['app_user', 'app_platform', 'app_marketplace', 'app_auth']) {
       const r = await testDb.pool().query<{ usage: boolean; create: boolean }>(
         `select has_schema_privilege($1, 'public', 'USAGE') as usage,
                 has_schema_privilege($1, 'public', 'CREATE') as create`,
@@ -65,12 +65,13 @@ describe('test database harness', () => {
     );
     const { rows } = await owner.query<{ role: string; can: boolean }>(`
       select r as role, has_function_privilege(r, 'harness_definer()', 'EXECUTE') as can
-      from unnest(array['app_user', 'app_platform', 'app_marketplace']) as r
+      from unnest(array['app_user', 'app_platform', 'app_marketplace', 'app_auth']) as r
     `);
     expect(rows).toEqual([
       { role: 'app_user', can: false },
       { role: 'app_platform', can: false },
       { role: 'app_marketplace', can: false },
+      { role: 'app_auth', can: false },
     ]);
     await expect(testDb.pool().query('select harness_definer()')).rejects.toThrow(
       /permission denied/,
@@ -82,12 +83,13 @@ describe('test database harness', () => {
       select r as role,
              has_database_privilege(r, current_database(), 'CONNECT') as connect,
              has_database_privilege(r, current_database(), 'TEMP') as temp
-      from unnest(array['app_user', 'app_platform', 'app_marketplace']) as r
+      from unnest(array['app_user', 'app_platform', 'app_marketplace', 'app_auth']) as r
     `);
     expect(rows).toEqual([
       { role: 'app_user', connect: true, temp: false },
       { role: 'app_platform', connect: true, temp: false },
       { role: 'app_marketplace', connect: true, temp: false },
+      { role: 'app_auth', connect: true, temp: false },
     ]);
     await expect(testDb.pool().query('create temporary table t (id int)')).rejects.toThrow(
       /permission denied/,
@@ -100,12 +102,12 @@ describe('test database harness', () => {
       from pg_auth_members am
       join pg_roles m on m.oid = am.member
       join pg_roles g on g.oid = am.roleid
-      where m.rolname in ('app_owner', 'app_user', 'app_platform', 'app_marketplace')
+      where m.rolname in ('app_owner', 'app_user', 'app_platform', 'app_marketplace', 'app_auth')
     `);
     expect(rows).toEqual([]);
   });
 
-  it.each(['app_platform', 'app_marketplace'] as const)(
+  it.each(['app_platform', 'app_marketplace', 'app_auth'] as const)(
     'provides the %s role without superuser or BYPASSRLS',
     async (role) => {
       const { rows } = await testDb

@@ -1014,7 +1014,7 @@ describe('verifyAuditChain() against the table owner changing the table', () => 
 });
 
 describe('the application roles resolve names in public only', () => {
-  const connectionString = (role: 'app_user' | 'app_platform' | 'app_marketplace') =>
+  const connectionString = (role: 'app_user' | 'app_platform' | 'app_marketplace' | 'app_auth') =>
     (testDb.pool(role).options as { connectionString: string }).connectionString;
 
   it('ignores a search_path the database owner sets: audit() still writes the real chain', async () => {
@@ -1023,11 +1023,13 @@ describe('the application roles resolve names in public only', () => {
     const owner = testDb.pool('app_owner');
     await owner.query('create schema pt_shadow');
     await owner.query('create table pt_shadow.audit_logs (like public.audit_logs including all)');
-    await owner.query('grant usage on schema pt_shadow to app_user, app_platform, app_marketplace');
+    await owner.query(
+      'grant usage on schema pt_shadow to app_user, app_platform, app_marketplace, app_auth',
+    );
     await owner.query('grant select, insert on pt_shadow.audit_logs to app_user');
     await owner.query(`alter database "${testDb.name}" set search_path = pt_shadow, public`);
     try {
-      for (const role of ['app_user', 'app_platform', 'app_marketplace'] as const) {
+      for (const role of ['app_user', 'app_platform', 'app_marketplace', 'app_auth'] as const) {
         const c = new pg.Client({ connectionString: connectionString(role) });
         await c.connect();
         try {

@@ -60,6 +60,14 @@ export const TENANT_POLICY_EXCEPTIONS: Readonly<Record<string, readonly TenantPo
   };
 
 export const GLOBAL_TABLES: Readonly<Record<string, string>> = {
+  // Identity (P0-10): a person's account belongs to no business; one account can be a customer and
+  // a member of several businesses. Read and written through packages/auth only.
+  users: 'accounts of people: a person belongs to no business',
+  sessions: 'sign-in sessions of an account, not of a business',
+  accounts: 'how an account signs in (magic link, Google, Apple), not business data',
+  verifications:
+    'short-lived sign-in proofs (magic-link tokens, which P0-10 part 2 stores hashed), not business data',
+  passkeys: "an account's passkey public keys, not business data",
   // Product-lead ruling, 2026-12-03: events that belong to no business (sign-ins, platform staff,
   // the billing system) are chained at platform level. app_user may only insert; app_platform reads.
   platform_audit_logs: 'the platform-level audit chain: events with no business, no business data',

@@ -3,7 +3,8 @@
 // of the file's own; afterwards it closes the connections and drops that database.
 //
 // Tests connect as app_user (no superuser, no BYPASSRLS, owns nothing) through `db` or `pool()`.
-// Other roles are available through pool(role) for fixtures that app_user may not create.
+// Other roles are available through pool(role) for fixtures that app_user may not create, and
+// `authDb` is the app_auth role, the only one that may write accounts (createTestUser).
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type pg from 'pg';
 import { afterAll, beforeAll, inject } from 'vitest';
@@ -13,7 +14,7 @@ import { roleUrl, type DbRole } from '../roles.js';
 // The `platformDb` value that inject() reads is declared there; consumers in other packages need it.
 import type {} from './global-setup.js';
 
-export { createTestBusiness } from './fixtures.js';
+export { createTestBusiness, createTestUser } from './fixtures.js';
 export {
   assertMatrixCovers,
   checkCrossReach,
@@ -31,6 +32,8 @@ export interface TestDatabase {
   readonly name: string;
   /** Drizzle over the app_user pool. */
   readonly db: NodePgDatabase;
+  /** Drizzle over the app_auth pool: the identity tables (accounts, sessions). */
+  readonly authDb: NodePgDatabase;
   /** A pool connected as `role` (default app_user), created on first use. */
   pool(role?: DbRole): pg.Pool;
 }
@@ -40,6 +43,7 @@ export function useTestDatabase(): TestDatabase {
   const pools = new Map<DbRole, pg.Pool>();
   let name: string | undefined;
   let db: NodePgDatabase | undefined;
+  let authDb: NodePgDatabase | undefined;
 
   beforeAll(async () => {
     const fileDb = `pt_${runId}_${randomId()}`;
@@ -51,6 +55,7 @@ export function useTestDatabase(): TestDatabase {
     const all = [...pools.values()];
     pools.clear();
     db = undefined;
+    authDb = undefined;
     // The database is dropped even if a pool fails to close; then the close error is reported.
     const closed = await Promise.allSettled(all.map((p) => closePool(p)));
     if (name !== undefined) {
@@ -87,6 +92,10 @@ export function useTestDatabase(): TestDatabase {
     get db() {
       db ??= drizzle({ client: pool('app_user') });
       return db;
+    },
+    get authDb() {
+      authDb ??= drizzle({ client: pool('app_auth') });
+      return authDb;
     },
     pool,
   };

@@ -887,6 +887,88 @@ Builds `docs/RECEIPTS-AND-DOCUMENTS.md`. Items run alongside the phases named in
 
 ---
 
+## Security track (SEC)
+
+Closes the gaps in `docs/SECURITY.md`: each control that file marks **Planned** without another item is one of these. Items run alongside the phases named in the **Phase** column; their Deps decide when each can start. Branches are named `sec-<nn>-<slug>`. Every SEC item is a security change and needs two independent reviews. Items marked **counsel** cannot be finished until counsel rules.
+
+| ID | Title | Area | Phase | Deps |
+|---|---|---|---|---|
+| SEC-01 | OWASP ASVS Level 2 verification matrix | security | 1 | P0-10, P0-13 |
+| SEC-02 | Edge TLS policy, HSTS and security headers | security | 1 | P0-09, P0-15, P0-19 |
+| SEC-03 | Encryption at rest, encrypted backups and restore drills | infra | 1 | P0-19, P0-22 |
+| SEC-04 | Personal-data classification and field-level encryption | security | 1 | P0-13, P0-17 |
+| SEC-05 | MFA for business owners and platform staff; step-up re-authentication | auth | 1 | P0-10 |
+| SEC-06 | Account lockout and bot checks | auth | 1 | P0-10 |
+| SEC-07 | Inbound webhook verification kit and census | security | 1 | P0-09, P0-17 |
+| SEC-08 | Supply chain: SBOM, provenance, image pinning and scanning, update bot | infra | 1 | P0-02, P0-19 |
+| SEC-09 | WAF and DDoS protection at the CDN; origin locked to the CDN | infra | 1 | P0-19 |
+| SEC-10 | Least-privilege infrastructure and just-in-time production access | infra | 1 | P0-19 |
+| SEC-11 | Incident response runbook, secret-rotation playbooks, security alerts | security | 1 | P0-18, P0-19, P0-22 |
+| SEC-12 | Breach-notification plan per region (**counsel**) | security | 1 | SEC-11 |
+| SEC-13 | External penetration test before the public launch | security | 1 | P1-30, SEC-01, SEC-02, SEC-05, SEC-09 |
+| SEC-14 | Vulnerability disclosure at launch, bug bounty after it | security | 1 | SEC-13 |
+
+**SEC-01 ASVS Level 2 verification matrix.**
+- `docs/security/asvs-l2.md`: every Level 2 requirement of the current ASVS version, each with its status (`met`, `gap`, `not applicable`) and the test, census or control that meets it, or the roadmap item that will.
+- *Accept:* a CI check fails when a `met` row names no test file that exists, a `gap` row names no roadmap item, or a `not applicable` row has no reason. No requirement is missing from the matrix (checked against the standard's published requirement list, pinned by version).
+
+**SEC-02 Edge TLS policy, HSTS and security headers.**
+- TLS 1.2 minimum (1.3 preferred) at the edge, with a modern cipher list; HTTP redirects to HTTPS. HSTS with a two-year `max-age`, `includeSubDomains` and `preload` on the platform's own domains. A strict CSP with nonces, `frame-ancestors`, `nosniff`, `Referrer-Policy` and a minimal `Permissions-Policy` on the web apps and the API.
+- *Accept:* a header test on the API and on every web app's page types; a TLS scan of staging that refuses a TLS 1.1 handshake (in CI against staging); a planted inline script without the nonce is blocked in a browser test.
+
+**SEC-03 Encryption at rest, encrypted backups and restore drills.**
+- KMS-backed encryption at rest for the database, replicas, snapshots, object storage and backups (infrastructure as code). Backups under a separate key and account, copied to a second region. A monthly automated restore drill into an isolated environment.
+- The recovery point and recovery time objectives are a product-lead decision, recorded in ARCHITECTURE §13 before this item merges.
+- *Accept:* an infrastructure policy test refuses an unencrypted store; the restore drill on staging restores the latest backup, matches row counts and verifies every audit chain against its last published head; a failed drill raises an alert (tested by a planted corrupt backup).
+
+**SEC-04 Personal-data classification and field-level encryption.**
+- A registry classifying every column that holds personal data (class, purpose, retention), and a census that fails on an unclassified one.
+- Field-level encryption for the sensitive classes in SECURITY §3.3, through vault data keys bound to the business and the field (AAD), with a keyed-hash blind index for equality lookups.
+- *Accept:* a planted personal column fails the census with file and line; a ciphertext copied to another business's row or another field fails to decrypt; a database dump of a seeded sensitive field holds no plaintext; erasure leaves no plaintext and no usable blind index.
+
+**SEC-05 MFA for business owners and platform staff; step-up re-authentication.**
+- Owners and platform staff must have a passkey or an authenticator-app second factor, with single-use recovery codes. Enrolment is enforced at the next sign-in. Sensitive actions (payment-provider connection, vault, billing, roles and staff, data export) need a re-authentication within a recent window.
+- Whether managers must use MFA too is an open product question; build it as a setting that defaults to required.
+- *Accept:* an owner without MFA cannot reach any sensitive route (one test per route group); a platform-staff session without MFA is refused on every platform route; a step-up older than the window is refused; a recovery code works once; MFA enrolment, removal and recovery are audited in the platform chain.
+
+**SEC-06 Account lockout and bot checks.**
+- Per-account progressive delays, then a time-boxed lockout, on sign-in and code checks, with the same response whether or not the account exists. A privacy-preserving bot check on signup, magic-link requests and checkout.
+- *Accept:* the N-th failed attempt is delayed and the lockout lifts after its period (time-travel test); responses for a known and an unknown account are identical in body and status; a request without a valid bot token is refused on each protected route; lockouts are audited.
+
+**SEC-07 Inbound webhook verification kit and census.**
+- One helper for every inbound webhook: signature on the raw bytes with a constant-time comparison, a timestamp tolerance, an event-id uniqueness table, idempotent processing, and two secrets accepted during a rotation overlap.
+- *Accept:* a bad signature, a stale timestamp and a replayed event id are each refused or ignored (tests); a census fails on a route under `/webhooks` that does not use the kit.
+
+**SEC-08 Supply chain: SBOM, provenance, image pinning and scanning, update bot.**
+- An SBOM and signed build provenance for every release artifact; container base images pinned by digest and scanned for known vulnerabilities; a dependency-update bot whose PRs pass the same gates and reviews.
+- *Accept:* a release without an SBOM or provenance fails the pipeline; a planted image with a known critical vulnerability fails the scan; an image referenced by tag only fails a check.
+
+**SEC-09 WAF and DDoS protection at the CDN; origin locked to the CDN.**
+- Managed web-application-firewall rules and network- and application-layer DDoS protection at the CDN, rate rules for auth, checkout and webhook paths, and an origin that accepts CDN traffic only.
+- *Accept:* on staging, a request straight to the origin is refused, and a planted injection probe through the CDN is blocked and logged; the rules are infrastructure as code.
+
+**SEC-10 Least-privilege infrastructure and just-in-time production access.**
+- One identity per service with only the permissions it needs; CI deploys with short-lived federated credentials; staging and production in separate accounts; KMS key policies that separate encrypt from decrypt; just-in-time, time-boxed and audited human access to production, with a documented break-glass path; encrypted service-to-service traffic.
+- *Accept:* a policy check in CI refuses a wildcard action or resource; no long-lived cloud key exists in CI (checked); a break-glass use raises an alert (rehearsed on staging).
+
+**SEC-11 Incident response runbook, secret-rotation playbooks, security alerts.**
+- The runbook in SECURITY §9.1, a rotation playbook per secret, and alerts on security events (failed sign-in spikes, lockouts, MFA removal, vault decrypt anomalies, support-access grants, audit-chain mismatches).
+- *Accept:* each rotation playbook is rehearsed on staging with no downtime (evidence linked); each alert fires on a planted event in staging; a tabletop drill is recorded before the public launch.
+
+**SEC-12 Breach-notification plan per region (counsel).**
+- A register per launch country: the regulator, the deadline, the threshold and the content of a notice, plus the processor-to-controller notice to businesses. GDPR: 72 hours to the supervisory authority where feasible (Article 33), people told without undue delay when the risk is high (Article 34). Until counsel records a country, the 72-hour clock applies there.
+- *Accept:* every launch country has a counsel-approved row before launch there; notice templates exist and are marked drafts until counsel approves them; the runbook links the register.
+
+**SEC-13 External penetration test before the public launch.**
+- An independent firm tests the web apps, the API, the mobile app, the infrastructure and tenant isolation, on staging with production configuration.
+- *Accept:* every S0 and S1 is fixed and retested before launch; every S2 has an owner and a date; the public launch (the product lead's go) waits for this item.
+
+**SEC-14 Vulnerability disclosure at launch, bug bounty after it.**
+- `security.txt` (RFC 9116) and a disclosure policy with safe harbour at launch; a paid bug bounty once triage can meet its stated response times.
+- *Accept:* `security.txt` is served, valid and unexpired (tested); a report reaches triage within the stated time (rehearsed).
+
+---
+
 ## Ecosystem phases: marketplace, apps and API, integrations
 
 These phases come from `docs/MARKETPLACE.md`, `docs/APPS-AND-API.md` and `docs/INTEGRATIONS.md`. Read the matching section of those documents before you claim an item.

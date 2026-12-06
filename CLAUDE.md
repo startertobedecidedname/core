@@ -84,6 +84,7 @@ An item is done only when all of these hold:
 - `docs/PRODUCT.md`: what we build, the user journeys, v1 versus later scope, and open product questions.
 - `docs/ARCHITECTURE.md`: the stack and every core design decision: tenancy, money, time, i18n, payments, vault, billing, jobs, observability and environments.
 - `docs/GUARDRAILS.md`: the never-broken rules.
+- `docs/SECURITY.md`: the security baseline (OWASP ASVS Level 2), what is built, and the SEC roadmap items that close the gaps.
 - `docs/QUALITY.md`: the testing strategy, CI gates, censuses, review checklist and performance budgets.
 - `docs/ROADMAP.md`: phases and PR-sized items with IDs, dependencies and acceptance criteria.
 - `docs/STOREFRONT-STANDARD.md`: the quality bar and acceptance criteria for every customer-facing page (storefront, item sheet, cart, checkout, tracking, booking).

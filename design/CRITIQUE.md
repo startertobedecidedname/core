@@ -389,3 +389,55 @@ From this round on, each round is judged by a panel of three fresh critics who w
 - **"Calle Ejemplo" and `.example` addresses** (1 of 3). GUARDRAILS §5.4 asks for clearly fictional contact details and reserved domains.
 - **Kitchen "Saturado · 22–28 min" against the 15–20 min quote** (1 of 3). The quote was given before the kitchen became busy, and the busy state is what new customers see now.
 - **Error state drops the detail panel.** This is the round 4 decision: there is no selected order to show.
+
+## Round 11: three-critic panel, after the round 10 fixes
+
+**Panel: 8.1, 8.2, 7.9. Mean 8.07, below the gate.**
+- "AI-generic" overall: no, no, no.
+- FAIL pages: marketplace-1440 from all three critics, so it counts. The three-column photo grid from round 10 read as a stock delivery directory. shop-product-1440 got a FAIL from one critic only (stock product template).
+- Weakest screens: marketplace (7.2 to 7.4), index, booking, cart, checkout, track.
+- Strongest: store-taqueria, dash-home, kitchen, dash-billing.
+
+### Open findings (not yet fixed; the lane paused here)
+
+| Sev | Finding (critics) | Direction |
+|---|---|---|
+| FAIL | Desktop marketplace is a generic photo grid (3 of 3). | Give it its own idea. One option is a dense time-ordered list, like a departures board, with a time column, the business mark and a single photo grade. Split "Book today" services from "Ready soon" food. |
+| S1 | Fee-included mode exists only on checkout. The storefront, item sheet and cart show pre-fee prices, so the price rises at the pay step (1 of 3, plus S2 from 1). | Make the fee mode a store setting that sets every customer price, from the menu to the receipt. Counsel decides which countries require all-in prices; PRODUCT.md Q6 covers tax on the fee. |
+| S1 | Billing says all-in countries always see the fee included, but Mexico and Canada are drawn with a separate line (1 of 3). | Counsel confirms the market list; then default those markets to included. |
+| S2 | Filter chips keep stale counts in the empty, loading and error states (3 of 3). | Reset `.fchip .n` in admin.js along with `.views .n`. |
+| S2 | "Open" is 7 on Home and 8 on Orders (3 of 3). | Use one definition everywhere. |
+| S2 | Booking category chips are pressed but do not filter (3 of 3). | Filter the list, or make the chips scroll tabs over headed sections. |
+| S2 | Pseudo-locale: Due cells clip with no ellipsis (3 of 3). | Ellipsis plus a min-width, or two lines. |
+| S2 | The business colour is absent from the dashboard (2 of 3, the second round in a row). | Revisit the DESIGN §7.2 rule now that the owner wants business colours and premium vendor screens. Candidates: the active nav, the tab underline, the "Today" series. |
+| S2 | Dark-mode accent buttons sink: Plum 1.9:1, Cocoa 2.4:1, Chile 2.7:1 (1 of 3). Round 10 had asked to remove the light rim. | Lift the dark-scale fill toward 3:1 in accent.js (D-Q7), keeping the label at 4.5:1. |
+| S2 | Dashboard links open the taquería storefront and kitchen from the Toronto café (2 of 3). | Add a café storefront, or point the links at the right business. |
+| S2 | No money failure states: declined card, provider timeout, store closed, slot lost, billing past due (1 of 3). | Add those screens. |
+| S2 | Desktop cart, checkout and track lose the business identity and leave large empty areas (1 of 3). | Carry the editorial header (wordmark) through the flow. |
+| S2 | Customer app: Discover does not show the live order and offers "Order again" for it (1 of 3). | Pin a live-order card. |
+| S3 | Assorted. | Tip base in included mode; fixture totals #1038, #1040, #1041, #1045; 8 px jump in the bulk bar and an indeterminate select-all; dark segmented controls at 1.3:1; kitchen order by due time; signup review category count; tablet rail labels; menu price header 9 px off; track chevron; copy density and "·" chains; "Calle Ejemplo" and `.example`; a real photographed printed menu; no-photos hero; app-store scrim. |
+
+## Resume here (lane paused for the product lead, 6 Dec)
+
+**New owner direction (6 Dec), which outranks the round plan:**
+1. **Customer side as premium editorial retail.** A minimal header (menu, the business's own name as a letter-spaced wordmark in its heading face, search, bag). A full-bleed photo hero with a spaced uppercase eyebrow, a big tight headline, a paper pill action and "From $x" beside it. A strip of four short facts. The collection as big-photo grids on a warm-neutral ground. It must work for food, retail and booking, in each business's colour, light and dark. This is a style direction only; never use a reference brand, product or photos.
+2. **The same premium standard everywhere**, including the vendor side (dashboard, orders, catalogue, bookings, settings, signup).
+3. **Vendor analytics, gated by plan:** sales and orders over time, average order, top items, new vs returning customers, a peak hours/days heatmap, channel (link/QR vs marketplace), booking fill rate, and a fee breakdown. Starter gets basic; Growth gets full; Pro adds cohorts and retention, CSV export, multi-location comparison and benchmarks. Upgrade states are honest, with no dead controls.
+4. **Docs in the same PR:** DESIGN.md and STOREFRONT-STANDARD.md describe the standard. ROADMAP gets business-analytics items: a data model from orders and bookings via the outbox, aggregates only with no customer personal data, per-plan gating, dependencies and acceptance criteria.
+
+**Done (work in progress, not yet critiqued):**
+- `assets/editorial.css`: header, hero, facts strip, warm-ground grid, no-photos fallback, desktop layout, light and dark.
+- `store-taqueria.html` landing rebuilt on it (food). A call action stays in the header.
+- New `store-bakery.html` (retail, "Shop the collection") and `store-salon.html` (booking landing into `booking.html`).
+- Honesty choices in the facts strip: no rating, because no verified reviews exist (STOREFRONT-STANDARD §8, GUARDRAILS §1.12 and §5.2), and no distance, because a link visit has no location. Each business shows four true facts instead.
+
+**Not done:**
+- Screenshots for the new pages: add `store-bakery` and `store-salon` to `shoot.mjs` SHOTS and to the `optimise.py` KEEP list.
+- Dark-mode check of the editorial pages, and the index entries for them.
+- The analytics screen (`dash-analytics.html`, `?plan=starter|growth|pro`) and an Analytics nav item on every dashboard page.
+- The vendor-side premium pass.
+- DESIGN.md §3.0 and STOREFRONT-STANDARD §3.0 text, and the ROADMAP analytics items.
+- The round 11 open findings above, with marketplace-1440 first.
+- A new panel round. The two-round cap is used (rounds 10 and 11), so the next round needs the product lead's go.
+
+**Gate.** Not passed: 8.23, then 8.07, against 8.5. No UI code starts until the panel passes and the product lead approves the prototype.

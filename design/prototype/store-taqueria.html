@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/base.css" />
     <link rel="stylesheet" href="assets/store.css" />
+    <link rel="stylesheet" href="assets/editorial.css" />
     <script src="assets/accent.js"></script>
     <script src="assets/proto.js"></script>
     <script src="assets/brandpicker.js" defer></script>
@@ -28,49 +29,106 @@
     </script>
   </head>
   <body class="store" data-currency="MXN" data-locale="es-MX">
-    <header class="cover cover--taqueria" aria-label="Portada">
-      <div
-        class="cover__img"
-        role="img"
-        aria-label="Foto de portada de Taquería Tres Comales"
-      ></div>
-      <div class="topbar">
-        <span class="grow"></span>
-        <button class="iconbtn iconbtn--onmedia" aria-label="Idioma: Español">
-          <svg class="icon"><use href="#i-globe" /></svg>
+    <header class="ehead">
+      <div class="ehead__side">
+        <button class="iconbtn" data-open="details" aria-label="Menú: horario, dirección y tarifas">
+          <svg class="icon"><use href="#i-menu" /></svg>
         </button>
-        <button class="iconbtn iconbtn--onmedia" aria-label="Compartir">
-          <svg class="icon"><use href="#i-arrow-up-right" /></svg>
-        </button>
-        <a class="iconbtn iconbtn--onmedia" href="#" aria-label="Llamar al negocio"
+        <a class="iconbtn" href="#" aria-label="Llamar al negocio"
           ><svg class="icon"><use href="#i-phone" /></svg
         ></a>
+        <button class="iconbtn only-lg" aria-label="Idioma: Español">
+          <svg class="icon"><use href="#i-globe" /></svg>
+        </button>
+      </div>
+      <a class="ehead__mark" href="#" aria-label="Taquería Tres Comales, inicio">Tres Comales</a>
+      <div class="ehead__side ehead__side--end">
+        <button class="iconbtn" aria-label="Buscar en el menú">
+          <svg class="icon"><use href="#i-search" /></svg>
+        </button>
+        <a class="iconbtn" href="cart.html" aria-label="Tu pedido: 3 productos"
+          ><svg class="icon"><use href="#i-bag" /></svg
+          ><span class="ehead__badge js-count">3</span></a
+        >
       </div>
     </header>
 
+    <section class="ehero" aria-labelledby="h-hero">
+      <div
+        class="ehero__img eimg--taqueria"
+        role="img"
+        aria-label="Tacos al pastor con salsas, sobre azulejo"
+      ></div>
+      <div class="ehero__body">
+        <p class="ehero__eyebrow">Taquería Tres Comales · Roma Norte</p>
+        <h1 class="ehero__title" id="h-hero">Al pastor del trompo, hasta la 1&nbsp;a.&nbsp;m.</h1>
+        <div class="ehero__acts">
+          <a class="ehero__cta" href="#menu">Pedir ahora</a
+          ><span class="ehero__from">Desde $35.00</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="efacts-wrap">
+      <dl class="efacts" aria-label="Datos de la tienda">
+        <div>
+          <dt>Listo en</dt>
+          <dd>15–20&nbsp;min</dd>
+        </div>
+        <div>
+          <dt>Abierto hasta</dt>
+          <dd>01:00</dd>
+        </div>
+        <div>
+          <dt>o para llevar</dt>
+          <dd>Domicilio</dd>
+        </div>
+        <div>
+          <dt>Tarifa, a la vista</dt>
+          <dd>8&nbsp;%</dd>
+        </div>
+      </dl>
+    </div>
+
+    <section class="eband" id="recomendados" aria-labelledby="h-rec">
+      <div class="eband__head">
+        <h2 id="h-rec">Recomendados de la casa</h2>
+        <a class="link t-sm" href="#tacos">Ver el menú</a>
+      </div>
+      <div class="egrid">
+        <button class="ecard" data-open="item-pastor">
+          <span class="ecard__img eimg--pastor"></span
+          ><span class="ecard__name">Tacos al pastor&nbsp;· orden&nbsp;de&nbsp;3</span
+          ><span class="ecard__price">$75.00</span>
+        </button>
+        <button class="ecard" data-open="item-pastor">
+          <span class="ecard__img eimg--gringa"></span
+          ><span class="ecard__name">Gringa de pastor</span><span class="ecard__price">$95.00</span>
+        </button>
+        <button class="ecard" data-open="item-pastor">
+          <span class="ecard__img eimg--suadero"></span
+          ><span class="ecard__name">Tacos de suadero&nbsp;· orden&nbsp;de&nbsp;3</span
+          ><span class="ecard__price">$78.00</span>
+        </button>
+        <button class="ecard" data-open="item-pastor">
+          <span class="ecard__img eimg--costra"></span
+          ><span class="ecard__name">Costra de suadero</span
+          ><span class="ecard__price">$88.00</span>
+        </button>
+      </div>
+    </section>
+
     <div class="sf-head">
       <div>
-        <div class="identity">
-          <img class="logo" src="assets/logos/tres-comales.svg" alt="" width="64" height="64" />
-          <div class="identity__t">
-            <h1>Taquería Tres Comales</h1>
-            <p class="identity__meta">
-              <span>Tacos</span><span class="sep"></span><span>Antojitos</span
-              ><span class="sep"></span
-              ><a class="link link--quiet" href="#">Calle Ejemplo 214, Roma Norte</a>
-            </p>
-          </div>
-        </div>
-        <dl class="info" aria-label="Estado de la tienda">
-          <div>
-            <dt class="info__k"><span class="ok" aria-hidden="true"></span>Abierto</dt>
-            <dd class="info__v">hasta 01:00</dd>
-          </div>
-          <div>
-            <dt class="info__k">Listo en</dt>
-            <dd class="info__v">15–20 min</dd>
-          </div>
-        </dl>
+        <p class="identity__meta" style="margin-top: 4px">
+          <img
+            class="logo logo--sm"
+            src="assets/logos/tres-comales.svg"
+            alt=""
+            width="28"
+            height="28"
+          /><a class="link link--quiet" href="#">Calle Ejemplo 214, Roma Norte</a>
+        </p>
         <p class="feeline">
           <svg class="icon icon--sm"><use href="#i-receipt" /></svg
           ><span>Tarifa de servicio 8 % · la ves antes de pagar</span
@@ -111,30 +169,6 @@
       </nav>
 
       <main id="menu">
-        <section class="menu-section" id="recomendados" aria-labelledby="h-rec">
-          <div class="menu-section__head">
-            <h2 id="h-rec">Recomendados</h2>
-            <span class="count">de la casa</span>
-          </div>
-          <div class="rail">
-            <button class="feat" data-open="item-pastor">
-              <div class="feat__img ph ph--pastor"></div>
-              <span class="feat__name">Tacos al pastor&nbsp;· orden&nbsp;de&nbsp;3</span
-              ><span class="feat__price">$75.00</span>
-            </button>
-            <button class="feat" data-open="item-pastor">
-              <div class="feat__img ph ph--gringa"></div>
-              <span class="feat__name">Gringa de pastor</span
-              ><span class="feat__price">$95.00</span>
-            </button>
-            <button class="feat" data-open="item-pastor">
-              <div class="feat__img ph ph--suadero"></div>
-              <span class="feat__name">Tacos de suadero&nbsp;· orden&nbsp;de&nbsp;3</span
-              ><span class="feat__price">$78.00</span>
-            </button>
-          </div>
-        </section>
-
         <section class="menu-section" id="tacos" aria-labelledby="h-tacos">
           <div class="menu-section__head">
             <h2 id="h-tacos">Tacos</h2>

@@ -22,6 +22,8 @@ export const TENANT_TABLES: Readonly<Record<string, string>> = {
   audit_logs: 'business_id',
   audit_chain_heads: 'business_id',
   job_outbox: 'business_id',
+  // Sealed business secrets (packages/vault, ARCHITECTURE §8).
+  vault_secrets: 'business_id',
 };
 
 /** An extra policy on a tenant table, exactly as Postgres prints it back. */

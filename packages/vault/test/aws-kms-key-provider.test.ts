@@ -3,11 +3,20 @@
 import { DecryptCommand, EncryptCommand, KMSClient, ReEncryptCommand } from '@aws-sdk/client-kms';
 import { inspect } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { AwsKmsKeyProvider, type KmsClient } from '../src/aws-kms-key-provider.js';
+import {
+  AwsKmsKeyProvider,
+  createAwsKmsKeyProvider,
+  type KmsClient,
+} from '../src/aws-kms-key-provider.js';
 import { newDataKey } from '../src/envelope.js';
 import { VaultError } from '../src/errors.js';
 import type { KeyContext } from '../src/key-provider.js';
 import { ARN_1, ARN_2, FakeKms, flipped, isZeroed, must } from './helpers.js';
+
+/** A key in another AWS account, as an attacker would plant it. */
+const FOREIGN = 'arn:aws:kms:eu-west-1:999999999999:key/00000000-0000-4000-8000-0000000000ff';
+const ARN_OTHER_REGION =
+  'arn:aws:kms:us-east-1:111122223333:key/00000000-0000-4000-8000-00000000aaa3';
 
 const CONTEXT: KeyContext = {
   businessId: '00000000-0000-4000-8000-000000000001',
@@ -86,14 +95,15 @@ describe('AwsKmsKeyProvider', () => {
       expect(error.code).toBe('key_provider_failed');
     }
     // KeyId pins the KEK: a blob from another key is refused, as KMS documents.
-    const error = await rejection(() => provider.unwrap({ ...wrapped, kekId: ARN_2 }, CONTEXT));
+    const both = new AwsKmsKeyProvider({ client: kms, keyArn: ARN_1, retiredKeyArns: [ARN_2] });
+    const error = await rejection(() => both.unwrap({ ...wrapped, kekId: ARN_2 }, CONTEXT));
     expect(error.detail).toBe('IncorrectKeyException');
   });
 
   it('re-wraps with ReEncrypt, inside KMS, without the data key leaving it', async () => {
     const kms = new FakeKms();
     const one = new AwsKmsKeyProvider({ client: kms, keyArn: ARN_1 });
-    const two = new AwsKmsKeyProvider({ client: kms, keyArn: ARN_2 });
+    const two = new AwsKmsKeyProvider({ client: kms, keyArn: ARN_2, retiredKeyArns: [ARN_1] });
     const dataKey = newDataKey();
     const before = await one.wrap(dataKey, CONTEXT);
     kms.sent.length = 0;
@@ -124,7 +134,8 @@ describe('AwsKmsKeyProvider', () => {
       'decrypt_answer',
     );
     kms.answerKeyId = ARN_1;
-    expect((await rejection(() => provider.rewrap(wrapped, ARN_2, CONTEXT))).detail).toBe(
+    const next = new AwsKmsKeyProvider({ client: kms, keyArn: ARN_2, retiredKeyArns: [ARN_1] });
+    expect((await rejection(() => next.rewrap(wrapped, ARN_2, CONTEXT))).detail).toBe(
       'reencrypt_answer',
     );
   });
@@ -180,6 +191,52 @@ describe('AwsKmsKeyProvider', () => {
     expect(error.cause).toBeUndefined();
     kms.failNext = FakeKms.error('not a plain name!', 'x');
     expect((await rejection(() => provider.wrap(newDataKey(), CONTEXT))).detail).toBeUndefined();
+  });
+
+  // Review: an ARN read from the row is never trusted. A row an attacker re-sealed under a KMS
+  // key of their own (another account) is refused before KMS is asked, for unwrap and re-wrap.
+  it('unwraps and re-wraps only from the KEKs it was given, before calling KMS', async () => {
+    const kms = new FakeKms([ARN_1, ARN_2, FOREIGN]);
+    const attacker = new AwsKmsKeyProvider({ client: kms, keyArn: FOREIGN });
+    const planted = await attacker.wrap(newDataKey(), CONTEXT);
+    const ours = new AwsKmsKeyProvider({ client: kms, keyArn: ARN_2, retiredKeyArns: [ARN_1] });
+    kms.sent.length = 0;
+    for (const run of [
+      () => ours.unwrap(planted, CONTEXT),
+      () => ours.rewrap(planted, ARN_2, CONTEXT),
+    ]) {
+      const error = await rejection(run);
+      expect(error.code).toBe('key_provider_failed');
+      expect(error.detail).toBe('unknown_kek');
+    }
+    expect(kms.sent).toHaveLength(0);
+    // Re-wrapping goes to the current KEK only.
+    const retiredWrap = await new AwsKmsKeyProvider({ client: kms, keyArn: ARN_1 }).wrap(
+      newDataKey(),
+      CONTEXT,
+    );
+    kms.sent.length = 0;
+    expect((await rejection(() => ours.rewrap(retiredWrap, ARN_1, CONTEXT))).detail).toBe(
+      'to_kek_id',
+    );
+    expect(kms.sent).toHaveLength(0);
+    // A retired KEK it was given still opens.
+    expect((await ours.unwrap(retiredWrap, CONTEXT)).length).toBe(32);
+  });
+
+  it('takes retired KEKs from its own account and region only', () => {
+    for (const retired of [[FOREIGN], [ARN_OTHER_REGION], ['alias/old'], [ARN_2, ARN_2]]) {
+      expect(
+        () =>
+          new AwsKmsKeyProvider({ client: new FakeKms(), keyArn: ARN_2, retiredKeyArns: retired }),
+      ).toThrow(VaultError);
+    }
+  });
+
+  it('builds its own SDK client from the key ARN (createAwsKmsKeyProvider)', () => {
+    const provider = createAwsKmsKeyProvider({ keyArn: ARN_2, retiredKeyArns: [ARN_1] });
+    expect(provider.currentKekId).toBe(ARN_2);
+    expect(() => createAwsKmsKeyProvider({ keyArn: 'alias/vault' })).toThrow(VaultError);
   });
 
   it('takes full key ARNs only (aliases and short ids cannot be compared for rotation)', () => {

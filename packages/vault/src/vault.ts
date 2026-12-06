@@ -11,7 +11,7 @@ import {
   type Database,
   type TenantContext,
 } from '@platform/db';
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, ne, sql } from 'drizzle-orm';
 import { VaultError } from './errors.js';
 import { MAX_SECRET_BYTES, newDataKey, open, seal, zero } from './envelope.js';
 import { aadOf, checkContext, CODE, type KeyContext, type KeyProvider } from './key-provider.js';
@@ -58,6 +58,12 @@ export interface SecretInfo {
  */
 export const SHOW_LAST4_FROM = 12;
 
+export interface RotateResult {
+  readonly rewrapped: number;
+  /** Rows left under an old KEK because the key provider could not re-wrap them. */
+  readonly failed: number;
+}
+
 export interface RotateOptions {
   readonly actor: VaultActor;
   /** Secrets re-wrapped per transaction (1 to 1000, default 100). */
@@ -76,7 +82,8 @@ export interface Vault {
    * adapter call that needs it. In order: the allow-list is checked; the row is read and
    * `vault.decrypt` is audited in a transaction of its own, which commits; only then is the data
    * key unwrapped and the secret decrypted. The secret's bytes are zeroed when `fn` settles, so `fn`
-   * must not keep them. A result or error of `fn` that contains the secret is withheld.
+   * must not keep them. A result or error of `fn` found to contain the secret is withheld: a
+   * best-effort check against an adapter's honest mistakes (containsSecret), not a guarantee.
    */
   use<T>(
     db: Database,
@@ -89,10 +96,12 @@ export interface Vault {
   /**
    * Re-wraps every data key of the business that is not under the key provider's current KEK, in
    * batches of one transaction each, without touching a ciphertext, nonce or version. Each
-   * re-wrap is audited (`vault.rewrap`). Idempotent: a second run re-wraps nothing. This is the
-   * function the rotation job calls, once per business.
+   * re-wrap is audited (`vault.rewrap`). A row the key provider cannot re-wrap (a KEK it was not
+   * given, a damaged wrapped key) is left as it is, audited (`vault.rewrap_failed`) and counted,
+   * and the run goes on: the job alerts on `failed`. Idempotent: a second run re-wraps nothing.
+   * This is the function the rotation job calls, once per business.
    */
-  rotate(db: Database, businessId: string, options: RotateOptions): Promise<{ rewrapped: number }>;
+  rotate(db: Database, businessId: string, options: RotateOptions): Promise<RotateResult>;
 }
 
 export interface VaultOptions {
@@ -123,39 +132,88 @@ function checkAccessEntry(a: VaultAccess): void {
  */
 const LEAK_CHECK_FROM = 8;
 
-/** How deep containsSecret() follows nested objects. */
-const LEAK_CHECK_DEPTH = 8;
+/** How deep containsSecret() follows nested values; anything deeper counts as holding the secret. */
+const LEAK_CHECK_DEPTH = 32;
+
+/** The part of a base64 text that does not depend on the bytes around it (none if too short). */
+function base64Cores(secret: Buffer): string[] {
+  const cores: string[] = [];
+  for (const lead of [0, 1, 2]) {
+    const text = Buffer.concat([Buffer.alloc(lead), secret]).toString('base64');
+    // The first 4 characters mix in the lead bytes; the last 4 the bytes after the secret.
+    const core = text.slice(lead === 0 ? 0 : 4, -4);
+    if (core.length >= 8) cores.push(core, core.replaceAll('+', '-').replaceAll('/', '_'));
+  }
+  return cores;
+}
 
 /**
- * True when `value` (a result or a thrown error of an adapter) holds the secret's bytes: in a
- * string, in binary data, or anywhere in its own properties, an error's message, stack and cause,
- * and a Map's or Set's entries, to LEAK_CHECK_DEPTH levels. Fails closed: a value whose properties
- * cannot be read (a throwing getter) counts as holding it.
+ * The forms of the secret an adapter's result or error is searched for: its bytes, hex, base64 and
+ * base64url at any alignment (so `Basic base64(user:secret)` is found too), and URL-encoded.
+ */
+function leakForms(secret: Buffer): Buffer[] {
+  if (secret.length < LEAK_CHECK_FROM) return [];
+  const text = secret.toString('utf8');
+  const forms = [
+    secret,
+    Buffer.from(secret.toString('hex'), 'utf8'),
+    ...base64Cores(secret).map((core) => Buffer.from(core, 'utf8')),
+  ];
+  const encoded = encodeURIComponent(text);
+  if (encoded !== text) forms.push(Buffer.from(encoded, 'utf8'));
+  return forms;
+}
+
+/**
+ * True when `value` (a result or a thrown error of an adapter) holds the secret in one of
+ * `forms`: in a string, in binary data, or in any own property (non-enumerable and symbol-keyed
+ * ones too, so an AggregateError's errors and an error's message, stack and cause), a Map's or
+ * Set's entries, a URL, and the URL and headers of a Request or Response, to LEAK_CHECK_DEPTH
+ * levels.
+ *
+ * Fails closed: a value deeper than that, one whose properties cannot be read (a throwing getter),
+ * and a Request or Response with a body (which cannot be read here) count as holding it.
+ *
+ * Best effort: it is a net for an adapter's honest mistakes, not a guarantee. A closure, a private
+ * field or a Proxy can still hide the secret; that is review's duty.
  */
 function containsSecret(
   value: unknown,
-  secret: Buffer,
+  forms: readonly Buffer[],
   seen = new Set<object>(),
   depth = 0,
 ): boolean {
-  if (secret.length < LEAK_CHECK_FROM || depth > LEAK_CHECK_DEPTH) return false;
-  if (typeof value === 'string') return Buffer.from(value, 'utf8').includes(secret);
+  if (forms.length === 0) return false;
+  const holds = (bytes: Buffer) => forms.some((form) => bytes.includes(form));
+  if (typeof value === 'string') return holds(Buffer.from(value, 'utf8'));
   if (typeof value !== 'object' || value === null || seen.has(value)) return false;
+  if (depth > LEAK_CHECK_DEPTH) return true;
   seen.add(value);
   if (ArrayBuffer.isView(value)) {
-    return Buffer.from(value.buffer, value.byteOffset, value.byteLength).includes(secret);
+    return holds(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
   }
-  if (value instanceof ArrayBuffer) return Buffer.from(value).includes(secret);
-  let children: unknown[];
+  if (value instanceof ArrayBuffer || value instanceof SharedArrayBuffer) {
+    return holds(Buffer.from(value));
+  }
+  const children: unknown[] = [];
   try {
-    children = Object.values(value);
-    if (value instanceof Error) children.push(value.message, value.stack, value.cause);
+    if (value instanceof URL) children.push(value.href);
+    if (value instanceof Headers) children.push(...[...value.entries()].flat());
+    if (value instanceof Request || value instanceof Response) {
+      if (value.body !== null) return true;
+      children.push(value.url, value.headers);
+    }
     if (value instanceof Map) children.push(...value.keys(), ...value.values());
     if (value instanceof Set) children.push(...value.values());
+    for (const key of Reflect.ownKeys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (descriptor === undefined) continue;
+      children.push('value' in descriptor ? descriptor.value : Reflect.get(value, key));
+    }
   } catch {
     return true;
   }
-  return children.some((child) => containsSecret(child, secret, seen, depth + 1));
+  return children.some((child) => containsSecret(child, forms, seen, depth + 1));
 }
 
 const infoColumns = {
@@ -168,6 +226,36 @@ const infoColumns = {
   createdAt: vaultSecrets.createdAt,
   rotatedAt: vaultSecrets.rotatedAt,
 };
+
+interface SealedValues {
+  readonly ciphertext: Buffer;
+  readonly nonce: Buffer;
+  readonly wrappedKey: Buffer;
+  readonly kekId: string;
+  readonly version: number;
+  readonly last4: string | null;
+}
+
+/**
+ * Adds a business's first secret for a provider and purpose. Plain SQL naming only the columns
+ * app_user may insert: the id and the times are the database's (the ORM would name them all, as
+ * `default`, which needs a grant on each).
+ */
+async function insertRow(
+  ctx: TenantContext,
+  request: VaultAccess,
+  v: SealedValues,
+): Promise<SecretInfo[]> {
+  const { rows } = await ctx.tx.execute<{ id: string }>(sql`
+    insert into vault_secrets (business_id, provider, purpose, ciphertext, nonce, wrapped_key,
+                               kek_id, version, last4)
+    values (${ctx.businessId}, ${request.provider}, ${request.purpose}, ${v.ciphertext},
+            ${v.nonce}, ${v.wrappedKey}, ${v.kekId}, ${v.version}, ${v.last4})
+    returning id`);
+  const [inserted] = rows;
+  if (inserted === undefined) return [];
+  return ctx.tx.select(infoColumns).from(vaultSecrets).where(eq(vaultSecrets.id, inserted.id));
+}
 
 function last4Of(secret: string): string | null {
   const chars = Array.from(secret);
@@ -237,7 +325,7 @@ export function createVault(options: VaultOptions): Vault {
       });
       const sealed = seal(plaintext, aadOf(context), dataKey);
       const wrapped = await keyProvider.wrap(dataKey, context);
-      const values = {
+      const values: SealedValues = {
         ciphertext: sealed.ciphertext,
         nonce: sealed.nonce,
         wrappedKey: wrapped.wrappedKey,
@@ -249,18 +337,10 @@ export function createVault(options: VaultOptions): Vault {
       try {
         rows =
           existing === undefined
-            ? await ctx.tx
-                .insert(vaultSecrets)
-                .values({
-                  businessId: ctx.businessId,
-                  provider: request.provider,
-                  purpose: request.purpose,
-                  ...values,
-                })
-                .returning(infoColumns)
+            ? await insertRow(ctx, request, values)
             : await ctx.tx
                 .update(vaultSecrets)
-                .set({ ...values, createdAt: sql`now()`, rotatedAt: null })
+                .set(values)
                 .where(
                   and(eq(vaultSecrets.id, existing.id), eq(vaultSecrets.version, existing.version)),
                 )
@@ -344,19 +424,22 @@ export function createVault(options: VaultOptions): Vault {
       zero(dataKey);
     }
 
-    // 3. The one adapter call. The secret is zeroed when it settles, whatever the outcome.
+    // 3. The one adapter call. The secret, and the forms the leak check looks for, are zeroed
+    //    when it settles, whatever the outcome.
+    const forms = leakForms(secret);
     try {
       let result: T;
       try {
         result = await fn(secret);
       } catch (error) {
-        if (containsSecret(error, secret)) throw new VaultError('secret_leak');
+        if (containsSecret(error, forms)) throw new VaultError('secret_leak');
         throw error;
       }
-      if (containsSecret(result, secret)) throw new VaultError('secret_leak');
+      if (containsSecret(result, forms)) throw new VaultError('secret_leak');
       return result;
     } finally {
       zero(secret);
+      for (const form of forms) zero(form);
     }
   }
 
@@ -368,11 +451,24 @@ export function createVault(options: VaultOptions): Vault {
       .orderBy(asc(vaultSecrets.provider), asc(vaultSecrets.purpose));
   }
 
+  interface Batch {
+    readonly seen: number;
+    readonly lastId: string | undefined;
+    readonly rewrapped: number;
+    readonly failed: number;
+  }
+
+  /**
+   * One batch: the next `limit` rows after `after` (by id) not under the current KEK, re-wrapped in
+   * one transaction. A row the key provider cannot re-wrap is skipped and audited; the batches
+   * walk forward by id, so a skipped row is never fetched again in the same run.
+   */
   async function rotateBatch(
     ctx: TenantContext,
     actor: VaultActor,
     limit: number,
-  ): Promise<number> {
+    after: string | undefined,
+  ): Promise<Batch> {
     const target = keyProvider.currentKekId;
     const rows = await ctx.tx
       .select({
@@ -384,51 +480,85 @@ export function createVault(options: VaultOptions): Vault {
         kekId: vaultSecrets.kekId,
       })
       .from(vaultSecrets)
-      .where(and(eq(vaultSecrets.businessId, ctx.businessId), ne(vaultSecrets.kekId, target)))
+      .where(
+        and(
+          eq(vaultSecrets.businessId, ctx.businessId),
+          ne(vaultSecrets.kekId, target),
+          after === undefined ? undefined : gt(vaultSecrets.id, after),
+        ),
+      )
       .orderBy(asc(vaultSecrets.id))
       .limit(limit)
       .for('update');
+    const done: string[] = [];
+    const failed: { id: string; reason: string }[] = [];
     for (const r of rows) {
-      const context = checkContext({
-        businessId: ctx.businessId,
-        provider: r.provider,
-        purpose: r.purpose,
-        version: r.version,
-      });
-      const next = await keyProvider.rewrap(
-        { wrappedKey: r.wrappedKey, kekId: r.kekId },
-        target,
-        context,
-      );
-      if (next.kekId !== target) throw new VaultError('key_provider_failed', 'rewrap_kek');
+      let next;
+      try {
+        const context = checkContext({
+          businessId: ctx.businessId,
+          provider: r.provider,
+          purpose: r.purpose,
+          version: r.version,
+        });
+        next = await keyProvider.rewrap(
+          { wrappedKey: r.wrappedKey, kekId: r.kekId },
+          target,
+          context,
+        );
+        if (next.kekId !== target) throw new VaultError('key_provider_failed', 'rewrap_kek');
+      } catch (error) {
+        // The key provider refused this row (or its context is malformed): leave it, report it.
+        if (!(error instanceof VaultError)) throw error;
+        failed.push({ id: r.id, reason: error.code });
+        continue;
+      }
       const updated = await ctx.tx
         .update(vaultSecrets)
-        .set({ wrappedKey: next.wrappedKey, kekId: next.kekId, rotatedAt: sql`now()` })
+        .set({ wrappedKey: next.wrappedKey, kekId: next.kekId })
         .where(and(eq(vaultSecrets.id, r.id), eq(vaultSecrets.kekId, r.kekId)))
         .returning({ id: vaultSecrets.id });
       if (updated.length !== 1) throw new VaultError('conflict');
+      done.push(r.id);
     }
     // The audit entries last, to keep the chain lock short (ARCHITECTURE §12).
-    for (const r of rows) await audit(ctx, auditEntry('vault.rewrap', r.id, actor));
-    return rows.length;
+    for (const id of done) await audit(ctx, auditEntry('vault.rewrap', id, actor));
+    for (const f of failed) {
+      await audit(ctx, {
+        actor,
+        action: 'vault.rewrap_failed',
+        subject: { type: 'vault_secret', id: f.id },
+        meta: { reason: f.reason },
+      });
+    }
+    return {
+      seen: rows.length,
+      lastId: rows.at(-1)?.id,
+      rewrapped: done.length,
+      failed: failed.length,
+    };
   }
 
   async function rotate(
     db: Database,
     businessId: string,
     rotateOptions: RotateOptions,
-  ): Promise<{ rewrapped: number }> {
+  ): Promise<RotateResult> {
     const batchSize = rotateOptions.batchSize ?? 100;
     if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 1000) {
       throw new VaultError('invalid_input', 'batch_size');
     }
     let rewrapped = 0;
+    let failed = 0;
+    let after: string | undefined;
     for (;;) {
-      const n = await withBusiness(db, businessId, (ctx) =>
-        rotateBatch(ctx, rotateOptions.actor, batchSize),
+      const batch = await withBusiness(db, businessId, (ctx) =>
+        rotateBatch(ctx, rotateOptions.actor, batchSize, after),
       );
-      rewrapped += n;
-      if (n < batchSize) return { rewrapped };
+      rewrapped += batch.rewrapped;
+      failed += batch.failed;
+      after = batch.lastId;
+      if (batch.seen < batchSize) return { rewrapped, failed };
     }
   }
 

@@ -16,6 +16,7 @@
 import {
   DecryptCommand,
   EncryptCommand,
+  KMSClient,
   ReEncryptCommand,
   type DecryptCommandOutput,
   type EncryptCommandOutput,
@@ -47,6 +48,12 @@ export interface AwsKmsKeyProviderOptions {
   readonly client: KmsClient;
   /** The ARN of the symmetric KMS key that wraps new data keys. */
   readonly keyArn: string;
+  /**
+   * Earlier KEKs that rows may still be wrapped under until rotation has re-wrapped them: in the
+   * same account and region as `keyArn`. A row naming any other key is refused before KMS is
+   * asked, so a row re-sealed under a key someone else controls never opens.
+   */
+  readonly retiredKeyArns?: readonly string[];
 }
 
 /** The KMS error's name (`IncorrectKeyException`) if it is a plain identifier; never its message. */
@@ -69,13 +76,42 @@ function checkArn(arn: string, what: string): string {
   return arn;
 }
 
+/** `arn:<partition>:kms:<region>:<account>`: the part every KEK of one provider shares. */
+function homeOf(arn: string): string {
+  return arn.split(':').slice(0, 5).join(':');
+}
+
+/** The region of a checked key ARN. */
+function regionOf(arn: string): string {
+  return arn.split(':')[3] ?? '';
+}
+
 export class AwsKmsKeyProvider implements KeyProvider {
   readonly currentKekId: string;
   readonly #client: KmsClient;
+  /** The KEKs this provider may unwrap from: the current one and the retired ones. */
+  readonly #known: ReadonlySet<string>;
 
   constructor(options: AwsKmsKeyProviderOptions) {
     this.#client = options.client;
     this.currentKekId = checkArn(options.keyArn, 'key_arn');
+    const known = new Set([this.currentKekId]);
+    for (const retired of options.retiredKeyArns ?? []) {
+      const arn = checkArn(retired, 'retired_key_arn');
+      if (homeOf(arn) !== homeOf(this.currentKekId) || known.has(arn)) {
+        throw new VaultError('invalid_input', 'retired_key_arn');
+      }
+      known.add(arn);
+    }
+    this.#known = known;
+  }
+
+  /** The row's KEK, if this provider was given it; never a key named only by the row. */
+  #knownKek(kekId: string): string {
+    if (typeof kekId !== 'string' || !this.#known.has(kekId)) {
+      throw new VaultError('key_provider_failed', 'unknown_kek');
+    }
+    return kekId;
   }
 
   async wrap(dataKey: Buffer, context: KeyContext): Promise<WrappedKey> {
@@ -93,7 +129,7 @@ export class AwsKmsKeyProvider implements KeyProvider {
   }
 
   async unwrap(wrapped: WrappedKey, context: KeyContext): Promise<Buffer> {
-    const kekId = checkArn(wrapped.kekId, 'kek_id');
+    const kekId = this.#knownKek(wrapped.kekId);
     const EncryptionContext = encryptionContextOf(context);
     const out = await call(() =>
       this.#client.send(
@@ -115,8 +151,10 @@ export class AwsKmsKeyProvider implements KeyProvider {
   }
 
   async rewrap(wrapped: WrappedKey, toKekId: string, context: KeyContext): Promise<WrappedKey> {
-    const from = checkArn(wrapped.kekId, 'kek_id');
-    const to = checkArn(toKekId, 'to_kek_id');
+    const from = this.#knownKek(wrapped.kekId);
+    // Rotation re-wraps to the current KEK only.
+    if (toKekId !== this.currentKekId) throw new VaultError('invalid_input', 'to_kek_id');
+    const to = this.currentKekId;
     const encryptionContext = encryptionContextOf(context);
     const out = await call(() =>
       this.#client.send(
@@ -134,4 +172,26 @@ export class AwsKmsKeyProvider implements KeyProvider {
     }
     return { wrappedKey: Buffer.from(out.CiphertextBlob), kekId: out.KeyId };
   }
+}
+
+export interface CreateAwsKmsKeyProviderOptions {
+  /** The ARN of the symmetric KMS key that wraps new data keys; its region is the client's. */
+  readonly keyArn: string;
+  /** Earlier KEKs, in the same account and region (AwsKmsKeyProviderOptions.retiredKeyArns). */
+  readonly retiredKeyArns?: readonly string[];
+}
+
+/**
+ * The provider with its own SDK client, in the key's region (credentials from the SDK's default
+ * chain). Production wiring calls this, so nothing outside packages/vault imports the KMS client.
+ */
+export function createAwsKmsKeyProvider(
+  options: CreateAwsKmsKeyProviderOptions,
+): AwsKmsKeyProvider {
+  const keyArn = checkArn(options.keyArn, 'key_arn');
+  return new AwsKmsKeyProvider({
+    client: new KMSClient({ region: regionOf(keyArn) }),
+    keyArn,
+    ...(options.retiredKeyArns === undefined ? {} : { retiredKeyArns: options.retiredKeyArns }),
+  });
 }

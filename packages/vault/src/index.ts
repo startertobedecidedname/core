@@ -6,7 +6,9 @@
 // The vault-boundary census keeps every other module out of this package's internals.
 export {
   AwsKmsKeyProvider,
+  createAwsKmsKeyProvider,
   type AwsKmsKeyProviderOptions,
+  type CreateAwsKmsKeyProviderOptions,
   type KmsClient,
 } from './aws-kms-key-provider.js';
 export { DevKeyProvider, type DevKeyProviderOptions } from './dev-key-provider.js';
@@ -16,6 +18,7 @@ export {
   createVault,
   SHOW_LAST4_FROM,
   type RotateOptions,
+  type RotateResult,
   type SecretInfo,
   type SecretRequest,
   type Vault,

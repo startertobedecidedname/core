@@ -1,7 +1,9 @@
 // The development key provider (ARCHITECTURE §8, GUARDRAILS §2.6): KEKs held in process memory,
 // for local development and tests only. It refuses to start, and refuses every operation, unless
 // NODE_ENV is exactly `development` or `test`: production, an unset NODE_ENV and any other value
-// are all refused, so a missing setting can never let it run in production.
+// are all refused, so a missing setting can never let it run in production. The process
+// environment is always checked; an `env` option is checked as well, so it can only narrow where
+// the provider runs, never widen it.
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { VaultError } from './errors.js';
 import { DATA_KEY_BYTES, NONCE_BYTES, TAG_BYTES, zero } from './envelope.js';
@@ -17,24 +19,31 @@ export interface DevKeyProviderOptions {
   readonly keks: Readonly<Record<string, Uint8Array>>;
   /** The KEK new data keys are wrapped under; must be one of `keks`. */
   readonly currentKekId: string;
-  /** The environment to judge NODE_ENV from. Defaults to the process environment. */
+  /**
+   * A further environment to judge NODE_ENV from, besides the process environment (which is
+   * always checked): both must say development or test.
+   */
   readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
-function assertDevelopment(env: Readonly<Record<string, string | undefined>>): void {
-  const mode = env.NODE_ENV;
-  if (mode === undefined || !ALLOWED_ENVIRONMENTS.has(mode)) {
-    throw new VaultError('dev_provider_refused');
+type Env = Readonly<Record<string, string | undefined>>;
+
+function assertDevelopment(extra: Env | undefined): void {
+  for (const env of extra === undefined ? [process.env] : [process.env, extra]) {
+    const mode = env.NODE_ENV;
+    if (mode === undefined || !ALLOWED_ENVIRONMENTS.has(mode)) {
+      throw new VaultError('dev_provider_refused');
+    }
   }
 }
 
 export class DevKeyProvider implements KeyProvider {
   readonly currentKekId: string;
   readonly #keks = new Map<string, Buffer>();
-  readonly #env: Readonly<Record<string, string | undefined>>;
+  readonly #env: Env | undefined;
 
   constructor(options: DevKeyProviderOptions) {
-    this.#env = options.env ?? process.env;
+    this.#env = options.env;
     assertDevelopment(this.#env);
     for (const [id, key] of Object.entries(options.keks)) {
       if (!DEV_KEK_ID.test(id)) throw new VaultError('invalid_input', 'kek_id');

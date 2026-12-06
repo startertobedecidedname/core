@@ -3,10 +3,20 @@
 // from reaching around it. Outside packages/vault, it is a finding to:
 // - import a subpath of the package (`@platform/vault/...`), or reach into its folder by a
 //   relative path: only `@platform/vault` itself is public (`vault/internal-import`);
-// - import the KMS client, which unwraps the vault's data keys (`vault/kms-import`);
-// - name a decrypt primitive: Node's `createDecipheriv`, or WebCrypto's `subtle.decrypt`
-//   (`vault/decipher`). WebCrypto is matched by the name `subtle` before `.decrypt`; an alias of
-//   `subtle` under another name is not followed (review's duty, like any aliasing in a census).
+// - import the KMS client, which unwraps the vault's data keys, or any subpath of it, or name it
+//   in a string (a loader such as `createRequire(...)('@aws-sdk/client-kms')`) (`vault/kms-import`);
+// - load a module whose name is not a literal (`import(x)`, `require(x)`): the census could not
+//   check it (`vault/dynamic-load`);
+// - name a decrypt primitive: Node's `createDecipheriv` or `Decipheriv`, or WebCrypto's `decrypt`
+//   or `unwrapKey` on `subtle` (`vault/decipher`). Indexing with the name in a string counts
+//   (`x['decrypt']`, on anything), and so does indexing `subtle`, `crypto` or an import of Node's
+//   crypto module with anything but a literal (`c['createDe' + 'cipheriv']`);
+// - call or take a key provider's `unwrap` or `rewrap`, which hand back or move a data key outside
+//   Vault.use and its audit (`vault/key-unwrap`): any property, index or destructuring of those
+//   names.
+// A census catches mistakes, not a determined insider: an alias it cannot follow (a value passed
+// through a function, a third-party cipher library) stays review's duty, as does every new
+// dependency (GUARDRAILS §2.8).
 // Code is read through the TypeScript AST, so a name inside a string or a comment is not a finding
 // (ENGINEERING-LESSONS #19). Static imports and re-exports, `import()`, `require()` and
 // `import x = require()` are all checked.
@@ -16,8 +26,19 @@ import { sortFindings, type Finding } from './finding.js';
 import type { SourceFile } from './source-files.js';
 
 export const VAULT_DIR = 'packages/vault/';
+// This file names what it looks for, so its own code is not visited.
+const CENSUS_FILE = 'packages/censuses/src/vault-boundary.ts';
 const VAULT_PACKAGE = '@platform/vault';
-const KMS_MODULES = new Set(['@aws-sdk/client-kms']);
+const KMS_MODULE = '@aws-sdk/client-kms';
+const CRYPTO_MODULES = new Set(['node:crypto', 'crypto']);
+const DECIPHER_NAMES = new Set(['createDecipheriv', 'Decipheriv']);
+const SUBTLE_NAMES = new Set(['decrypt', 'unwrapKey']);
+const UNWRAP_NAMES = new Set(['unwrap', 'rewrap']);
+
+/** The KMS client or any subpath of it. */
+function isKmsModule(specifier: string): boolean {
+  return specifier === KMS_MODULE || specifier.startsWith(`${KMS_MODULE}/`);
+}
 
 function scriptKind(file: string): ts.ScriptKind {
   if (file.endsWith('.tsx')) return ts.ScriptKind.TSX;
@@ -65,14 +86,82 @@ function reachesIntoVault(file: string, specifier: string): boolean {
   return `${target}/`.startsWith(VAULT_DIR);
 }
 
-/** True for `x.subtle.decrypt` and `subtle.decrypt` (WebCrypto). */
-function isSubtleDecrypt(node: ts.Node): boolean {
-  if (!ts.isPropertyAccessExpression(node) || node.name.text !== 'decrypt') return false;
-  const target = node.expression;
+/** True for `subtle` and `x.subtle`. */
+function isSubtle(node: ts.Expression): boolean {
   return (
-    (ts.isIdentifier(target) && target.text === 'subtle') ||
-    (ts.isPropertyAccessExpression(target) && target.name.text === 'subtle')
+    (ts.isIdentifier(node) && node.text === 'subtle') ||
+    (ts.isPropertyAccessExpression(node) && node.name.text === 'subtle')
   );
+}
+
+/** A dynamic `import(x)` or `require(x)` whose argument is not a literal. */
+function isDynamicLoad(node: ts.Node): boolean {
+  if (!ts.isCallExpression(node)) return false;
+  const isImport = node.expression.kind === ts.SyntaxKind.ImportKeyword;
+  const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require';
+  const [first] = node.arguments;
+  return (isImport || isRequire) && first !== undefined && !ts.isStringLiteralLike(first);
+}
+
+/** The names a file binds to Node's crypto module (`import * as c`, `import c`, `= require`). */
+function cryptoBindings(sf: ts.SourceFile): Set<string> {
+  const names = new Set(['crypto']);
+  for (const statement of sf.statements) {
+    if (
+      ts.isImportDeclaration(statement) &&
+      ts.isStringLiteralLike(statement.moduleSpecifier) &&
+      CRYPTO_MODULES.has(statement.moduleSpecifier.text)
+    ) {
+      const clause = statement.importClause;
+      if (clause?.name) names.add(clause.name.text);
+      const bindings = clause?.namedBindings;
+      if (bindings && ts.isNamespaceImport(bindings)) names.add(bindings.name.text);
+    }
+    if (
+      ts.isImportEqualsDeclaration(statement) &&
+      ts.isExternalModuleReference(statement.moduleReference) &&
+      ts.isStringLiteralLike(statement.moduleReference.expression) &&
+      CRYPTO_MODULES.has(statement.moduleReference.expression.text)
+    ) {
+      names.add(statement.name.text);
+    }
+  }
+  return names;
+}
+
+/** True when `node` names or reaches a decrypt primitive (`vault/decipher`). */
+function decipherUse(node: ts.Node, crypto: ReadonlySet<string>): boolean {
+  if (ts.isIdentifier(node) && DECIPHER_NAMES.has(node.text)) return true;
+  if (
+    ts.isPropertyAccessExpression(node) &&
+    SUBTLE_NAMES.has(node.name.text) &&
+    isSubtle(node.expression)
+  ) {
+    return true;
+  }
+  if (ts.isElementAccessExpression(node)) {
+    const arg = node.argumentExpression;
+    if (ts.isStringLiteralLike(arg)) {
+      return DECIPHER_NAMES.has(arg.text) || SUBTLE_NAMES.has(arg.text);
+    }
+    const target = node.expression;
+    return isSubtle(target) || (ts.isIdentifier(target) && crypto.has(target.text));
+  }
+  return false;
+}
+
+/** A property, index or destructuring named `unwrap` or `rewrap`. */
+function unwrapUse(node: ts.Node): boolean {
+  if (ts.isPropertyAccessExpression(node)) return UNWRAP_NAMES.has(node.name.text);
+  if (ts.isElementAccessExpression(node)) {
+    const arg = node.argumentExpression;
+    return ts.isStringLiteralLike(arg) && UNWRAP_NAMES.has(arg.text);
+  }
+  if (ts.isBindingElement(node)) {
+    const name = node.propertyName ?? node.name;
+    return (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) && UNWRAP_NAMES.has(name.text);
+  }
+  return false;
 }
 
 function findingsIn(source: SourceFile): Finding[] {
@@ -84,6 +173,7 @@ function findingsIn(source: SourceFile): Finding[] {
     scriptKind(source.path),
   );
   const out: Finding[] = [];
+  const crypto = cryptoBindings(sf);
   const add = (node: ts.Node, rule: string, message: string) => {
     const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
     out.push({ file: source.path, line: line + 1, rule, message });
@@ -98,23 +188,17 @@ function findingsIn(source: SourceFile): Finding[] {
           `only '${VAULT_PACKAGE}' is public; '${specifier.text}' reaches into the vault`,
         );
       }
-      if (KMS_MODULES.has(specifier.text)) {
-        add(
-          specifier,
-          'vault/kms-import',
-          `'${specifier.text}' is imported by packages/vault only`,
-        );
-      }
     }
-    const named =
-      (ts.isIdentifier(node) && node.text === 'createDecipheriv') ||
-      (ts.isElementAccessExpression(node) &&
-        ts.isStringLiteralLike(node.argumentExpression) &&
-        node.argumentExpression.text === 'createDecipheriv');
-    if (named) {
+    if (ts.isStringLiteralLike(node) && isKmsModule(node.text)) {
+      add(node, 'vault/kms-import', `'${node.text}' is imported by packages/vault only`);
+    }
+    if (isDynamicLoad(node)) {
+      add(node, 'vault/dynamic-load', 'a module name that is not a literal cannot be checked');
+    }
+    if (decipherUse(node, crypto)) {
       add(node, 'vault/decipher', 'decrypting happens inside packages/vault only (Vault.use)');
-    } else if (isSubtleDecrypt(node)) {
-      add(node, 'vault/decipher', 'decrypting happens inside packages/vault only (Vault.use)');
+    } else if (unwrapUse(node)) {
+      add(node, 'vault/key-unwrap', 'data keys are unwrapped inside packages/vault only');
     }
     ts.forEachChild(node, visit);
   };
@@ -124,5 +208,9 @@ function findingsIn(source: SourceFile): Finding[] {
 
 /** Every vault-boundary finding in `sources` (repo-relative paths), files inside the vault excepted. */
 export function checkVaultBoundary(sources: readonly SourceFile[]): Finding[] {
-  return sortFindings(sources.filter((s) => !s.path.startsWith(VAULT_DIR)).flatMap(findingsIn));
+  return sortFindings(
+    sources
+      .filter((s) => !s.path.startsWith(VAULT_DIR) && s.path !== CENSUS_FILE)
+      .flatMap(findingsIn),
+  );
 }

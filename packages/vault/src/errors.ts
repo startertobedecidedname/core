@@ -1,6 +1,7 @@
 // Every error the vault throws. Messages are fixed text per code: they never carry a secret, a data
-// key, a KEK, a ciphertext or a wrapped key (vault-errors.test.ts), and a cause is attached only
-// where it cannot hold any of these (a database error from the audit write).
+// key, a KEK, a ciphertext or a wrapped key (vault.db.test.ts, "puts no secret material in any
+// error it throws"), and a cause is attached only where it cannot hold any of these (a database
+// error from the audit write).
 
 export type VaultErrorCode =
   /** An argument is malformed (a code, an id, a secret that is empty or too long). */

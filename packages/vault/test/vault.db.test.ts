@@ -15,8 +15,9 @@ import { inspect } from 'node:util';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { AwsKmsKeyProvider } from '../src/aws-kms-key-provider.js';
+import { newDataKey, seal } from '../src/envelope.js';
 import { VaultError } from '../src/errors.js';
-import type { KeyProvider } from '../src/key-provider.js';
+import { aadOf, type KeyProvider } from '../src/key-provider.js';
 import {
   createVault,
   type SecretInfo,
@@ -109,6 +110,8 @@ async function asAdmin<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
   const client = new pg.Client({ connectionString: url.toString() });
   await client.connect();
   try {
+    // A superuser can switch the table's triggers off; the scenarios here model exactly that.
+    await client.query(`set session_replication_role = replica`);
     return await fn(client);
   } finally {
     await client.end();
@@ -493,6 +496,47 @@ describe('the secret never leaves the adapter call', () => {
         Promise.reject(
           Object.assign(new Error('http 401'), { config: { key: s.toString('utf8') } }),
         ),
+      // Forms review found that passed through.
+      (s) => Promise.reject(new AggregateError([new Error(s.toString('utf8'))], 'all failed')),
+      (s) =>
+        Promise.resolve({ url: new URL(`https://api.example.com/v1?key=${s.toString('utf8')}`) }),
+      (s) => Promise.resolve({ h: new Headers({ authorization: `Bearer ${s.toString('utf8')}` }) }),
+      (s) =>
+        Promise.resolve({
+          r: new Request('https://api.example.com/v1', {
+            headers: { authorization: `Bearer ${s.toString('utf8')}` },
+          }),
+        }),
+      (s) =>
+        Promise.reject(
+          new Error(
+            `Authorization: Basic ${Buffer.from(`acct:${s.toString('utf8')}`).toString('base64')}`,
+          ),
+        ),
+      (s) => Promise.resolve(s.toString('base64')),
+      (s) => Promise.resolve(s.toString('base64url')),
+      (s) => Promise.resolve(s.toString('hex')),
+      (s) => Promise.resolve(`key=${encodeURIComponent(`${s.toString('utf8')}/+ `)}`),
+      (s) =>
+        Promise.reject(
+          Object.defineProperty(new Error('hidden'), 'request', {
+            value: { key: s.toString('utf8') },
+            enumerable: false,
+          }),
+        ),
+      (s) => Promise.resolve({ [Symbol('key')]: s.toString('utf8') }),
+      (s) => {
+        let deep: unknown = s.toString('utf8');
+        for (let i = 0; i < 40; i++) deep = { deep };
+        return Promise.resolve(deep);
+      },
+      // Fails closed: a value whose properties cannot be read counts as holding the secret.
+      () =>
+        Promise.resolve({
+          get x(): string {
+            throw new Error('unreadable');
+          },
+        }),
     ];
     for (const leak of leaks) {
       const error = await rejection(() => vault.use(testDb.db, business, request(), leak));
@@ -609,6 +653,7 @@ describe('rotation', () => {
     // In batches of 2, so the job's loop over transactions is exercised.
     expect(await during.rotate(testDb.db, business, { actor: SYSTEM, batchSize: 2 })).toEqual({
       rewrapped: 3,
+      failed: 0,
     });
 
     const rowsAfter = await Promise.all(infos.map((i) => rowOf(i.id)));
@@ -632,7 +677,10 @@ describe('rotation', () => {
     // Another business's secrets are not touched by this business's rotation.
     expect((await rowOf(untouched.id)).kek_id).toBe('dev:one');
     // Idempotent: a second run has nothing left to re-wrap, and audits nothing.
-    expect(await during.rotate(testDb.db, business, { actor: SYSTEM })).toEqual({ rewrapped: 0 });
+    expect(await during.rotate(testDb.db, business, { actor: SYSTEM })).toEqual({
+      rewrapped: 0,
+      failed: 0,
+    });
     for (const r of rowsAfter)
       expect(await entriesFor(business, 'vault.rewrap', r.id)).toHaveLength(1);
   });
@@ -644,14 +692,17 @@ describe('rotation', () => {
       access: ACCESS,
     });
     const two = createVault({
-      keyProvider: new AwsKmsKeyProvider({ client: kms, keyArn: ARN_2 }),
+      keyProvider: new AwsKmsKeyProvider({ client: kms, keyArn: ARN_2, retiredKeyArns: [ARN_1] }),
       access: ACCESS,
     });
     const business = (await createTestBusiness(testDb.db)).id;
     const secret = fixtureSecret();
     const info = await store(one, business, request(), secret);
     expect(info.kekId).toBe(ARN_1);
-    expect(await two.rotate(testDb.db, business, { actor: SYSTEM })).toEqual({ rewrapped: 1 });
+    expect(await two.rotate(testDb.db, business, { actor: SYSTEM })).toEqual({
+      rewrapped: 1,
+      failed: 0,
+    });
     expect((await rowOf(info.id)).kek_id).toBe(ARN_2);
     expect(await reveal(two, business, request())).toBe(secret);
   });
@@ -663,6 +714,200 @@ describe('rotation', () => {
         (await rejection(() => vault.rotate(testDb.db, a, { actor: SYSTEM, batchSize }))).code,
       ).toBe('invalid_input');
     }
+  });
+});
+
+// Review: the sealed row cannot be rolled back to an old secret, nor replaced, from outside the
+// vault. A replacement must take the next version (and the AAD binds the version), a re-wrap keeps
+// the version, and the times are the database's.
+describe('the stored row moves forward only', () => {
+  const asAppUser = (business: string, statement: ReturnType<typeof sql>) =>
+    withBusiness(testDb.db, business, (ctx) => ctx.tx.execute(statement)).then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+  const pgCode = (error: unknown): unknown => {
+    for (let x: unknown = error; x instanceof Error; x = x.cause) {
+      const code = (x as { code?: unknown }).code;
+      if (code !== undefined) return code;
+    }
+    return undefined;
+  };
+
+  it('refuses to restore an earlier version of a secret', async () => {
+    const vault = createVault({ keyProvider: devProvider().provider, access: ACCESS });
+    const business = (await createTestBusiness(testDb.db)).id;
+    const old = fixtureSecret();
+    const info = await store(vault, business, request(), old);
+    const v1 = await rowOf(info.id);
+    await store(vault, business, request(), fixtureSecret());
+    // Back to version 1: refused by the database.
+    const rollback = await asAppUser(
+      business,
+      sql`update vault_secrets set ciphertext = ${v1.ciphertext}, nonce = ${v1.nonce},
+            wrapped_key = ${v1.wrapped_key}, kek_id = ${v1.kek_id}, version = ${v1.version}
+          where id = ${info.id}`,
+    );
+    expect(pgCode(rollback)).toBe('23514');
+    // The old ciphertext under the next version: accepted by the table, refused by the AAD.
+    expect(
+      await asAppUser(
+        business,
+        sql`update vault_secrets set ciphertext = ${v1.ciphertext}, nonce = ${v1.nonce},
+              wrapped_key = ${v1.wrapped_key}, kek_id = ${v1.kek_id}, version = version + 1
+            where id = ${info.id}`,
+      ),
+    ).toBeUndefined();
+    const error = await rejection(() => reveal(vault, business, request()));
+    expect(['decrypt_failed', 'key_provider_failed']).toContain(error.code);
+  });
+
+  it('refuses a new ciphertext without the next version, and a re-wrap that changes the version or last 4', async () => {
+    const vault = createVault({ keyProvider: devProvider().provider, access: ACCESS });
+    const business = (await createTestBusiness(testDb.db)).id;
+    const info = await store(vault, business, request(), fixtureSecret());
+    for (const statement of [
+      sql`update vault_secrets set ciphertext = ${randomBytes(40)} where id = ${info.id}`,
+      sql`update vault_secrets set nonce = ${randomBytes(12)}, version = version + 2 where id = ${info.id}`,
+      sql`update vault_secrets set wrapped_key = ${randomBytes(60)}, version = version + 1 where id = ${info.id}`,
+      sql`update vault_secrets set version = version + 1 where id = ${info.id}`,
+      sql`update vault_secrets set last4 = 'zzzz' where id = ${info.id}`,
+    ]) {
+      expect(pgCode(await asAppUser(business, statement))).toBe('23514');
+    }
+  });
+
+  it('keeps the times to the database, and the id to the database', async () => {
+    const vault = createVault({ keyProvider: devProvider().provider, access: ACCESS });
+    const business = (await createTestBusiness(testDb.db)).id;
+    const info = await store(vault, business, request(), fixtureSecret());
+    for (const statement of [
+      sql`update vault_secrets set created_at = now() - interval '1 year' where id = ${info.id}`,
+      sql`update vault_secrets set rotated_at = null where id = ${info.id}`,
+      sql`insert into vault_secrets (id, business_id, provider, purpose, ciphertext, nonce,
+            wrapped_key, kek_id, version)
+          values (${randomUUID()}, ${business}, 'paystack', 'api_key', ${randomBytes(40)},
+            ${randomBytes(12)}, ${randomBytes(60)}, 'dev:one', 1)`,
+    ]) {
+      expect(pgCode(await asAppUser(business, statement))).toBe('42501');
+    }
+    expect(
+      pgCode(
+        await asAppUser(
+          business,
+          sql`insert into vault_secrets (business_id, provider, purpose, ciphertext, nonce,
+                wrapped_key, kek_id, version)
+              values (${business}, 'paystack', 'api_key', ${randomBytes(40)},
+                ${randomBytes(12)}, ${randomBytes(60)}, 'dev:one', 5)`,
+        ),
+      ),
+    ).toBe('23514');
+  });
+});
+
+// Review: a row re-sealed under an attacker's own KMS key (another AWS account) is refused at use
+// and is never laundered by rotation into the platform's KEK.
+describe('a KEK the vault was not given', () => {
+  const FOREIGN = 'arn:aws:kms:eu-west-1:999999999999:key/00000000-0000-4000-8000-0000000000ff';
+
+  it('is refused by use() and skipped (audited) by rotate()', async () => {
+    const kms = new FakeKms([ARN_1, ARN_2, FOREIGN]);
+    const ours = new AwsKmsKeyProvider({ client: kms, keyArn: ARN_1 });
+    const vault = createVault({ keyProvider: ours, access: ACCESS });
+    const business = (await createTestBusiness(testDb.db)).id;
+    const info = await store(vault, business, request(), fixtureSecret());
+
+    // The attacker seals a secret of their own for the next version under their own key, and
+    // writes it in place as app_user (the column grants allow a replacement).
+    const context = { businessId: business, provider: 'stripe', purpose: 'api_key', version: 2 };
+    const dataKey = newDataKey();
+    const sealed = seal(Buffer.from('fixture-attacker-chosen-secret'), aadOf(context), dataKey);
+    const wrapped = await new AwsKmsKeyProvider({ client: kms, keyArn: FOREIGN }).wrap(
+      dataKey,
+      context,
+    );
+    await withBusiness(testDb.db, business, (ctx) =>
+      ctx.tx.execute(sql`update vault_secrets set ciphertext = ${sealed.ciphertext},
+          nonce = ${sealed.nonce}, wrapped_key = ${wrapped.wrappedKey}, kek_id = ${FOREIGN},
+          version = 2 where id = ${info.id}`),
+    );
+
+    kms.sent.length = 0;
+    const error = await rejection(() => reveal(vault, business, request()));
+    expect(error.code).toBe('key_provider_failed');
+    expect(error.detail).toBe('unknown_kek');
+    expect(kms.sent).toHaveLength(0);
+
+    const next = createVault({
+      keyProvider: new AwsKmsKeyProvider({ client: kms, keyArn: ARN_2, retiredKeyArns: [ARN_1] }),
+      access: ACCESS,
+    });
+    expect(await next.rotate(testDb.db, business, { actor: SYSTEM })).toEqual({
+      rewrapped: 0,
+      failed: 1,
+    });
+    expect((await rowOf(info.id)).kek_id).toBe(FOREIGN);
+    expect((await entriesFor(business, 'vault.rewrap_failed', info.id)).map((e) => e.meta)).toEqual(
+      [{ reason: 'key_provider_failed' }],
+    );
+  });
+});
+
+describe('rotation past a row it cannot re-wrap', () => {
+  it('re-wraps the others, reports the failure, and ends', async () => {
+    const keks = { 'dev:one': randomBytes(32), 'dev:two': randomBytes(32) };
+    const before = createVault({
+      keyProvider: new DevKeyProvider({ keks, currentKekId: 'dev:one', env: TEST_ENV }),
+      access: ACCESS,
+    });
+    const during = createVault({
+      keyProvider: new DevKeyProvider({ keks, currentKekId: 'dev:two', env: TEST_ENV }),
+      access: ACCESS,
+    });
+    const business = (await createTestBusiness(testDb.db)).id;
+    const infos = [];
+    for (const req of [request(), request('stripe', 'webhook_secret'), request('paystack')]) {
+      infos.push(await store(before, business, req, fixtureSecret()));
+    }
+    const sorted = [...infos].sort((x, y) => (x.id < y.id ? -1 : 1));
+    const bad = must(sorted[0]);
+    await flipByte(bad.id, 'wrapped_key', -1);
+    // Batches of one, so the bad row is in a batch of its own and every batch is visited once.
+    expect(await during.rotate(testDb.db, business, { actor: SYSTEM, batchSize: 1 })).toEqual({
+      rewrapped: 2,
+      failed: 1,
+    });
+    expect(await during.rotate(testDb.db, business, { actor: SYSTEM, batchSize: 1 })).toEqual({
+      rewrapped: 0,
+      failed: 1,
+    });
+    for (const info of infos) {
+      expect((await rowOf(info.id)).kek_id).toBe(info.id === bad.id ? 'dev:one' : 'dev:two');
+    }
+  });
+
+  it('refuses a re-wrap answered under another KEK than the current one', async () => {
+    const { provider } = devProvider('dev:one', ['dev:one', 'dev:two']);
+    const business = (await createTestBusiness(testDb.db)).id;
+    const info = await store(
+      createVault({ keyProvider: provider, access: ACCESS }),
+      business,
+      request(),
+      fixtureSecret(),
+    );
+    const liar: KeyProvider = {
+      currentKekId: 'dev:two',
+      wrap: (k, c) => provider.wrap(k, c),
+      unwrap: (w, c) => provider.unwrap(w, c),
+      // Re-wraps, but under the old KEK, and says so.
+      rewrap: (w, _to, c) => provider.rewrap(w, 'dev:one', c),
+    };
+    const vault = createVault({ keyProvider: liar, access: ACCESS });
+    expect(await vault.rotate(testDb.db, business, { actor: SYSTEM })).toEqual({
+      rewrapped: 0,
+      failed: 1,
+    });
+    expect((await rowOf(info.id)).kek_id).toBe('dev:one');
   });
 });
 

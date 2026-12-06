@@ -5,8 +5,9 @@
 // read without the key provider; only packages/vault seals and opens these columns.
 //
 // The migration adds what replay cannot see: FORCE RLS and the grants (app_user may read, add,
-// replace a secret in place and re-wrap it; it may not delete a row or change its business,
-// provider or purpose).
+// replace a secret in place and re-wrap it; it may not delete a row, change its business,
+// provider or purpose, or write its id or times), and the trigger that moves a row forward only
+// (a replacement takes the next version, a re-wrap keeps it; the database sets the times).
 import { sql } from 'drizzle-orm';
 import {
   check,

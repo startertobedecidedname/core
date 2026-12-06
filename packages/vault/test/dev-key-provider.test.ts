@@ -74,6 +74,29 @@ describe('DevKeyProvider refuses to start outside development and test', () => {
     }
   });
 
+  // Review: an `env` option can only narrow where the provider runs, never widen it. A process
+  // in production refuses it even when the option says test.
+  it('refuses when the process says production, whatever the env option says', async () => {
+    const before = process.env.NODE_ENV;
+    const env = { NODE_ENV: 'test' };
+    const keks = { 'dev:one': randomBytes(32) };
+    const provider = new DevKeyProvider({ keks, currentKekId: 'dev:one', env });
+    const wrapped = await provider.wrap(newDataKey(), CONTEXT);
+    try {
+      for (const NODE_ENV of ['production', 'staging']) {
+        process.env.NODE_ENV = NODE_ENV;
+        const error = refusedIn(env);
+        expect(error).toBeInstanceOf(VaultError);
+        expect((error as VaultError).code).toBe('dev_provider_refused');
+        await rejectsWith('dev_provider_refused', () => provider.unwrap(wrapped, CONTEXT));
+      }
+      delete process.env.NODE_ENV;
+      expect(refusedIn(env)).toBeInstanceOf(VaultError);
+    } finally {
+      process.env.NODE_ENV = before;
+    }
+  });
+
   it('refuses every operation once the environment says production', async () => {
     const env: Record<string, string | undefined> = { NODE_ENV: 'test' };
     const provider = new DevKeyProvider({

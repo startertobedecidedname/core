@@ -69,4 +69,36 @@ describe('vault boundary census', () => {
       'apps/worker/src/d.ts:2 vault/decipher',
     ]);
   });
+
+  it('finds the evasions review found: subpaths, loaders, Decipheriv, subtle by index, unwrap', () => {
+    expect(
+      check({
+        'apps/api/src/a.ts': `import { KMSClient } from '@aws-sdk/client-kms/dist-cjs/index.js';`,
+        'apps/api/src/b.ts': `import { createRequire } from 'node:module';\nconst r = createRequire(import.meta.url);\nconst kms = r('@aws-sdk/client-kms');`,
+        'apps/api/src/c.ts': `export const load = (m: string) => import(m);`,
+        'apps/api/src/d.cjs': `const name = 'x';\nmodule.exports = require(name);`,
+        'apps/worker/src/e.ts': `import * as c from 'node:crypto';\nconst d = new c.Decipheriv('aes-256-gcm', k, n);`,
+        'apps/worker/src/f.ts': `import c from 'node:crypto';\nconst d = c['createDe' + 'cipheriv'];`,
+        'apps/web/app/g.ts': `const s = crypto.subtle;\nexport const h = s['decrypt'];`,
+        'apps/web/app/h.ts': `export const i = crypto.subtle['decrypt'];`,
+        'apps/web/app/i.ts': `export const j = (k: CryptoKey) => crypto.subtle.unwrapKey('raw', k, k, 'AES-KW', 'AES-GCM', false, []);`,
+        'apps/api/src/j.ts': `import { AwsKmsKeyProvider } from '@platform/vault';\nexport const k = (p: AwsKmsKeyProvider, w: never, c: never) => p.unwrap(w, c);`,
+        'apps/api/src/k.ts': `import { DevKeyProvider } from '@platform/vault';\nexport const u = DevKeyProvider.prototype['rewrap'];`,
+        'apps/api/src/l.ts': `export const m = ({ unwrap }: { unwrap: () => void }) => unwrap;`,
+      }),
+    ).toEqual([
+      'apps/api/src/a.ts:1 vault/kms-import',
+      'apps/api/src/b.ts:3 vault/kms-import',
+      'apps/api/src/c.ts:1 vault/dynamic-load',
+      'apps/api/src/d.cjs:2 vault/dynamic-load',
+      'apps/api/src/j.ts:2 vault/key-unwrap',
+      'apps/api/src/k.ts:2 vault/key-unwrap',
+      'apps/api/src/l.ts:1 vault/key-unwrap',
+      'apps/web/app/g.ts:2 vault/decipher',
+      'apps/web/app/h.ts:1 vault/decipher',
+      'apps/web/app/i.ts:1 vault/decipher',
+      'apps/worker/src/e.ts:2 vault/decipher',
+      'apps/worker/src/f.ts:2 vault/decipher',
+    ]);
+  });
 });

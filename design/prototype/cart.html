@@ -1,0 +1,265 @@
+<!doctype html>
+<html
+  data-font="serif"
+  lang="es-MX"
+  dir="ltr"
+  data-theme-scope="customer"
+  data-business="tres-comales"
+  data-accent="#A8321E"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tu pedido · Taquería Tres Comales</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+  </head>
+  <body class="store no-bar" data-currency="MXN" data-locale="es-MX">
+    <header class="appbar">
+      <div class="appbar__side">
+        <a class="iconbtn" href="store-taqueria.html" aria-label="Volver al menú"
+          ><svg class="icon flip-rtl"><use href="#i-arrow-left" /></svg
+        ></a>
+      </div>
+      <div class="appbar__title">
+        Tu pedido
+        <div class="t-xs muted" style="font-weight: 400">Taquería Tres Comales</div>
+      </div>
+      <div class="appbar__side appbar__side--end">
+        <a class="iconbtn" href="#" aria-label="Llamar al negocio"
+          ><svg class="icon"><use href="#i-phone" /></svg
+        ></a>
+      </div>
+    </header>
+
+    <div class="page page--split">
+      <main>
+        <section class="block" aria-labelledby="h-lines">
+          <h1 class="block__title" id="h-lines">
+            <span class="grow"
+              >3 productos
+              <span class="muted" style="font-weight: 400; white-space: nowrap"
+                >y 1 agotado</span
+              ></span
+            ><span class="badge"
+              ><svg class="icon"><use href="#i-bag" /></svg>Para llevar · Lo antes posible</span
+            >
+          </h1>
+          <div class="cline">
+            <div
+              class="item__media ph ph--pastor"
+              style="width: 56px; height: 56px; border-radius: 10px"
+            ></div>
+            <div class="cline__main">
+              <span class="strong">Tacos al pastor&nbsp;· orden&nbsp;de&nbsp;3</span>
+              <span class="cline__opts">Maíz · Con todo · Verde</span>
+              <button class="cline__edit">Editar</button>
+            </div>
+            <div style="display: grid; justify-items: end; gap: 8px">
+              <span class="cline__amt js-line" data-i="0">$150.00</span>
+              <div class="stepper stepper--sm" data-stepper data-min="0" data-max="20">
+                <button
+                  type="button"
+                  data-step="-1"
+                  aria-label="Quitar una orden de tacos al pastor"
+                >
+                  <svg class="icon icon--sm"><use href="#i-minus" /></svg>
+                </button>
+                <output aria-label="Cantidad">2</output>
+                <button
+                  type="button"
+                  data-step="1"
+                  aria-label="Agregar una orden de tacos al pastor"
+                >
+                  <svg class="icon icon--sm"><use href="#i-plus" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="cline">
+            <div
+              class="item__media ph ph--jamaica"
+              style="width: 56px; height: 56px; border-radius: 10px"
+            ></div>
+            <div class="cline__main">
+              <span class="strong">Agua de jamaica · 500&nbsp;ml</span>
+              <button class="cline__edit">Editar</button>
+            </div>
+            <div style="display: grid; justify-items: end; gap: 8px">
+              <span class="cline__amt js-line" data-i="1">$35.00</span>
+              <div class="stepper stepper--sm" data-stepper data-min="0" data-max="20">
+                <button type="button" data-step="-1" aria-label="Quitar un agua de jamaica">
+                  <svg class="icon icon--sm"><use href="#i-minus" /></svg>
+                </button>
+                <output aria-label="Cantidad">1</output>
+                <button type="button" data-step="1" aria-label="Agregar un agua de jamaica">
+                  <svg class="icon icon--sm"><use href="#i-plus" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="cline" style="opacity: 1">
+            <div
+              class="item__media ph ph--suadero"
+              style="width: 56px; height: 56px; border-radius: 10px; opacity: 0.4"
+            ></div>
+            <div class="cline__main">
+              <span class="strong">Campechanos&nbsp;· orden&nbsp;de&nbsp;3</span>
+              <span
+                class="cline__opts"
+                style="color: var(--danger); display: flex; gap: 6px; align-items: center"
+                ><svg class="icon icon--sm"><use href="#i-alert" /></svg>Se agotó después de que lo
+                agregaste. No se te cobra.</span
+              >
+              <div class="cluster" style="--gap: 16px">
+                <button class="cline__edit">Quitar</button
+                ><button class="cline__edit">Ver parecidos</button>
+              </div>
+            </div>
+            <span class="cline__amt muted"><s>$82.00</s></span>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="h-up">
+          <h2 class="block__title" id="h-up">
+            <span class="grow">Va bien con</span
+            ><button class="iconbtn" aria-label="Ocultar sugerencias">
+              <svg class="icon"><use href="#i-x" /></svg>
+            </button>
+          </h2>
+          <ul class="ups">
+            <li>
+              <span class="ups__img ph ph--horchata" aria-hidden="true"></span
+              ><span class="ups__t"><b>Horchata</b><small>500 ml</small></span
+              ><span class="ups__p num">$38.00</span
+              ><button class="ups__add" type="button" aria-label="Agregar Horchata">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </li>
+            <li>
+              <span class="ups__img ph ph--flan" aria-hidden="true"></span
+              ><span class="ups__t"><b>Flan napolitano</b><small>Rebanada</small></span
+              ><span class="ups__p num">$45.00</span
+              ><button class="ups__add" type="button" aria-label="Agregar Flan napolitano">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </li>
+            <li>
+              <span class="ups__img ph ph--gringa" aria-hidden="true"></span
+              ><span class="ups__t"
+                ><b>Gringa de pastor</b><small>Tortilla de harina, queso</small></span
+              ><span class="ups__p num">$95.00</span
+              ><button class="ups__add" type="button" aria-label="Agregar Gringa de pastor">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </main>
+
+      <aside aria-labelledby="h-sum">
+        <section class="block">
+          <h2 class="block__title" id="h-sum">Resumen</h2>
+          <div class="ledger">
+            <div class="ledger__row">
+              <span class="ledger__label">Subtotal</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-sub">$185.00</span>
+            </div>
+            <div class="ledger__row">
+              <span class="ledger__label"
+                >Tarifa de servicio <span class="ledger__base">8 % de $159.48 sin IVA</span>
+                <button
+                  class="iconbtn"
+                  style="width: 28px; height: 28px; margin: -6px 0"
+                  aria-label="Sobre la tarifa de servicio"
+                  data-open="fee"
+                >
+                  <svg class="icon icon--sm"><use href="#i-info" /></svg></button></span
+              ><span class="ledger__lead"></span><span class="ledger__amt js-fee">$12.76</span>
+            </div>
+            <div class="ledger__row ledger__row--total">
+              <span class="ledger__label">Total</span><span class="ledger__lead"></span
+              ><span class="ledger__amt js-tot">$197.76</span>
+            </div>
+            <p class="ledger__note">
+              Incluye IVA (16 %) <span class="js-tax num">$25.52</span>. La propina es opcional al
+              pagar.
+            </p>
+          </div>
+        </section>
+        <div class="stickyfoot">
+          <a href="checkout.html" class="btn btn--accent btn--lg btn--block"
+            ><span>Ir a pagar</span><span class="spacer"></span
+            ><span class="num js-tot">$197.76</span></a
+          >
+        </div>
+      </aside>
+    </div>
+
+    <dialog class="sheet" id="fee" aria-labelledby="fee-t">
+      <div class="sheet__grab"></div>
+      <button class="iconbtn sheet__close" data-close aria-label="Cerrar">
+        <svg class="icon"><use href="#i-x" /></svg>
+      </button>
+      <div class="sheet__body">
+        <div class="sheet__head"><h2 id="fee-t" class="t-xl">Sobre la tarifa de servicio</h2></div>
+        <div class="pad stack" style="--gap: 12px; padding-bottom: 24px">
+          <p>
+            La tarifa de servicio es el 8 % de los productos antes de impuestos y cubre esta página
+            de pedidos. El negocio recibe el 100 % de los precios de su menú.
+          </p>
+          <p class="muted">
+            Siempre la ves antes de pagar y, si se reembolsa tu pedido, se reembolsa en la misma
+            proporción. La propina nunca forma parte de ella.
+          </p>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="toast" role="status">
+      <span class="toast__msg grow"></span><button class="btn" hidden>Deshacer</button>
+    </div>
+
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var unit = [7500, 3500],
+          q = [2, 1];
+        document.querySelectorAll('[data-stepper]').forEach(function (s, i) {
+          s.addEventListener('proto:change', function (e) {
+            q[i] = e.detail;
+            var gross = 0,
+              net = 0;
+            document.querySelectorAll('.js-line')[i].textContent = Proto.fmt(unit[i] * q[i]);
+            for (var k = 0; k < 2; k++) {
+              var g = unit[k] * q[k];
+              gross += g;
+              net += Math.round((g * 10000) / 11600);
+            }
+            var fee = Proto.fee(net, 800);
+            document.querySelectorAll('.js-sub').forEach(function (x) {
+              x.textContent = Proto.fmt(gross);
+            });
+            document.querySelectorAll('.js-fee').forEach(function (x) {
+              x.textContent = Proto.fmt(fee);
+            });
+            document.querySelectorAll('.js-tax').forEach(function (x) {
+              x.textContent = Proto.fmt(gross - net);
+            });
+            document.querySelectorAll('.js-tot').forEach(function (x) {
+              x.textContent = Proto.fmt(gross + fee);
+            });
+            if (e.detail === 0) Proto.toast('Se quitó de tu pedido', 'Deshacer');
+          });
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html
+  data-font="serif"
+  lang="es-MX"
+  dir="ltr"
+  data-theme-scope="customer"
+  data-business="tres-comales"
+  data-accent="#A8321E"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Pedido 4127 · Taquería Tres Comales</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <style>
+      .state-confirming .only-ok {
+        display: none !important;
+      }
+      .state-ok .only-confirming {
+        display: none !important;
+      }
+      .confirming {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .spin-dots {
+        display: inline-flex;
+        gap: 4px;
+      }
+      .spin-dots i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: pulse 0.9s var(--ease-standard) infinite alternate;
+      }
+      .spin-dots i:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      .spin-dots i:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+    </style>
+  </head>
+  <body class="store no-bar state-ok" data-currency="MXN" data-locale="es-MX">
+    <header class="appbar">
+      <div class="appbar__side"></div>
+      <div class="appbar__title">
+        Pedido 4127
+        <div class="t-xs muted" style="font-weight: 400">Taquería Tres Comales</div>
+      </div>
+      <div class="appbar__side appbar__side--end">
+        <a class="iconbtn" href="#" aria-label="Llamar al negocio"
+          ><svg class="icon"><use href="#i-phone" /></svg
+        ></a>
+      </div>
+    </header>
+
+    <div class="page page--split">
+      <main>
+        <section class="eta" aria-live="polite">
+          <div class="only-ok">
+            <p class="eta__k">Para llevar · listo entre</p>
+            <p class="eta__v">14:18–14:23</p>
+            <p class="muted t-md">Ya lo están preparando. Te avisamos aquí cuando esté listo.</p>
+            <div
+              class="bar"
+              role="progressbar"
+              aria-label="Progreso del pedido"
+              aria-valuenow="55"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <i></i>
+            </div>
+          </div>
+          <div class="only-confirming">
+            <p class="eta__k">Pago</p>
+            <p class="eta__v confirming">
+              Confirmando<span class="spin-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </p>
+            <p class="muted t-md">
+              Esperamos la confirmación del proveedor de pagos del negocio. Suele tardar unos
+              segundos. No se te cobrará dos veces.
+            </p>
+          </div>
+        </section>
+
+        <div class="actions only-ok">
+          <button class="btn btn--outline btn--lg">
+            <svg class="icon"><use href="#i-hand" /></svg>Ya llegué
+          </button>
+          <a class="btn btn--outline btn--lg" href="#"
+            ><svg class="icon"><use href="#i-message" /></svg>Mensaje</a
+          >
+        </div>
+
+        <section class="block" aria-labelledby="h-st">
+          <h2 class="block__title" id="h-st">Estado</h2>
+          <ol class="tl">
+            <li class="is-done">
+              <span class="tl__dot"
+                ><svg class="icon icon--sm"><use href="#i-check" /></svg></span
+              ><span class="tl__t">Pedido recibido</span><span class="tl__time">14:03</span>
+            </li>
+            <li class="is-done">
+              <span class="tl__dot"
+                ><svg class="icon icon--sm"><use href="#i-check" /></svg></span
+              ><span class="tl__t">Pago confirmado</span><span class="tl__time">14:03</span
+              ><span class="tl__sub">Tarjeta · por el proveedor del negocio</span>
+            </li>
+            <li class="is-done">
+              <span class="tl__dot"
+                ><svg class="icon icon--sm"><use href="#i-check" /></svg></span
+              ><span class="tl__t">Aceptado</span><span class="tl__time">14:04</span>
+            </li>
+            <li class="is-now">
+              <span class="tl__dot"
+                ><svg class="icon icon--sm"><use href="#i-utensils" /></svg></span
+              ><span class="tl__t">Preparando</span><span class="tl__time">14:05</span>
+            </li>
+            <li class="is-todo">
+              <span class="tl__dot"
+                ><svg class="icon icon--sm"><use href="#i-bag" /></svg></span
+              ><span class="tl__t">Listo para recoger</span><span class="tl__time">~14:20</span>
+            </li>
+          </ol>
+          <p class="t-sm muted" style="margin-top: 16px">Las horas son de Ciudad de México.</p>
+        </section>
+
+        <section class="block only-lg" aria-labelledby="h-where">
+          <h2 class="block__title" id="h-where">Dónde recoger</h2>
+          <a class="row flush" href="#"
+            ><svg class="icon"><use href="#i-pin" /></svg
+            ><span class="row__main"
+              ><span class="row__title">Calle Ejemplo 214, Roma Norte</span
+              ><span class="row__meta">Mostrador junto a la entrada · Abrir en mapas</span></span
+            ><svg class="icon chev"><use href="#i-chevron-right" /></svg
+          ></a>
+        </section>
+      </main>
+
+      <aside aria-labelledby="h-rec">
+        <section class="block">
+          <h2 class="block__title" id="h-rec">
+            <span class="grow">Recibo</span><a href="#" class="link t-sm">Descargar</a>
+          </h2>
+          <div class="cline">
+            <span class="cline__qty">2</span>
+            <div class="cline__main">
+              <span class="strong">Tacos al pastor&nbsp;· orden&nbsp;de&nbsp;3</span
+              ><span class="cline__opts">Maíz · Con todo · Verde</span>
+            </div>
+            <span class="cline__amt">$150.00</span>
+          </div>
+          <div class="cline">
+            <span class="cline__qty">1</span>
+            <div class="cline__main"><span class="strong">Agua de jamaica · 500&nbsp;ml</span></div>
+            <span class="cline__amt">$35.00</span>
+          </div>
+          <div class="ledger">
+            <div class="ledger__row">
+              <span class="ledger__label">Subtotal</span><span class="ledger__lead"></span
+              ><span class="ledger__amt">$185.00</span>
+            </div>
+            <div class="ledger__row">
+              <span class="ledger__label"
+                >Tarifa de servicio <span class="ledger__base">8 % de $159.48 sin IVA</span></span
+              ><span class="ledger__lead"></span><span class="ledger__amt">$12.76</span>
+            </div>
+            <div class="ledger__row ledger__row--total">
+              <span class="ledger__label">Pagado</span><span class="ledger__lead"></span
+              ><span class="ledger__amt">$197.76</span>
+            </div>
+            <p class="ledger__note">Incluye IVA (16 %) $25.52 · Tarjeta con terminación 0519</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var b = document.body;
+        function state(s) {
+          b.classList.toggle('state-confirming', s === 'confirming');
+          b.classList.toggle('state-ok', s !== 'confirming');
+          document.querySelectorAll('.proto [data-state]').forEach(function (x) {
+            x.setAttribute('aria-pressed', x.dataset.state === s);
+          });
+        }
+        var m = location.hash.match(/state=(\w+)/);
+        state(m ? m[1] : 'ok');
+        if (m && m[1] === 'confirming' && !b.classList.contains('shot'))
+          setTimeout(function () {
+            state('ok');
+            Proto.say('Pago confirmado. Ya están preparando tu pedido.');
+          }, 2600);
+        document.querySelectorAll('.proto [data-state]').forEach(function (x) {
+          x.addEventListener('click', function () {
+            state(x.dataset.state);
+          });
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><button data-state="confirming">Confirming</button><button data-state="ok">Preparing</button
+      ><span class="proto__sep"></span><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

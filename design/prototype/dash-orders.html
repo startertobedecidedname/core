@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en-CA" dir="ltr" data-theme-scope="dash" data-accent="#2E5B3F">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Orders · Larch &amp; Lane Coffee</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/admin.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <script src="assets/admin.js" defer></script>
+  </head>
+  <body class="admin" data-currency="CAD" data-locale="en-CA">
+    <a class="sr-only" href="#main">Skip to content</a>
+    <div class="app">
+      <nav class="nav" aria-label="Main">
+        <button class="biz" aria-label="Switch business. Current: Larch and Lane Coffee, open">
+          <img class="biz__logo" src="assets/logos/larch-lane.svg" alt="" width="28" height="28" />
+          <span class="biz__text"
+            ><span class="biz__name">Larch &amp; Lane Coffee</span
+            ><span class="biz__sub"
+              ><span class="dot" style="color: var(--success)"></span>Open until 18:00</span
+            ></span
+          ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+        </button>
+        <button class="cmdk" data-palette aria-label="Search and commands (Command K)">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search" /></svg
+          ><span>Search or jump to…</span><kbd>⌘K</kbd>
+        </button>
+        <div class="nav__group">
+          <a href="dash-home.html" title="Home · G H"
+            ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg><span>Home</span></a
+          ><a href="dash-orders.html" aria-current="page" title="Orders · G O"
+            ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg><span>Orders</span
+            ><b class="count" aria-label="2 new">2</b></a
+          ><a href="dash-menu.html" title="Menu · G M"
+            ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg><span>Menu</span></a
+          ><a href="kitchen.html" title="Kitchen · G K"
+            ><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg
+            ><span>Kitchen</span></a
+          >
+        </div>
+        <p class="nav__label">Business</p>
+        <div class="nav__group">
+          <a href="store-taqueria.html" title="Storefront"
+            ><svg class="icon" aria-hidden="true"><use href="#i-store" /></svg
+            ><span>Storefront</span></a
+          ><a href="#" title="Payments"
+            ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg
+            ><span>Payments</span></a
+          ><a href="dash-billing.html" title="Billing · G B"
+            ><svg class="icon" aria-hidden="true"><use href="#i-receipt" /></svg
+            ><span>Billing</span></a
+          ><a href="#" title="Settings"
+            ><svg class="icon" aria-hidden="true"><use href="#i-sliders" /></svg
+            ><span>Settings</span></a
+          >
+        </div>
+        <div class="nav__foot">
+          <button
+            class="nav__btn"
+            onclick="document.getElementById('keys').showModal()"
+            title="Keyboard shortcuts · ?"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#i-help" /></svg
+            ><span>Help and shortcuts</span>
+          </button>
+          <div class="between">
+            <span class="wordmark" role="img" aria-label="Dalo" style="font-size: 17px"
+              ><span aria-hidden="true">dal</span
+              ><i class="wordmark__o" aria-hidden="true"></i></span
+            ><span class="themectl" data-theme-control data-compact></span>
+          </div>
+        </div>
+      </nav>
+      <div class="app__main">
+        <header class="top">
+          <div class="top__title"><span>Orders</span></div>
+          <span class="grow"></span>
+          <button class="status" aria-label="Taking orders, quoting 8 minutes. Change">
+            <span class="dot dot--live"></span>Taking orders<small class="hide-sm">· 8 min</small
+            ><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+          </button>
+          <button class="b b--ghost b--icon" aria-label="Notifications, 2 new">
+            <svg class="icon" aria-hidden="true"><use href="#i-bell" /></svg>
+          </button>
+          <a class="b b--ghost hide-sm" href="store-taqueria.html"
+            ><svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right" /></svg
+            ><span class="p2">View storefront</span></a
+          >
+        </header>
+        <main id="main">
+          <div class="split">
+            <section class="split__list" aria-labelledby="h-orders">
+              <div style="padding: 12px 12px 0; display: grid; gap: 10px">
+                <p class="muted t-sm" style="padding-inline: 4px" id="h-orders">
+                  Open orders · times are Toronto time
+                </p>
+                <div class="views" role="group" aria-label="Views">
+                  <button aria-pressed="true">Open <span class="n">8</span></button
+                  ><button aria-pressed="false">New <span class="n">2</span></button
+                  ><button aria-pressed="false">Preparing <span class="n">3</span></button
+                  ><button aria-pressed="false">Ready <span class="n">2</span></button
+                  ><button aria-pressed="false">Scheduled <span class="n">1</span></button>
+                  <span class="sep"></span
+                  ><button aria-pressed="false">Completed today <span class="n">56</span></button>
+                </div>
+              </div>
+              <div class="toolbar" style="margin-top: 8px; border-top: 1px solid var(--hairline)">
+                <label class="tsearch"
+                  ><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg
+                  ><input
+                    type="search"
+                    placeholder="Search orders"
+                    aria-label="Search orders"
+                  /><span class="kbd">/</span></label
+                >
+                <button class="fchip fchip--on">
+                  Type: Any<svg class="icon" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+                </button>
+                <button class="fchip" aria-pressed="false">Late <span class="n">1</span></button
+                ><button class="fchip" aria-pressed="false">Allergy <span class="n">1</span></button
+                ><button class="fchip" aria-pressed="false">
+                  Cash due <span class="n">1</span></button
+                ><button class="fchip" aria-pressed="false">
+                  <svg class="icon" aria-hidden="true"><use href="#i-truck" /></svg>Delivery
+                </button>
+                <span class="grow"></span>
+                <button class="b b--ghost b--icon" aria-label="Columns and export">
+                  <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+                </button>
+              </div>
+              <div class="bulk" hidden role="region" aria-label="Bulk actions">
+                <b>2 selected</b><span class="grow" style="flex: 1"></span>
+                <button class="b">
+                  <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Mark ready<span
+                    class="kbd"
+                    >R</span
+                  ></button
+                ><button class="b">
+                  <svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg>Add 5 min</button
+                ><button class="b">
+                  <svg class="icon" aria-hidden="true"><use href="#i-printer" /></svg>Print tickets</button
+                ><button class="b b--ghost" data-clear-sel>Clear</button>
+              </div>
+              <div class="dtwrap">
+                <table class="dt" data-rows aria-label="Open orders">
+                  <thead>
+                    <tr>
+                      <th class="c-check">
+                        <input type="checkbox" class="cb cb-all" aria-label="Select all orders" />
+                      </th>
+                      <th><button data-sort>Order</button></th>
+                      <th><button data-sort>Customer</button></th>
+                      <th class="p3">Items</th>
+                      <th class="p2"><button data-sort>Type</button></th>
+                      <th><button data-sort>Status</button></th>
+                      <th aria-sort="ascending">
+                        <button data-sort>
+                          Due<svg class="icon icon--sm" aria-hidden="true">
+                            <use href="#i-chevron-down" />
+                          </svg>
+                        </button>
+                      </th>
+                      <th class="p3"><button data-sort>Placed</button></th>
+                      <th class="p2 c-pay">Payment</th>
+                      <th class="r pinend"><button data-sort>Total</button></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr data-id="1043" data-title="#1043" class="is-open" aria-selected="false">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select order 1043" />
+                      </td>
+                      <td class="strong num">#1043</td>
+                      <td>
+                        <span translate="no">Priya S.</span>
+                        <span class="allergy allergy--tag"><b>Allergy</b>Egg</span>
+                      </td>
+                      <td class="p3 muted trunc">Oat latte, Breakfast sandwich +2</td>
+                      <td class="p2">Pickup</td>
+                      <td>
+                        <span class="st st--new"><span class="dot dot--live"></span>New</span>
+                      </td>
+                      <td><span class="due">waiting 2 min</span></td>
+                      <td class="p3 muted num">11:38</td>
+                      <td class="p2">
+                        <span class="pay"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>Card ·
+                          paid</span
+                        >
+                      </td>
+                      <td class="r strong pinend">CA$36.00</td>
+                    </tr>
+                    <tr data-id="1042" data-title="#1042" aria-selected="false">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select order 1042" />
+                      </td>
+                      <td class="strong num">#1042</td>
+                      <td><span translate="no">Marco D.</span></td>
+                      <td class="p3 muted trunc">Drip coffee ×2</td>
+                      <td class="p2">Pickup</td>
+                      <td>
+                        <span class="st st--new"><span class="dot dot--live"></span>New</span>
+                      </td>
+                      <td><span class="due due--soon">waiting 4 min</span></td>
+                      <td class="p3 muted num">11:36</td>
+                      <td class="p2">
+                        <span class="pay pay--due"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-cash" /></svg>Cash
+                          due</span
+                        >
+                      </td>
+                      <td class="r strong pinend">CA$7.26</td>
+                    </tr>
+                    <tr data-id="1039" data-title="#1039" aria-selected="false">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select order 1039" />
+                      </td>
+                      <td class="strong num">#1039</td>
+                      <td><span translate="no">Lena F.</span></td>
+                      <td class="p3 muted trunc">Breakfast sandwich, Flat white</td>
+                      <td class="p2">Delivery</td>
+                      <td>
+                        <span class="st st--prep"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg
+                          >Preparing</span
+                        >
+                      </td>
+                      <td><span class="due due--late">11:38 · 2 min late</span></td>
+                      <td class="p3 muted num">11:21</td>
+                      <td class="p2">
+                        <span class="pay"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>Card ·
+                          paid</span
+                        >
+                      </td>
+                      <td class="r strong pinend">CA$22.60</td>
+                    </tr>
+                    <tr data-id="1040" data-title="#1040" aria-selected="false">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select order 1040" />
+                      </td>
+                      <td class="strong num">#1040</td>
+                      <td><span translate="no">Tom W.</span></td>
+                      <td class="p3 muted trunc">5 items</td>
+                      <td class="p2">Table 6</td>
+                      <td>
+                        <span class="st st--prep"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg
+                          >Preparing</span
+                        >
+                      </td>
+                      <td><span class="due">11:41 · in 1 min</span></td>
+                      <td class="p3 muted num">11:29</td>
+                      <td class="p2">
+                        <span class="pay"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>Card ·
+                          paid</span
+                        >
+                      </td>
+                      <td class="r strong pinend">CA$41.20</td>
+                    </tr>
+                    <tr data-id="1041" data-title="#1041" aria-selected="false">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select order 1041" />
+                      </td>
+                      <td class="strong num">#1041</td>
+                      <td><span translate="no">Aisha K.</span></td>
+                      <td class="p3 muted trunc">Iced maple latte, Banana bread</td>
+                      <td class="p2">Pickup</td>
+                      <td>
+                        <span class="st st--prep"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg
+                          >Preparing</span
+                        >
+                      </td>
+                      <td><span class="due">11:44 · in 4 min</span></td>
+                      <td class="p3 muted num">11:31</td>
+                      <td class="p2">
+                        <span class="pay"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>Card ·
+                          paid</span
+                        >
+                      </td>
+                      <td class="r strong pinend">CA$13.85</td>
+                    </tr>
+                    <tr data-id="1036" data-title="#1036" aria-selected="false">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select order 1036" />
+                      </td>
+                      <td class="strong num">#1036</td>
+                      <td><span translate="no">Sofia R.</span></td>
+                      <td class="p3 muted trunc">Flat white ×2</td>
+                      <td class="p2">Pickup</td>
+                      <td>
+                        <span class="st st--ready"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg
+                          >Ready</span
+                        >
+                      </td>
+                      <td><span class="due due--soon">waiting 9 min</span></td>
+                      <td class="p3 muted num">11:18</td>
+                      <td class="p2">
+                        <span class="pay"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-bank" /></svg>Transfer
+                          · paid</span
+                        >
+                      </td>
+                      <td class="r strong pinend">CA$13.31</td>
+                    </tr>
+                    <tr data-id="1038" data-title="#1038" aria-selected="false">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select order 1038" />
+                      </td>
+                      <td class="strong num">#1038</td>
+                      <td><span translate="no">Kwame O.</span></td>
+                      <td class="p3 muted trunc">Matcha latte</td>
+                      <td class="p2">Pickup</td>
+                      <td>
+                        <span class="st st--ready"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg
+                          >Ready</span
+                        >
+                      </td>
+                      <td><span class="due">waiting 3 min</span></td>
+                      <td class="p3 muted num">11:22</td>
+                      <td class="p2">
+                        <span class="pay"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>Card ·
+                          paid</span
+                        >
+                      </td>
+                      <td class="r strong pinend">CA$6.75</td>
+                    </tr>
+                    <tr data-id="1045" data-title="#1045" aria-selected="false">
+                      <td class="c-check">
+                        <input type="checkbox" class="cb" aria-label="Select order 1045" />
+                      </td>
+                      <td class="strong num">#1045</td>
+                      <td><span translate="no">Daniel L.</span></td>
+                      <td class="p3 muted trunc">12 items</td>
+                      <td class="p2">Pickup</td>
+                      <td>
+                        <span class="st st--sched"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg
+                          >Scheduled</span
+                        >
+                      </td>
+                      <td><span class="due">12:30 · start 12:10</span></td>
+                      <td class="p3 muted num">09:05</td>
+                      <td class="p2">
+                        <span class="pay"
+                          ><svg class="icon" aria-hidden="true"><use href="#i-card" /></svg>Card ·
+                          paid</span
+                        >
+                      </td>
+                      <td class="r strong pinend">CA$96.30</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <template data-error
+                  ><div class="errstate">
+                    <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg
+                    ><b>Couldn't load orders</b
+                    ><span
+                      >Your connection dropped at 11:39. New orders still ring on the counter
+                      tablet. We retry every 10 s.</span
+                    ><button class="b">
+                      <svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg>Retry now
+                    </button>
+                  </div></template
+                >
+                <template data-empty
+                  ><div class="empty2">
+                    <svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg
+                    ><b>No open orders</b
+                    ><span
+                      >New orders appear here with a sound, even when this tab is in the
+                      background.</span
+                    ><span class="empty2__acts"
+                      ><a class="b b--primary" href="store-taqueria.html"
+                        ><svg class="icon" aria-hidden="true"><use href="#i-qr" /></svg>Share your
+                        link or print QR codes</a
+                      ><a class="b" href="store-taqueria.html">Place a test order</a></span
+                    >
+                  </div></template
+                >
+              </div>
+              <div class="tfoot">
+                <span>8 orders · live</span><span class="grow"></span
+                ><span><span class="kbd">J</span><span class="kbd">K</span> move</span
+                ><span><span class="kbd">X</span> select</span
+                ><span><span class="kbd">↵</span> open</span
+                ><span><span class="kbd">A</span> accept</span
+                ><span><span class="kbd">?</span> all shortcuts</span>
+              </div>
+            </section>
+
+            <div class="scrim" hidden></div>
+            <aside class="panel" aria-labelledby="ph">
+              <div class="panel__h">
+                <h2 id="ph">#1043</h2>
+                <span class="st st--new"><span class="dot dot--live"></span>New</span
+                ><span class="grow"></span>
+                <button class="b b--ghost b--icon" aria-label="Print ticket">
+                  <svg class="icon" aria-hidden="true"><use href="#i-printer" /></svg></button
+                ><button class="b b--ghost b--icon" aria-label="More actions">
+                  <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg></button
+                ><button class="b b--ghost b--icon" aria-label="Close" data-close-panel>
+                  <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg>
+                </button>
+              </div>
+              <div class="panel__b">
+                <dl class="kv">
+                  <dt>Customer</dt>
+                  <dd><span class="cust">Priya S.</span> · <a class="link" href="#">Call</a></dd>
+                  <dt>Type</dt>
+                  <dd>Pickup · as soon as possible</dd>
+                  <dt>Placed</dt>
+                  <dd class="num">11:38 · 2 min ago</dd>
+                  <dt>Payment</dt>
+                  <dd>Card · confirmed by the provider at 11:38</dd>
+                </dl>
+                <div class="allergy allergy--block">
+                  <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg
+                  ><span><b>Allergy</b> Egg. Customer note: no egg in the sandwich.</span>
+                </div>
+                <div>
+                  <p class="subh">5 items</p>
+                  <div class="lines">
+                    <div class="line">
+                      <span class="line__q">1</span><span class="line__n">Oat latte · large</span
+                      ><span class="line__a">CA$7.25</span><span class="line__o">Oat milk</span>
+                    </div>
+                    <div class="line">
+                      <span class="line__q">1</span><span class="line__n">Breakfast sandwich</span
+                      ><span class="line__a">CA$10.00</span
+                      ><span class="line__o">No egg · sourdough</span>
+                    </div>
+                    <div class="line">
+                      <span class="line__q">1</span><span class="line__n">Almond croissant</span
+                      ><span class="line__a">CA$4.50</span><span class="line__o">Warmed</span>
+                    </div>
+                    <div class="line">
+                      <span class="line__q">2</span><span class="line__n">Banana bread</span
+                      ><span class="line__a">CA$8.00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="ledger">
+                  <div class="ledger__row">
+                    <span class="ledger__label">Items</span><span class="ledger__lead"></span
+                    ><span class="ledger__amt">CA$29.75</span>
+                  </div>
+                  <div class="ledger__row">
+                    <span class="ledger__label" translate="no">HST (13%)</span
+                    ><span class="ledger__lead"></span><span class="ledger__amt">CA$3.87</span>
+                  </div>
+                  <div class="ledger__row">
+                    <span class="ledger__label">Service fee (8%)</span
+                    ><span class="ledger__lead"></span><span class="ledger__amt">CA$2.38</span>
+                  </div>
+                  <div class="ledger__row ledger__row--total">
+                    <span class="ledger__label">Total paid</span><span class="ledger__lead"></span
+                    ><span class="ledger__amt">CA$36.00</span>
+                  </div>
+                  <p class="ledger__note">
+                    Customer paid the CA$2.38 fee · it appears on your 14 Dec bill.
+                  </p>
+                </div>
+                <div>
+                  <p class="subh">Activity</p>
+                  <ul class="hist">
+                    <li>
+                      <span class="num">11:38</span><span><b>Placed and paid</b> by card</span>
+                    </li>
+                    <li>
+                      <span class="num">11:38</span
+                      ><span>Alert sent to this browser and the counter tablet</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div class="panel__f">
+                <div class="between">
+                  <span class="subh" style="margin: 0">Ready in</span
+                  ><span class="t-sm muted">suggested from the kitchen's load</span>
+                </div>
+                <div class="ready" role="group" aria-label="Ready time">
+                  <button aria-pressed="false" data-at="11:45">
+                    5 min<small class="num">11:45</small></button
+                  ><button aria-pressed="true" data-at="11:48">
+                    8 min<small class="num">11:48</small></button
+                  ><button aria-pressed="false" data-at="11:52">
+                    12 min<small class="num">11:52</small></button
+                  ><button aria-pressed="false" data-at="11:55">
+                    15 min<small class="num">11:55</small>
+                  </button>
+                </div>
+                <div class="acts">
+                  <button class="b b--danger">Reject</button
+                  ><button class="b b--primary" data-accept>
+                    Accept for 11:48 <span class="kbd">A</span>
+                  </button>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <nav class="tabs2" aria-label="Main">
+        <a href="dash-home.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Home</a
+        ><a href="dash-orders.html" aria-current="page"
+          ><svg class="icon" aria-hidden="true"><use href="#i-inbox" /></svg>Orders<b class="count"
+            >2</b
+          ></a
+        ><a href="dash-menu.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Menu</a
+        ><a href="dash-billing.html"
+          ><svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>More</a
+        >
+      </nav>
+    </div>
+
+    <div class="toast" role="status">
+      <span class="toast__msg grow"></span><button class="btn" hidden></button>
+    </div>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

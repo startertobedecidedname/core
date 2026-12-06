@@ -1,0 +1,170 @@
+<!doctype html>
+<html data-font="serif" lang="en-GB" dir="ltr" data-theme-scope="customer" data-accent="#7B4A26">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Hollow Oak Bakery · Bread, pastry and home-baking kits · Hackney</title>
+    <meta
+      name="description"
+      content="Order bread and pastry for collection, or a home-baking kit by post."
+    />
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/store.css" />
+    <link rel="stylesheet" href="assets/editorial.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+    <style>
+      .ecard__meta + .ecard__price {
+        margin-top: 2px;
+      }
+      .shelf {
+        padding: 8px 0 32px;
+      }
+      .shelf .block__title {
+        font-family: var(--font-display);
+      }
+      @media (min-width: 1024px) {
+        .shelf {
+          max-width: var(--content-max);
+          margin-inline: auto;
+          padding: 40px var(--gutter-lg) 64px;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 48px;
+        }
+      }
+    </style>
+  </head>
+  <body class="store" data-currency="GBP" data-locale="en-GB">
+    <header class="ehead">
+      <div class="ehead__side">
+        <button class="iconbtn" aria-label="Menu: opening hours, address and fees">
+          <svg class="icon"><use href="#i-menu" /></svg>
+        </button>
+        <a class="iconbtn" href="#" aria-label="Call the bakery"
+          ><svg class="icon"><use href="#i-phone" /></svg
+        ></a>
+      </div>
+      <a class="ehead__mark" href="#" aria-label="Hollow Oak Bakery, home">Hollow Oak</a>
+      <div class="ehead__side ehead__side--end">
+        <button class="iconbtn" aria-label="Search the shop">
+          <svg class="icon"><use href="#i-search" /></svg>
+        </button>
+        <a class="iconbtn" href="#" aria-label="Basket: empty"
+          ><svg class="icon"><use href="#i-bag" /></svg
+        ></a>
+      </div>
+    </header>
+
+    <section class="ehero" aria-labelledby="h-hero">
+      <div
+        class="ehero__img eimg--bakery"
+        role="img"
+        aria-label="The bakery counter, loaves and pastries on the shelves"
+      ></div>
+      <div class="ehero__body">
+        <p class="ehero__eyebrow">New · the home-baking kit</p>
+        <h1 class="ehero__title" id="h-hero">Our starter, your kitchen.</h1>
+        <div class="ehero__acts">
+          <a class="ehero__cta" href="shop-product.html">Shop the kit</a
+          ><span class="ehero__from">From £15.00</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="efacts-wrap">
+      <dl class="efacts" aria-label="About ordering">
+        <div>
+          <dt>Collect from</dt>
+          <dd>08:00</dd>
+        </div>
+        <div>
+          <dt>Baked</dt>
+          <dd>Overnight</dd>
+        </div>
+        <div>
+          <dt>Kits by post</dt>
+          <dd>UK-wide</dd>
+        </div>
+        <div>
+          <dt>Service fee</dt>
+          <dd>In prices</dd>
+        </div>
+      </dl>
+    </div>
+
+    <section class="eband" aria-labelledby="h-shop">
+      <div class="eband__head">
+        <h2 id="h-shop">Shop the collection</h2>
+        <a class="link t-sm" href="#">See all 18</a>
+      </div>
+      <div class="egrid">
+        <a class="ecard" href="shop-product.html">
+          <span class="ecard__img eimg--banneton"></span
+          ><span class="ecard__name">Sourdough home-baking kit</span
+          ><span class="ecard__meta">Starter, flour, banneton</span
+          ><span class="ecard__price">From £15.00</span>
+        </a>
+        <a class="ecard" href="#">
+          <span class="ecard__img eimg--loaf"></span><span class="ecard__name">Country loaf</span
+          ><span class="ecard__meta">800&nbsp;g · collect only</span
+          ><span class="ecard__price">£6.50</span>
+        </a>
+        <a class="ecard" href="#">
+          <span class="ecard__img eimg--croissant"></span
+          ><span class="ecard__name">Butter croissants, box of 4</span
+          ><span class="ecard__meta">Collect only</span><span class="ecard__price">£12.00</span>
+        </a>
+        <a class="ecard" href="#">
+          <span class="ecard__img eimg--jar"></span
+          ><span class="ecard__name">Live starter, jar</span
+          ><span class="ecard__meta">By post · fed weekly</span
+          ><span class="ecard__price">£8.00</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="shelf">
+      <section class="block" aria-labelledby="h-how">
+        <h2 class="block__title" id="h-how">How to get it</h2>
+        <div class="row">
+          <svg class="icon" aria-hidden="true"><use href="#i-bag" /></svg
+          ><span class="row__main"
+            ><span class="row__title">Collect at 14 Mare Street</span
+            ><span class="row__meta"
+              >Daily 08:00 to 16:00. Order by 22:00 for the next morning.</span
+            ></span
+          >
+        </div>
+        <div class="row">
+          <svg class="icon" aria-hidden="true"><use href="#i-truck" /></svg
+          ><span class="row__main"
+            ><span class="row__title">Kits and jars by post</span
+            ><span class="row__meta">Tracked, 2 working days, £4.95</span></span
+          >
+        </div>
+      </section>
+      <section class="block" aria-labelledby="h-price">
+        <h2 class="block__title" id="h-price">What you pay</h2>
+        <p class="t-md" style="color: var(--text-2)">
+          Prices include our 8&nbsp;% service fee. At checkout you see it as its own line inside the
+          total, before you pay.
+        </p>
+      </section>
+    </div>
+
+    <footer class="foot">
+      <span
+        >Hollow Oak Bakery Ltd · <a href="#">Policies</a> ·
+        <a href="#">Report this business</a></span
+      >
+      <span class="poweredby"
+        >Made with
+        <span class="wordmark" role="img" aria-label="Dalo"
+          ><span aria-hidden="true">dal</span><i class="wordmark__o" aria-hidden="true"></i></span
+      ></span>
+    </footer>
+  </body>
+</html>

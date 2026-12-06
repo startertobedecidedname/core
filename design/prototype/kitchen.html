@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es-MX" dir="ltr" data-theme-scope="kds" data-theme-default="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Cocina · Plancha · Taquería Tres Comales</title>
+    <link rel="icon" href="assets/dalo-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="assets/dash.css" />
+    <script src="assets/accent.js"></script>
+    <script src="assets/proto.js"></script>
+  </head>
+  <body class="kds" data-currency="MXN" data-locale="es-MX">
+    <header class="kds__top">
+      <button
+        class="kds__station btn btn--ghost"
+        style="padding-inline: 8px"
+        aria-label="Estación: Plancha. Cambiar estación"
+      >
+        <svg class="icon"><use href="#i-flame" /></svg>Plancha<svg class="icon icon--sm">
+          <use href="#i-chevron-down" />
+        </svg>
+      </button>
+      <span class="badge badge--warning"
+        ><svg class="icon"><use href="#i-zap" /></svg>Saturado · clientes ven 22–28 min</span
+      >
+      <span class="grow" style="flex: 1"></span>
+      <span class="badge badge--success"><span class="dot"></span>En línea</span>
+      <span class="kds__clock" aria-label="Hora">14:07</span>
+    </header>
+
+    <div class="kds__body">
+      <section
+        class="tickets"
+        aria-label="Comandas abiertas, la más antigua primero"
+        aria-live="polite"
+      >
+        <article class="ticket age-late" aria-label="Orden 4119, tarde">
+          <div class="ticket__head">
+            <span class="ticket__no">4119</span>
+            <span class="ticket__age"
+              ><svg class="icon"><use href="#i-alert" /></svg
+              ><span class="js-age" data-s="1094">18 min</span></span
+            >
+            <span class="ticket__mode"
+              ><svg class="icon icon--sm"><use href="#i-truck" /></svg>A domicilio<span
+                class="ticket__who"
+                >Mariana</span
+              ></span
+            >
+            <span class="ticket__promise">Tarde · 14:02</span>
+          </div>
+          <div class="ticket__items" lang="es">
+            <button class="titem is-done">
+              <span class="titem__q">3</span><span class="titem__n">Pastor · orden</span
+              ><span class="titem__mods">Maíz · Con todo</span>
+            </button>
+            <button class="titem">
+              <span class="titem__q">2</span><span class="titem__n">Suadero · orden</span
+              ><span class="titem__mods"><b>SIN cebolla</b> · Harina</span>
+            </button>
+            <button class="titem">
+              <span class="titem__q">1</span><span class="titem__n">Gringa de pastor</span>
+            </button>
+          </div>
+          <button class="btn btn--primary ticket__bump js-bump">Listo</button>
+        </article>
+
+        <article class="ticket age-watch" aria-label="Orden 4123, casi a tiempo límite">
+          <div class="ticket__head">
+            <span class="ticket__no">4123</span>
+            <span class="ticket__age"
+              ><svg class="icon"><use href="#i-clock" /></svg
+              ><span class="js-age" data-s="562">9 min</span></span
+            >
+            <span class="ticket__mode"
+              ><svg class="icon icon--sm"><use href="#i-utensils" /></svg>Mesa 7</span
+            >
+            <span class="ticket__promise">Para 14:09</span>
+          </div>
+          <div class="ticket__items" lang="es">
+            <button class="titem">
+              <span class="titem__q">4</span><span class="titem__n">Pastor · orden</span
+              ><span class="titem__mods">Maíz · Con todo · <b>+ Queso</b></span>
+            </button>
+            <button class="titem">
+              <span class="titem__q">1</span><span class="titem__n">Costra de suadero</span>
+            </button>
+          </div>
+          <p class="allergy allergy--block ticket__allergy" lang="es">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg
+            ><span><b>Alergia</b> Cacahuate. Sin salsa macha.</span>
+          </p>
+          <button class="btn btn--primary ticket__bump js-bump">Listo</button>
+        </article>
+
+        <article class="ticket age-ok" aria-label="Orden 4126, a tiempo">
+          <div class="ticket__head">
+            <span class="ticket__no">4126</span>
+            <span class="ticket__age"
+              ><svg class="icon"><use href="#i-check" /></svg
+              ><span class="js-age" data-s="245">4 min</span></span
+            >
+            <span class="ticket__mode"
+              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Para llevar<span
+                class="ticket__who"
+                >Diego</span
+              ></span
+            >
+            <span class="ticket__promise">Para 14:16</span>
+          </div>
+          <div class="ticket__items" lang="es">
+            <button class="titem">
+              <span class="titem__q">2</span><span class="titem__n">Hongos · orden</span
+              ><span class="titem__mods">Vegano · Maíz</span>
+            </button>
+            <button class="titem">
+              <span class="titem__q">1</span
+              ><span class="titem__n">Quesadilla flor de calabaza</span>
+            </button>
+          </div>
+          <button class="btn btn--primary ticket__bump js-bump">Listo</button>
+        </article>
+
+        <article class="ticket age-ok" aria-label="Orden 4127, a tiempo">
+          <div class="ticket__head">
+            <span class="ticket__no">4127</span>
+            <span class="ticket__age"
+              ><svg class="icon"><use href="#i-check" /></svg
+              ><span class="js-age" data-s="190">3 min</span></span
+            >
+            <span class="ticket__mode"
+              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Para llevar<span
+                class="ticket__who"
+                >Alex</span
+              ></span
+            >
+            <span class="ticket__promise">Para 14:20</span>
+          </div>
+          <div class="ticket__items" lang="es">
+            <button class="titem">
+              <span class="titem__q">2</span><span class="titem__n">Pastor · orden</span
+              ><span class="titem__mods">Maíz · Con todo · Verde</span>
+            </button>
+          </div>
+          <button class="btn btn--primary ticket__bump js-bump">Listo</button>
+        </article>
+
+        <article class="ticket age-sched" aria-label="Orden 4130, programada">
+          <div class="ticket__head">
+            <span class="ticket__no">4130</span>
+            <span class="ticket__age" style="color: var(--text-2)"
+              ><svg class="icon"><use href="#i-calendar" /></svg>14:30</span
+            >
+            <span class="ticket__mode"
+              ><svg class="icon icon--sm"><use href="#i-bag" /></svg>Programado<span
+                class="ticket__who"
+                >Lucía</span
+              ></span
+            >
+            <span class="ticket__promise">Entra 14:12</span>
+          </div>
+          <div class="ticket__items" lang="es">
+            <button class="titem">
+              <span class="titem__q">6</span><span class="titem__n">Pastor · orden</span
+              ><span class="titem__mods">Maíz · Con todo</span>
+            </button>
+            <button class="titem">
+              <span class="titem__q">3</span><span class="titem__n">Suadero · orden</span>
+            </button>
+          </div>
+          <button class="btn btn--outline ticket__bump">Preparar ya</button>
+        </article>
+      </section>
+
+      <aside class="allday" aria-labelledby="h-ad">
+        <div class="panel__head">
+          <h2 id="h-ad">Por preparar</h2>
+          <span class="grow" style="flex: 1"></span><span class="t-sm muted">en marcha</span>
+        </div>
+        <ul lang="es">
+          <li><span>Pastor · orden</span><b>6</b></li>
+          <li><span>Suadero · orden</span><b>2</b></li>
+          <li><span>Hongos · orden</span><b>2</b></li>
+          <li><span>Gringa de pastor</span><b>1</b></li>
+          <li><span>Costra de suadero</span><b>1</b></li>
+          <li><span>Quesadilla flor</span><b>1</b></li>
+        </ul>
+      </aside>
+    </div>
+
+    <footer class="kds__foot">
+      <button class="btn btn--outline">
+        <svg class="icon"><use href="#i-refresh" /></svg>Recuperar
+      </button>
+      <button class="btn btn--outline">
+        <svg class="icon"><use href="#i-pause" /></svg>Marcar agotado
+      </button>
+      <span class="grow" style="flex: 1"></span>
+      <span class="t-sm muted only-lg">5 abiertas · la más antigua 18 min</span>
+      <button class="btn btn--outline">
+        <svg class="icon"><use href="#i-clock" /></svg>+10 min
+      </button>
+    </footer>
+
+    <script>
+      document.addEventListener('proto:ready', function () {
+        var shot = document.body.classList.contains('shot');
+        setInterval(function () {
+          if (shot) return;
+          document.querySelectorAll('.js-age').forEach(function (e) {
+            var s = +e.dataset.s + 1;
+            e.dataset.s = s;
+            e.textContent = Math.floor(s / 60) + ' min';
+          });
+        }, 1000);
+        document.querySelectorAll('.titem').forEach(function (t) {
+          t.addEventListener('click', function () {
+            t.classList.toggle('is-done');
+          });
+        });
+        document.querySelectorAll('.js-bump').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var t = b.closest('.ticket');
+            t.style.transition = 'opacity 140ms, transform 140ms';
+            t.style.opacity = '0';
+            t.style.transform = 'scale(.97)';
+            setTimeout(function () {
+              t.remove();
+            }, 150);
+            Proto.say('Lista. Para recuperarla, usa la barra de abajo.');
+          });
+        });
+      });
+    </script>
+    <nav class="proto" aria-label="Prototype controls">
+      <a href="index.html">All screens</a><span class="proto__sep"></span
+      ><span class="proto__seg" data-theme-control></span>
+    </nav>
+  </body>
+</html>

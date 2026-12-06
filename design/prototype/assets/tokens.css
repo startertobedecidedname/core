@@ -1,0 +1,251 @@
+@font-face {
+  font-family: 'Classic Serif';
+  src: url('fonts/fraunces-classic.woff2') format('woff2');
+  font-weight: 500 700;
+  font-display: swap;
+} /* business heading style "Classic": Fraunces, OFL, 37 KB Latin subset, loaded only when a business picks it */
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  src: url('fonts/schibsted.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+} /* product: preload + optional (DESIGN §4.1); the prototype swaps so review screenshots show the face */
+@font-face {
+  font-family: 'Schibsted Fallback';
+  src: local('Helvetica Neue'), local('Arial');
+  size-adjust: 98%;
+  ascent-override: 92%;
+  descent-override: 25%;
+}
+/* Design tokens: the single source for colour, type, space, shape, depth and motion.
+   Swap the brand by changing the --brand* tokens and --font-* stacks only.
+   Every pair used for text is checked by design/tools/contrast.py (WCAG 2.2 AA). */
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals: "paper and ink" */
+  --canvas: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f1f1ee;
+  --surface-3: #e8e8e4;
+  --hairline: #e4e4e0;
+  --border: #d6d6d1;
+  --border-strong: #8c8c85;
+  --text: #161614;
+  --text-2: #5c5c56;
+  --text-3: #8a8a83;
+  --ink: #161614;
+  --ink-hover: #2e2e2a;
+  --ink-contrast: #ffffff;
+  --scrim: rgba(14, 14, 12, 0.48);
+
+  /* Brand (platform): proposed "Ember" for the working name. Swap these four to rebrand. */
+  --brand: #c8431a;
+  --brand-text: #a33512;
+  --brand-bg: #fceee7;
+  --brand-contrast: #ffffff;
+  --font-brand: ui-rounded, 'SF Pro Rounded', var(--font-sans); /* wordmark only */
+
+  /* Business accent on customer pages. Generated per business by assets/accent.js
+     (light and dark scales, AA guaranteed); these defaults are the "Ink" preset. */
+  --accent: #2b2b28;
+  --accent-hover: #3a3a36;
+  --accent-pressed: #1c1c1a;
+  --accent-contrast: #ffffff;
+  --accent-subtle: #f1f1ee;
+  --accent-text: #2b2b28;
+  --accent-line: #2b2b28;
+  --accent-edge: #2b2b28;
+
+  /* Raised surfaces (sheets, dialogs, popovers). Elevation in dark = lighter surface. */
+  --surface-raised: #ffffff;
+  /* Controls that sit on photos: fixed light chip in both themes */
+  --on-media-bg: #ffffff;
+  --on-media-fg: #161614;
+  --knob: #ffffff;
+
+  --focus: #2457d6;
+
+  /* Illustration stand-ins (a photographed paper menu in onboarding) */
+  --paper: #f3eee4;
+  --paper-line: #cdbfa6;
+  --paper-ink: #b9a988;
+
+  /* Status: always paired with an icon and text, never colour alone */
+  --success: #1b7343;
+  --success-bg: #e6f3eb;
+  --warning: #8a5300;
+  --warning-bg: #fdf1d8;
+  --danger: #b3242b;
+  --danger-bg: #fbe9ea;
+  --info: #1f58a8;
+  --info-bg: #e7effa;
+  /* Allergy: its own token, a filled block with a label. Never reused for timers, payments or lateness. */
+  --allergen: #a8141b;
+  --allergen-ink: #ffffff;
+
+  /* Kitchen age colours (used with icon + elapsed text) */
+  --age-ok: #1b7343;
+  --age-watch: #b26a00;
+  --age-late: #c2282f;
+
+  /* Type: system stacks, zero download, metric-safe. Swap here. */
+  --font-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', Roboto,
+    'Noto Sans', 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif;
+  --font-display: var(--font-sans); /* business font pair: headings only (accent.js FONTS) */
+  /* Platform display face (DESIGN D-Q2): Schibsted Grotesk, SIL OFL, self-hosted, Latin subset,
+     headings and big figures on platform surfaces only. Storefronts use the business's font. */
+  --font-platform: 'Schibsted Grotesk', 'Schibsted Fallback', var(--font-sans);
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+
+  --t-xs: 0.75rem;
+  --lh-xs: 1rem; /* 12/16 caption */
+  --t-sm: 0.8125rem;
+  --lh-sm: 1.125rem; /* 13/18 meta */
+  --t-md: 0.9375rem;
+  --lh-md: 1.375rem; /* 15/22 dense body (dashboard) */
+  --t-dense: 0.875rem;
+  --lh-dense: 1.25rem; /* 14/20 dashboard tables and dense UI */
+  --t-base: 1rem;
+  --lh-base: 1.5rem; /* 16/24 body, inputs */
+  --t-lg: 1.125rem;
+  --lh-lg: 1.625rem; /* 18/26 lead */
+  --t-xl: 1.375rem;
+  --lh-xl: 1.75rem; /* 22/28 section */
+  --t-2xl: 1.75rem;
+  --lh-2xl: 2.125rem; /* 28/34 page title */
+  --t-3xl: 2.25rem;
+  --lh-3xl: 2.5rem; /* 36/40 display */
+  --t-4xl: 3rem;
+  --lh-4xl: 3.25rem; /* 48/52 KPI, KDS order number */
+  --w-regular: 400;
+  --w-medium: 500;
+  --w-semibold: 600;
+  --w-bold: 700;
+  --track-tight: -0.011em;
+  --track-tighter: -0.022em;
+  --track-caps: 0.06em;
+
+  /* Space: 4 px grid */
+  --s-0: 0;
+  --s-px: 1px;
+  --s-0-5: 2px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+  --gutter: 16px; /* page inline padding at 390 */
+  --gutter-lg: 32px; /* at >= 1024 */
+  --target: 44px; /* minimum touch target */
+  --row: 56px; /* list row */
+
+  /* Shape */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Depth: hairlines first, shadow only for things that float */
+  --e-1: 0 1px 0 var(--hairline);
+  --e-2: 0 1px 2px rgba(20, 20, 18, 0.06), 0 4px 16px -6px rgba(20, 20, 18, 0.14);
+  --e-3: 0 2px 6px rgba(20, 20, 18, 0.08), 0 24px 56px -16px rgba(20, 20, 18, 0.32);
+
+  /* Motion */
+  --d-press: 90ms;
+  --d-fast: 140ms;
+  --d-base: 220ms;
+  --d-slow: 320ms;
+  --d-sheet: 380ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --press-scale: 0.97;
+
+  /* Layout */
+  --header-h: 56px;
+  --nav-h: 48px;
+  --bar-h: 64px;
+  --sidebar-w: 240px;
+  --content-max: 1200px;
+  --reading-max: 680px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0f0f0e;
+  --surface: #171716;
+  --surface-2: #232321;
+  --surface-3: #2e2e2b;
+  --surface-raised: #1e1e1c;
+  --knob: #f3f3ef;
+  --hairline: #2a2a27;
+  --border: #383834;
+  --border-strong: #77776f;
+  --text: #f3f3ef;
+  --text-2: #aeaea6;
+  --text-3: #8c8c85;
+  --ink: #f3f3ef;
+  --ink-hover: #dadad4;
+  --ink-contrast: #161614;
+  --scrim: rgba(0, 0, 0, 0.6);
+
+  --brand: #f0784a;
+  --brand-text: #ff8a5c;
+  --brand-bg: #3a1e14;
+  --brand-contrast: #161614;
+
+  --accent: #d8d8d2;
+  --accent-hover: #e6e6e1;
+  --accent-pressed: #c4c4be;
+  --accent-contrast: #161614;
+  --accent-subtle: #2a2a27;
+  --accent-text: #e6e6e1;
+  --accent-line: #d8d8d2;
+  --accent-edge: #d8d8d2;
+
+  --focus: #7fa6ff;
+  --paper: #e9e3d6;
+  --paper-line: #c4b597;
+  --paper-ink: #a8976f;
+
+  --success: #5bcb8d;
+  --success-bg: #12301f;
+  --warning: #ebb84e;
+  --warning-bg: #33260c;
+  --danger: #ff8a8f;
+  --danger-bg: #3a1517;
+  --info: #86b1f5;
+  --info-bg: #142640;
+  --allergen: #c21d25;
+  --allergen-ink: #ffffff;
+
+  --age-ok: #3fb874;
+  --age-watch: #e9a63a;
+  --age-late: #ff5d63;
+
+  --e-2: 0 0 0 1px var(--border), 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+  --e-3: 0 0 0 1px var(--border), 0 24px 64px -16px rgba(0, 0, 0, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-press: 0ms;
+    --d-fast: 0ms;
+    --d-base: 0ms;
+    --d-slow: 0ms;
+    --d-sheet: 0ms;
+    --press-scale: 1;
+  }
+}

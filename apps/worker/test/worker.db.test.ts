@@ -62,6 +62,18 @@ describe('startWorker()', () => {
     expect(errors.map((e) => e.message)).toEqual([]);
   });
 
+  it('stops once however many signals ask it to', async () => {
+    const worker = await startWorker(
+      { jobsDatabaseUrl: urlFor('app_platform') },
+      { report: () => undefined, signals: () => undefined },
+    );
+    await expect(Promise.all([worker.stop(5_000), worker.stop(5_000)])).resolves.toEqual([
+      undefined,
+      undefined,
+    ]);
+    await expect(worker.stop(5_000)).resolves.toBeUndefined();
+  });
+
   it.each<DbRole>(['app_user', 'app_owner'])('refuses to start as %s', async (role) => {
     await expect(
       startWorker(
@@ -87,6 +99,37 @@ describe('assertPlatformRole() on a live connection', () => {
       await expect(assertPlatformRole(client)).rejects.toThrow('must log in as app_platform');
     } finally {
       await client.end();
+    }
+  });
+
+  it('refuses a role that may create objects in a schema', async () => {
+    const admin = new URL(inject('platformDb').adminUrl);
+    admin.pathname = `/${testDb.name}`;
+    const client = new pg.Client({ connectionString: admin.toString() });
+    await client.connect();
+    try {
+      await client.query('grant create on schema public to app_platform');
+      await expect(assertPlatformRole(testDb.pool('app_platform'))).rejects.toThrow(
+        'may create database objects',
+      );
+    } finally {
+      await client.query('revoke create on schema public from app_platform');
+      await client.end();
+    }
+  });
+
+  it("refuses a connection that carries a tenant or the outbox scan's setting", async () => {
+    for (const setting of ['app.outbox_scan=on', 'app.business_id=x']) {
+      const client = new pg.Client({
+        connectionString: urlFor('app_platform'),
+        options: `-c ${setting}`,
+      });
+      await client.connect();
+      try {
+        await expect(assertPlatformRole(client)).rejects.toThrow('carries a tenancy setting');
+      } finally {
+        await client.end();
+      }
     }
   });
 

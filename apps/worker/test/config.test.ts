@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadWorkerConfig, WorkerConfigError } from '../src/config.js';
-import { roleViolations, type RoleFacts } from '../src/worker.js';
+import { PREDEFINED_DANGEROUS, roleViolations, type RoleFacts } from '../src/worker.js';
 
 const URL_OK = 'postgres://app_platform@127.0.0.1:5432/platform';
 
@@ -26,6 +26,8 @@ describe('roleViolations()', () => {
     elevated: false,
     owns: false,
     predefined: false,
+    creates: false,
+    setting: false,
   };
 
   it('accepts a plain app_platform login', () => {
@@ -38,7 +40,30 @@ describe('roleViolations()', () => {
     ['elevated attributes', { elevated: true }, 'elevated attributes'],
     ['an owner', { owns: true }, 'owns database objects'],
     ['a predefined data role', { predefined: true }, 'predefined data or server role'],
+    ['a role that may create objects', { creates: true }, 'may create database objects'],
+    ['a tenancy setting on the connection', { setting: true }, 'carries a tenancy setting'],
   ])('refuses %s', (_what, facts, message) => {
     expect(roleViolations({ ...plain, ...facts }).join('; ')).toContain(message);
+  });
+});
+
+describe('the predefined roles the worker refuses', () => {
+  it('include the roles that reach other sessions, every table or the server', () => {
+    expect(PREDEFINED_DANGEROUS).toEqual(
+      expect.arrayContaining([
+        'pg_read_all_data',
+        'pg_write_all_data',
+        'pg_execute_server_program',
+        'pg_read_server_files',
+        'pg_write_server_files',
+        'pg_maintain',
+        'pg_signal_backend',
+        'pg_monitor',
+        'pg_read_all_stats',
+        'pg_read_all_settings',
+        'pg_checkpoint',
+        'pg_create_subscription',
+      ]),
+    );
   });
 });

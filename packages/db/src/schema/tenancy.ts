@@ -27,6 +27,9 @@ export const TENANT_SETTING = 'app.business_id';
  */
 export const CURRENT_BUSINESS_SQL = `nullif(current_setting('${TENANT_SETTING}', true), '')::uuid`;
 
+/** True only outside any business context: for a lookup that must never run inside one. */
+export const NO_BUSINESS_CONTEXT_SQL = `nullif(current_setting('${TENANT_SETTING}', true), '') is null`;
+
 /** The template's check on `column` as Postgres prints it back (pg_get_expr), for catalog checks. */
 export const renderedTenantCheck = (column: string): string =>
   `(${column} = (NULLIF(current_setting('${TENANT_SETTING}'::text, true), ''::text))::uuid)`;

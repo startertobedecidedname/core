@@ -9,6 +9,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deadLetterDepth } from '../src/dead-letters.js';
 import { enqueueJob } from '../src/producer.js';
+import { defineQueue } from '../src/queues.js';
 import {
   startJobWorker,
   type BusinessJob,
@@ -178,6 +179,28 @@ describe('enqueueJob() inside a business transaction', () => {
       await expect(
         enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o' }, { key: 'has space' }),
       ).rejects.toThrow('job key');
+    });
+  });
+});
+
+describe('enqueueJob() payload limits', () => {
+  it('refuses a payload over 4 KiB or one the database cannot store, leaving the transaction usable', async () => {
+    const loose = defineQueue('test.loose', {
+      scope: 'business',
+      parse: (p: unknown) => p as { blob: string },
+    });
+    await withBusiness(testDb.db, businessId, async (ctx) => {
+      await expect(
+        enqueueJob(ctx, loose, { blob: 'x'.repeat(5000) }, { key: 'too-big' }),
+      ).rejects.toThrow('job payload: a JSON object of at most 4 KiB');
+      await expect(enqueueJob(ctx, loose, { blob: 'nul \u0000' }, { key: 'nul' })).rejects.toThrow(
+        'job payload: a JSON object of at most 4 KiB',
+      );
+      await expect(
+        enqueueJob(ctx, loose, ['not', 'an', 'object'] as never, { key: 'array' }),
+      ).rejects.toThrow('job payload: a JSON object of at most 4 KiB');
+      // The caller's transaction is still usable, and a fitting payload is enqueued.
+      expect((await enqueueJob(ctx, loose, { blob: 'fits' }, { key: 'fits' })).created).toBe(true);
     });
   });
 });

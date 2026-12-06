@@ -202,8 +202,9 @@ const noStoredTenantSetting: Check = async (q) =>
     await rows<{ setting: string }>(
       q,
       `select s as setting from pg_db_role_setting, unnest(setconfig) as s
-       where s like 'app.business_id=%'
-         and setdatabase in (0, (select oid from pg_database where datname = current_database()))`,
+       where (s like 'app.business_id=%' or s like 'app.outbox_scan=%')
+         and setdatabase in (0, (select oid from pg_database where datname = current_database()))
+       order by s`,
     )
   ).map((x) => `a stored default sets ${x.setting.split('=')[0] ?? ''}`);
 
@@ -370,8 +371,10 @@ describe('each coverage check finds a planted violation', () => {
     try {
       await admin.query('begin');
       await admin.query(`alter database ${testDb.name} set app.business_id = ${value}`);
+      await admin.query(`alter role app_platform set app.outbox_scan = 'on'`);
       expect(await noStoredTenantSetting(admin, REAL)).toEqual([
         'a stored default sets app.business_id',
+        'a stored default sets app.outbox_scan',
       ]);
     } finally {
       await admin.query('rollback');

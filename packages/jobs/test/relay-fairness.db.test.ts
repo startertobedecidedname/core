@@ -96,8 +96,9 @@ describe('relay fairness', () => {
       // Pass 1 takes the 50 longest-waiting, all holders: each is held and steps back.
       expect(await relay()).toEqual({ relayed: 0, held: 50, failed: 0 });
       expect(await relayedKey(late, 'late')).toBe(false);
-      // Pass 2 serves the valid row: it has been due longer than any held row due again.
-      expect((await relay()).relayed).toBe(1);
+      // Pass 2 serves the valid row, and reads the two holders pass 1 did not reach (older than it,
+      // never held); the 50 held ones are not due again yet.
+      expect(await relay()).toEqual({ relayed: 1, held: 2, failed: 0 });
       expect(await relayedKey(late, 'late')).toBe(true);
     } finally {
       await settle([...holders, late]);

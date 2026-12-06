@@ -34,7 +34,10 @@ export interface RelayPassResult {
   readonly relayed: number;
   /** Rows of a known queue whose payload this release's parser refuses: left pending, retried later. */
   readonly held: number;
-  /** Businesses whose rows stay pending because pg-boss refused a send. */
+  /**
+   * Rows pg-boss refused to take (left pending and backed off like a held row), plus businesses
+   * whose whole pass failed (left pending, tried on the next pass).
+   */
   readonly failed: number;
 }
 
@@ -76,33 +79,66 @@ export async function relayOutbox(
           .for('update', { skipLocked: true });
         let sent = 0;
         let kept = 0;
+        let refused = 0;
         for (const row of rows) {
           const queue = byName.get(row.queue);
           const where = and(eq(jobOutbox.businessId, ctx.businessId), eq(jobOutbox.id, row.id));
-          let payload: unknown;
+          const backOff = () =>
+            ctx.tx.update(jobOutbox).set({ nextAttemptAt: HELD_RETRY_SQL }).where(where);
           try {
             if (queue === undefined) throw new Error('unknown queue');
-            payload = queue.parse(row.payload);
+            // The parser only validates: the job carries the payload as stored, so a release whose
+            // parser drops fields it does not know can never relay a newer row without them.
+            queue.parse(row.payload);
           } catch {
-            await ctx.tx.update(jobOutbox).set({ nextAttemptAt: HELD_RETRY_SQL }).where(where);
+            await backOff();
             kept += 1;
             continue;
           }
-          const data: BusinessJobData = { businessId: ctx.businessId, payload };
-          await boss.send(queue.name, data as object, { id: row.id, db: fromDrizzle(ctx.tx, sql) });
-          await ctx.tx
-            .update(jobOutbox)
-            .set({ relayedAt: sql`now()` })
-            .where(where);
-          sent += 1;
+          const data: BusinessJobData = { businessId: ctx.businessId, payload: row.payload };
+          try {
+            // A savepoint per row: a send pg-boss refuses undoes that row's send alone, and the
+            // row backs off like a held one, so it neither blocks the business's other rows nor
+            // keeps the business at the front of every pass.
+            await ctx.tx.transaction(async (rowTx) => {
+              await boss.send(queue.name, data as object, {
+                id: row.id,
+                db: fromDrizzle(rowTx, sql),
+              });
+              await rowTx
+                .update(jobOutbox)
+                .set({ relayedAt: sql`now()` })
+                .where(where);
+            });
+            sent += 1;
+          } catch (error) {
+            await backOff();
+            refused += 1;
+            report(
+              new Error(
+                `relay: a send failed in business ${ctx.businessId}: ${
+                  error instanceof Error ? error.message : String(error)
+                }`,
+                { cause: error },
+              ),
+            );
+          }
         }
-        return { sent, kept };
+        return { sent, kept, refused };
       });
       relayed += counts.sent;
       held += counts.kept;
+      failed += counts.refused;
     } catch (error) {
       failed += 1;
-      report(error instanceof Error ? error : new Error(String(error)));
+      report(
+        new Error(
+          `relay: business ${businessId} failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+          { cause: error },
+        ),
+      );
     }
   }
   return { relayed, held, failed };

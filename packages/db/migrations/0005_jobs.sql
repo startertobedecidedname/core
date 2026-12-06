@@ -23,7 +23,7 @@ CREATE TABLE "worker_heartbeats" (
 ALTER TABLE "job_outbox" ADD CONSTRAINT "job_outbox_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "job_outbox_pending" ON "job_outbox" USING btree ("business_id","created_at") WHERE relayed_at is null;--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "job_outbox" AS PERMISSIVE FOR ALL TO public USING (business_id = nullif(current_setting('app.business_id', true), '')::uuid) WITH CHECK (business_id = nullif(current_setting('app.business_id', true), '')::uuid);--> statement-breakpoint
-CREATE POLICY "job_outbox_relay_scan" ON "job_outbox" AS PERMISSIVE FOR SELECT TO "app_platform" USING (current_setting('app.outbox_scan', true) = 'on' and relayed_at is null);--> statement-breakpoint
+CREATE POLICY "job_outbox_relay_scan" ON "job_outbox" AS PERMISSIVE FOR SELECT TO "app_platform" USING (current_setting('app.outbox_scan', true) = 'on' and relayed_at is null and nullif(current_setting('app.business_id', true), '') is null);--> statement-breakpoint
 -- Hand-written from here. Replay sees neither grants nor the pgboss schema; the jobs package's tests
 -- check both (packages/jobs/test/privileges.db.test.ts).
 --
@@ -562,4 +562,9 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA pgboss FROM PUBLIC;--> statement-breakpoin
 GRANT USAGE ON SCHEMA pgboss TO app_platform;--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO app_platform;--> statement-breakpoint
 REVOKE INSERT, DELETE ON pgboss.version FROM app_platform;--> statement-breakpoint
+-- pg-boss runs the command text in pgboss.bam as whichever role processes it. Commands are added
+-- only by pg-boss's migrations, which run here as app_owner; app_platform may only move one through
+-- its states, so it can never plant SQL for a more privileged role to run.
+REVOKE INSERT, UPDATE, DELETE ON pgboss.bam FROM app_platform;--> statement-breakpoint
+GRANT UPDATE ("status", "started_on", "completed_on", "error") ON pgboss.bam TO app_platform;--> statement-breakpoint
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pgboss TO app_platform;

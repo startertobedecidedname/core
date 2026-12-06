@@ -7,8 +7,9 @@
 //    start sets the policy;
 // 2. registers a handler for every queue (the Handlers type makes a missing one a compile error;
 //    start() refuses a map that does not match the registry at run time too);
-// 3. registers the schedules and removes any schedule no longer in the list. pg-boss sends each
-//    occurrence of a schedule once, however many workers run it;
+// 3. registers the schedules and removes a schedule of a queue it knows that is no longer in the
+//    list (or under another key); a schedule of a queue it does not know belongs to another release
+//    and is left alone. pg-boss sends each occurrence of a schedule once, however many workers run it;
 // 4. relays the outbox into pg-boss (relay.ts), every `relayIntervalMs`;
 // 5. reports its signals every `signalIntervalMs`: the outbox totals (pending rows, rows held back
 //    for a payload a release could not parse, the oldest row's age) and dead-letter depth. Counts
@@ -237,9 +238,16 @@ export async function startJobWorker<R extends Registry>(
         },
       );
     }
+    // Reconciled on (queue, key) for the queues this release knows only: a schedule of a queue it
+    // does not know belongs to another release (in a rolling deploy, a newer one) and is left alone.
+    // Every schedule here uses pg-boss's default key, ''.
+    const known = new Set(queueList.map((q) => q.name));
     const wanted = new Set(options.schedules.map((s) => s.queue.name));
     for (const existing of await boss.getSchedules()) {
-      if (!wanted.has(existing.name)) await boss.unschedule(existing.name, existing.key);
+      if (!known.has(existing.name)) continue;
+      if (!wanted.has(existing.name) || existing.key !== '') {
+        await boss.unschedule(existing.name, existing.key);
+      }
     }
     for (const s of options.schedules) {
       await boss.schedule(

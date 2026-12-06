@@ -440,7 +440,7 @@
           "to": [
             "app_platform"
           ],
-          "using": "current_setting('app.outbox_scan', true) = 'on' and relayed_at is null"
+          "using": "current_setting('app.outbox_scan', true) = 'on' and relayed_at is null and nullif(current_setting('app.business_id', true), '') is null"
         }
       },
       "checkConstraints": {

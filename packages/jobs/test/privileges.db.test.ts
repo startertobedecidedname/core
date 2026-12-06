@@ -68,6 +68,25 @@ describe('pgboss schema privileges', () => {
     expect(rows[0]?.n).toBe(0);
   });
 
+  it('app_platform cannot add or remove a background command, or change one but its status', async () => {
+    // pg-boss runs pgboss.bam's command text as whichever role processes it: app_platform must not
+    // be able to plant one for a more privileged role to run.
+    expect(
+      await denied(
+        'app_platform',
+        `insert into pgboss.bam (name, version, table_name, command) values ('x', 1, 'job_common', 'select 1')`,
+      ),
+    ).toMatch(/permission denied/);
+    expect(await denied('app_platform', 'delete from pgboss.bam')).toMatch(/permission denied/);
+    const { rows } = await testDb.pool('app_owner').query<{ column: string }>(
+      `select a.attname as column from pg_attribute a
+       where a.attrelid = 'pgboss.bam'::regclass and a.attnum > 0 and not a.attisdropped
+         and has_column_privilege('app_platform', a.attrelid, a.attnum, 'UPDATE')
+       order by a.attname`,
+    );
+    expect(rows.map((r) => r.column)).toEqual(['completed_on', 'error', 'started_on', 'status']);
+  });
+
   it('app_platform cannot add or remove the schema version row', async () => {
     expect(await denied('app_platform', 'delete from pgboss.version')).toMatch(/permission denied/);
     expect(await denied('app_platform', `insert into pgboss.version (version) values (1)`)).toMatch(

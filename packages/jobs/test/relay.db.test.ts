@@ -180,9 +180,15 @@ describe('relayOutbox()', () => {
     expect(created).toBe(true);
     const errors: Error[] = [];
     expect(await relay([later], errors)).toEqual({ relayed: 0, held: 0, failed: 1 });
-    expect(errors.map((e) => e.message)).toEqual(['Queue test.later does not exist']);
+    expect(errors.map((e) => e.message)).toEqual([
+      `relay: a send failed in business ${b}: Queue test.later does not exist`,
+    ]);
     expect(await outboxRow(b, id)).toEqual({ relayed: false });
+    // The refused row backs off like a held one, so it never keeps its business at the front.
+    expect(await retryInSeconds(b, id)).toBeGreaterThan(0.5);
     await boss.createQueue('test.later');
+    expect(await relay([later])).toEqual({ relayed: 0, held: 0, failed: 0 });
+    await makeDue(b, id);
     expect(await relay([later])).toEqual({ relayed: 1, held: 0, failed: 0 });
     expect(await outboxRow(b, id)).toEqual({ relayed: true });
     expect((await job(id))?.name).toBe('test.later');
@@ -217,11 +223,17 @@ describe('relayOutbox()', () => {
     for (const row of scanned) {
       expect(Object.keys(row).sort()).toEqual(['businessId', 'due', 'oldestAgeSeconds']);
     }
-    // The setting is transaction-local: it is gone after the scan.
-    const after = await platform.query<{ v: string | null }>(
-      "select current_setting('app.outbox_scan', true) as v",
-    );
-    expect(['', null]).toContain(after.rows[0]?.v);
+    // The setting is transaction-local: it is gone after the scan, on the scan's own connection.
+    const single = new pg.Pool({ connectionString: urlFor(testDb, 'app_platform'), max: 1 });
+    try {
+      await scanPendingOutbox(drizzle({ client: single }), 10, ['test.note']);
+      const after = await single.query<{ v: string | null }>(
+        "select current_setting('app.outbox_scan', true) as v",
+      );
+      expect(['', null]).toContain(after.rows[0]?.v);
+    } finally {
+      await single.end();
+    }
     await relay();
   });
 
@@ -250,4 +262,119 @@ describe('relayOutbox()', () => {
     );
     expect(rows[0]?.n).toBe(20);
   });
+
+  it('skips rows another relay has locked, without waiting for them', async () => {
+    const { id } = await withBusiness(testDb.db, a, (ctx) =>
+      enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o-locked' }, { key: 'o-locked' }),
+    );
+    const holder = await platform.connect();
+    try {
+      await holder.query('begin');
+      await holder.query("select set_config('app.business_id', $1, true)", [a]);
+      await holder.query('select 1 from job_outbox where id = $1 for update', [id]);
+      const started = Date.now();
+      expect(await relay()).toEqual({ relayed: 0, held: 0, failed: 0 });
+      expect(Date.now() - started).toBeLessThan(5_000);
+      expect(await job(id)).toBeUndefined();
+    } finally {
+      await holder.query('rollback');
+      holder.release();
+    }
+    expect(await relay()).toEqual({ relayed: 1, held: 0, failed: 0 });
+  });
+
+  it("a failed send backs off that row alone; the business's other rows are relayed", async () => {
+    const later = defineQueue('test.later2', { scope: 'business', parse: notePayload });
+    const failing = await withBusiness(testDb.db, a, (ctx) =>
+      enqueueJob(ctx, later, { orderId: 'o-fail' }, { key: 'o-fail' }),
+    );
+    const fine = await withBusiness(testDb.db, a, (ctx) =>
+      enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o-fine' }, { key: 'o-fine' }),
+    );
+    const errors: Error[] = [];
+    expect(await relay([...QUEUE_LIST, later], errors)).toEqual({
+      relayed: 1,
+      held: 0,
+      failed: 1,
+    });
+    expect(errors).toHaveLength(1);
+    expect(await outboxRow(a, fine.id)).toEqual({ relayed: true });
+    expect((await job(fine.id))?.name).toBe('test.note');
+    expect(await outboxRow(a, failing.id)).toEqual({ relayed: false });
+    expect(await job(failing.id)).toBeUndefined();
+    expect(await retryInSeconds(a, failing.id)).toBeGreaterThan(0.5);
+    // Settled, so later tests start clean.
+    await boss.createQueue('test.later2');
+    await makeDue(a, failing.id);
+    expect(await relay([...QUEUE_LIST, later])).toEqual({ relayed: 1, held: 0, failed: 0 });
+  });
+
+  it("sends the stored payload, never the parser's output", async () => {
+    // An older release's parser that accepts a newer payload but drops what it does not know.
+    const lenient = {
+      ...TEST_QUEUES.note,
+      parse: (p: unknown) => ({ orderId: (p as { orderId: string }).orderId }),
+    };
+    const { rows } = await withBusiness(testDb.db, a, (ctx) =>
+      ctx.tx.execute<{ id: string }>(
+        sql`insert into job_outbox (business_id, queue, key, payload)
+            values (${a}, 'test.note', 'o-wide', '{"orderId":"o-wide","extra":7}'::jsonb)
+            returning id`,
+      ),
+    );
+    const id = rows[0]?.id ?? '';
+    expect(await relay([lenient])).toEqual({ relayed: 1, held: 0, failed: 0 });
+    expect(await job(id)).toEqual({
+      name: 'test.note',
+      data: { businessId: a, payload: { orderId: 'o-wide', extra: 7 } },
+    });
+  });
+
+  it("the scan's setting shows nothing beyond the business inside a business context", async () => {
+    await withBusiness(testDb.db, b, (ctx) =>
+      enqueueJob(ctx, TEST_QUEUES.note, { orderId: 'o-fence' }, { key: 'o-fence' }),
+    );
+    const seen = await withBusiness(relayDb, a, async (ctx) => {
+      await ctx.tx.execute(sql`select set_config('app.outbox_scan', 'on', true)`);
+      const { rows } = await ctx.tx.execute<{ business_id: string }>(
+        sql`select business_id from job_outbox where relayed_at is null`,
+      );
+      return new Set(rows.map((r) => r.business_id));
+    });
+    expect(seen.has(b)).toBe(false);
+    await relay();
+  });
+
+  it("withBusiness() refuses a connection that carries the scan's setting", async () => {
+    const tainted = new pg.Pool({
+      connectionString: urlFor(testDb, 'app_platform'),
+      max: 1,
+      options: '-c app.outbox_scan=on',
+    });
+    try {
+      await expect(
+        withBusiness(drizzle({ client: tainted }), a, () => Promise.resolve()),
+      ).rejects.toThrow(/already carries/);
+    } finally {
+      await tainted.end();
+    }
+  });
 });
+
+/** Seconds until a pending row is tried again (negative or null when it is due). */
+async function retryInSeconds(business: string, id: string): Promise<number> {
+  return withBusiness(relayDb, business, async (ctx) => {
+    const { rows } = await ctx.tx.execute<{ seconds: number | null }>(
+      sql`select extract(epoch from next_attempt_at - now())::float8 as seconds
+          from job_outbox where id = ${id}`,
+    );
+    return rows[0]?.seconds ?? -1;
+  });
+}
+
+/** Makes a backed-off row due now (as the worker role may). */
+async function makeDue(business: string, id: string): Promise<void> {
+  await withBusiness(relayDb, business, (ctx) =>
+    ctx.tx.execute(sql`update job_outbox set next_attempt_at = now() where id = ${id}`),
+  );
+}

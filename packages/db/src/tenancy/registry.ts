@@ -43,7 +43,7 @@ export const TENANT_POLICY_EXCEPTIONS: Readonly<Record<string, readonly TenantPo
         cmd: 'r',
         roles: ['app_platform'],
         using:
-          "((current_setting('app.outbox_scan'::text, true) = 'on'::text) AND (relayed_at IS NULL))",
+          "((current_setting('app.outbox_scan'::text, true) = 'on'::text) AND (relayed_at IS NULL) AND (NULLIF(current_setting('app.business_id'::text, true), ''::text) IS NULL))",
         check: null,
         reason:
           'a lookup before a business context exists (ARCHITECTURE §3): the job relay (§11) finds ' +
@@ -52,7 +52,9 @@ export const TENANT_POLICY_EXCEPTIONS: Readonly<Record<string, readonly TenantPo
           "business ids, counts and ages only; the rows are read inside each business's own " +
           'context. While the setting ' +
           'is on, the policy itself would show app_platform whole pending rows, payloads included ' +
-          '(the same data its relayed jobs hold); only the scan sets it. Two reviews (P0-12).',
+          '(the same data its relayed jobs hold); only the scan sets it (tenant-setting-scan census), ' +
+          'withBusiness() refuses a connection that carries it, no stored default may set it, and ' +
+          'the policy matches nothing inside a business context. Two reviews (P0-12).',
       },
     ],
   };

@@ -5,9 +5,8 @@
 // ids, counts and ages, never a row's queue, key or payload. Those are read inside each business's
 // own context.
 import { sql } from 'drizzle-orm';
+import { OUTBOX_SCAN_SETTING } from '../schema/jobs.js';
 import type { Database } from './context.js';
-
-const OUTBOX_SCAN_SETTING = 'app.outbox_scan';
 
 export interface PendingOutbox {
   readonly businessId: string;

@@ -14,7 +14,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { businesses, tenantPolicy } from './tenancy.js';
+import { businesses, NO_BUSINESS_CONTEXT_SQL, tenantPolicy } from './tenancy.js';
 
 /**
  * The transactional outbox. A business write enqueues a job by inserting a row here, in its own
@@ -25,6 +25,12 @@ import { businesses, tenantPolicy } from './tenancy.js';
  * A (queue, key) pair is unique within a business for as long as the row is kept: a repeated key
  * enqueues nothing.
  */
+/**
+ * The outbox scan's transaction-local setting (ARCHITECTURE §3): set only by the tenancy module's
+ * outbox scan, refused on entry by withBusiness(), and never stored as a default.
+ */
+export const OUTBOX_SCAN_SETTING = 'app.outbox_scan';
+
 export const jobOutbox = pgTable(
   'job_outbox',
   {
@@ -71,12 +77,16 @@ export const jobOutbox = pgTable(
     // A named lookup before a business context exists (ARCHITECTURE §3, registry.ts): the relay
     // finds which businesses have pending rows. Keyed on its own transaction-local setting, which
     // only the tenancy module's outbox scan sets (scanPendingOutbox, outboxTotals), and which
-    // returns business ids, counts and ages only. The rows themselves are read inside each business's own context.
+    // returns business ids, counts and ages only. It matches nothing inside a business context, so
+    // the setting can never widen what a business's own transaction sees. The rows themselves are
+    // read inside each business's own context.
     pgPolicy('job_outbox_relay_scan', {
       as: 'permissive',
       for: 'select',
       to: 'app_platform',
-      using: sql`current_setting('app.outbox_scan', true) = 'on' and relayed_at is null`,
+      using: sql.raw(
+        `current_setting('${OUTBOX_SCAN_SETTING}', true) = 'on' and relayed_at is null and ${NO_BUSINESS_CONTEXT_SQL}`,
+      ),
     }),
   ],
 ).enableRLS();

@@ -15,7 +15,7 @@ import {
 import { QUEUES } from '../src/queues.js';
 import { SCHEDULES } from '../src/schedules.js';
 import { startJobWorker, type RunningWorker } from '../src/worker.js';
-import { urlFor, waitFor } from './support.js';
+import { bareBoss, urlFor, waitFor } from './support.js';
 
 const testDb = useTestDatabase();
 const running: RunningWorker[] = [];
@@ -200,6 +200,37 @@ describe('the pg-boss schema (migration 0005)', () => {
     running.push(worker);
     const { rows } = await platform.query('select name from pgboss.schedule');
     expect(rows).toEqual([]);
+  });
+
+  it("leaves another release's schedules alone, and removes an extra key of a listed one", async () => {
+    const platform = pool('app_platform');
+    // A newer release's queue and schedule, which this release does not know.
+    const other = await bareBoss(testDb);
+    try {
+      await other.createQueue('platform.future_close');
+      await other.schedule('platform.future_close', '0 0 * * *');
+      await other.schedule('platform.heartbeat', '0 0 * * *', {}, { key: 'extra' });
+    } finally {
+      await other.stop({ graceful: false });
+    }
+    const worker = await startJobWorker({
+      connectionString: urlFor(testDb, 'app_platform'),
+      queues: QUEUES,
+      schedules: [{ queue: QUEUES.heartbeat, cron: '* * * * *' }],
+      onError: () => undefined,
+      onJobFailed: () => undefined,
+      onSignals: () => undefined,
+      handlers: { heartbeat: () => Promise.resolve() },
+    });
+    running.push(worker);
+    const { rows } = await platform.query<{ name: string; key: string }>(
+      'select name, key from pgboss.schedule order by name, key',
+    );
+    expect(rows).toEqual([
+      { name: 'platform.future_close', key: '' },
+      { name: 'platform.heartbeat', key: '' },
+    ]);
+    await platform.query(`delete from pgboss.schedule where name = 'platform.future_close'`);
   });
 
   it('a changed policy reaches a queue that already exists; the heartbeat keeps no dead letters', async () => {

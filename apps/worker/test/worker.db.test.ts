@@ -7,6 +7,9 @@ import pg from 'pg';
 import { inject, describe, expect, it } from 'vitest';
 import { assertPlatformRole, startWorker } from '../src/worker.js';
 
+/** The local stub email provider: these tests are about booting, not sending. */
+const STUB_NOTIFY = { email: { provider: 'stub' } } as const;
+
 const testDb = useTestDatabase();
 const urlFor = (role: DbRole) => roleUrl(inject('platformDb').adminUrl, role, testDb.name);
 
@@ -14,7 +17,7 @@ describe('startWorker()', () => {
   it('as app_platform: creates every queue and dead-letter queue, and schedules the heartbeat', async () => {
     const errors: Error[] = [];
     const worker = await startWorker(
-      { jobsDatabaseUrl: urlFor('app_platform') },
+      { jobsDatabaseUrl: urlFor('app_platform'), notify: STUB_NOTIFY },
       { report: (e) => errors.push(e), signals: () => undefined },
     );
     try {
@@ -42,7 +45,7 @@ describe('startWorker()', () => {
     expect(await schedulerState(testDb.pool('app_user'))).toEqual({ status: 'never' });
     // Every second, so the test need not wait for the next minute.
     const worker = await startWorker(
-      { jobsDatabaseUrl: urlFor('app_platform') },
+      { jobsDatabaseUrl: urlFor('app_platform'), notify: STUB_NOTIFY },
       {
         report: (e) => errors.push(e),
         signals: () => undefined,
@@ -64,7 +67,7 @@ describe('startWorker()', () => {
 
   it('stops once however many signals ask it to', async () => {
     const worker = await startWorker(
-      { jobsDatabaseUrl: urlFor('app_platform') },
+      { jobsDatabaseUrl: urlFor('app_platform'), notify: STUB_NOTIFY },
       { report: () => undefined, signals: () => undefined },
     );
     await expect(Promise.all([worker.stop(5_000), worker.stop(5_000)])).resolves.toEqual([
@@ -77,7 +80,7 @@ describe('startWorker()', () => {
   it.each<DbRole>(['app_user', 'app_owner'])('refuses to start as %s', async (role) => {
     await expect(
       startWorker(
-        { jobsDatabaseUrl: urlFor(role) },
+        { jobsDatabaseUrl: urlFor(role), notify: STUB_NOTIFY },
         { report: () => undefined, signals: () => undefined },
       ),
     ).rejects.toThrow(`the worker must connect as app_platform, not ${role}`);

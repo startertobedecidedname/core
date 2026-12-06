@@ -186,6 +186,9 @@ importers:
       '@platform/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
+      '@platform/notify':
+        specifier: workspace:*
+        version: link:../../packages/notify
       pg:
         specifier: 'catalog:'
         version: 8.23.1
@@ -505,6 +508,25 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/notify:
+    dependencies:
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../db
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@platform/intl-data':
+        specifier: workspace:*
+        version: link:../intl-data
+      '@platform/jobs':
+        specifier: workspace:*
+        version: link:../jobs
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
+      pg:
+        specifier: 'catalog:'
+        version: 8.23.1
     devDependencies:
       '@platform/config':
         specifier: workspace:*
@@ -512,6 +534,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.7
+      '@types/pg':
+        specifier: 'catalog:'
+        version: 8.23.1
       eslint:
         specifier: 'catalog:'
         version: 10.16.0

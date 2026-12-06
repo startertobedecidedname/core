@@ -18,3 +18,4 @@ export {
   SCHEDULES_FILE,
 } from './queue-handlers.js';
 export { checkVaultBoundary, VAULT_DIR } from './vault-boundary.js';
+export { checkNotifyTemplates, RENDERER_FILE } from './notify-templates.js';

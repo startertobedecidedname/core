@@ -8,6 +8,9 @@ import { QUEUES, schedulerReadiness } from '@platform/jobs';
 import { inject, describe, expect, it } from 'vitest';
 import { startWorker } from '../src/worker.js';
 
+/** The local stub email provider: these tests are about booting, not sending. */
+const STUB_NOTIFY = { email: { provider: 'stub' } } as const;
+
 const testDb = useTestDatabase();
 const urlFor = (role: DbRole) => roleUrl(inject('platformDb').adminUrl, role, testDb.name);
 
@@ -34,7 +37,7 @@ describe('GET /ready with the scheduler check', () => {
 
   it('passes once the worker has beaten, and fails again when the beat goes stale', async () => {
     const worker = await startWorker(
-      { jobsDatabaseUrl: urlFor('app_platform') },
+      { jobsDatabaseUrl: urlFor('app_platform'), notify: STUB_NOTIFY },
       {
         report: (e) => {
           throw e;

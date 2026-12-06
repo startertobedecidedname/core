@@ -9,6 +9,7 @@ import {
   type Schedule,
   type WorkerSignals,
 } from '@platform/jobs';
+import { notificationChannels } from '@platform/notify';
 import type pg from 'pg';
 import type { WorkerConfig } from './config.js';
 import { createHandlers } from './handlers.js';
@@ -123,7 +124,10 @@ export async function startWorker(
     const jobs = await startJobWorker({
       connectionString: config.jobsDatabaseUrl,
       queues: QUEUES,
-      handlers: createHandlers({ platformDb }),
+      handlers: createHandlers({
+        platformDb,
+        notifyChannels: notificationChannels(config.notify, fetch),
+      }),
       schedules: options.schedules ?? SCHEDULES,
       retiredSchedules: RETIRED_SCHEDULES,
       onError: options.report,

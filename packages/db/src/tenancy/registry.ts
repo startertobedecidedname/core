@@ -24,6 +24,9 @@ export const TENANT_TABLES: Readonly<Record<string, string>> = {
   job_outbox: 'business_id',
   // Sealed business secrets (packages/vault, ARCHITECTURE §8).
   vault_secrets: 'business_id',
+  notifications: 'business_id',
+  notification_log: 'business_id',
+  consent_records: 'business_id',
 };
 
 /** An extra policy on a tenant table, exactly as Postgres prints it back. */
@@ -88,6 +91,35 @@ export const TENANT_GRANT_EXCEPTIONS: Readonly<Record<string, readonly TenantGra
         "the job relay reads pending rows, marks them relayed, and sets a held row's retry time " +
         '(UPDATE of relayed_at and next_attempt_at only), ' +
         "inside each business's own context (ARCHITECTURE §11).",
+    },
+  ],
+  notifications: [
+    {
+      role: 'app_platform',
+      privileges: ['SELECT', 'UPDATE'],
+      reason:
+        'the notification worker reads a notification (its plaintext recipient included, only ' +
+        'while pending) and moves it on: UPDATE of step, attempt, status, finished_at, and of ' +
+        "recipient and values only to clear them; inside each business's own context " +
+        '(ARCHITECTURE §10).',
+    },
+  ],
+  notification_log: [
+    {
+      role: 'app_platform',
+      privileges: ['INSERT'],
+      reason:
+        'the notification worker logs each delivery attempt (hashed recipient, codes only); it ' +
+        "cannot read the log back. Inside each business's own context (ARCHITECTURE §10).",
+    },
+  ],
+  consent_records: [
+    {
+      role: 'app_platform',
+      privileges: ['SELECT'],
+      reason:
+        'the notification worker reads consent again before each delivery, so a withdrawal ' +
+        "takes effect at the next send (GUARDRAILS §3.6). Inside each business's own context.",
     },
   ],
 };

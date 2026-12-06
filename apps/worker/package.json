@@ -27,6 +27,7 @@
   "dependencies": {
     "@platform/db": "workspace:*",
     "@platform/jobs": "workspace:*",
+    "@platform/notify": "workspace:*",
     "pg": "catalog:"
   }
 }

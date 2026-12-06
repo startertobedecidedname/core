@@ -18,6 +18,8 @@ export {
   DEFAULT_RETRY,
   QUEUES,
   emptyPayload,
+  notificationPayload,
+  type NotificationPayload,
   type PayloadOf,
   type QueueDefinition,
   type QueueKey,

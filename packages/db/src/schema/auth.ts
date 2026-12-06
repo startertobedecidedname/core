@@ -15,16 +15,31 @@
 // sign-in (the authenticator's AAGUID, transports and device type come with the credential).
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   index,
-  integer,
+  pgPolicy,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+
+/**
+ * Row-level security on an identity table: one policy, for app_auth only. The grants already keep
+ * every other role out; with RLS forced too, a grant made by mistake (or by infrastructure) still
+ * shows another role no row.
+ */
+const appAuthOnly = (table: string) =>
+  pgPolicy(`${table}_app_auth`, {
+    as: 'permissive',
+    for: 'all',
+    to: 'app_auth',
+    using: sql`true`,
+    withCheck: sql`true`,
+  });
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -44,17 +59,20 @@ export const users = pgTable(
   },
   (t) => [
     // Better Auth stores emails lower-cased; anything else would allow two accounts per address.
-    // One form per address: trimmed, NFC, lower-case, one `@`. lower() follows the database's
-    // collation, so packages/auth normalises the same way before every write (P0-10 part 2).
+    // One form per address: trimmed, NFC, lower-case, one `@`. lower() is judged under the ICU root
+    // collation, so a capital outside ASCII is refused whatever the database's own collation (under
+    // C, lower() would change ASCII only). packages/auth normalises the same way before every write
+    // (P0-10 part 2).
     check(
       'users_email_normal',
-      sql`${t.email} = lower(normalize(btrim(${t.email}), NFC)) and length(${t.email}) <= 320
+      sql`${t.email} = lower(normalize(btrim(${t.email}), NFC) collate "und-x-icu") and length(${t.email}) <= 320
           and ${t.email} ~ '^[^@[:space:]]+@[^@[:space:]]+$'`,
     ),
     check('users_no_image', sql`${t.image} is null`),
     check('users_name_length', sql`length(${t.name}) <= 200`),
+    appAuthOnly('users'),
   ],
-);
+).enableRLS();
 
 export const sessions = pgTable(
   'sessions',
@@ -74,8 +92,9 @@ export const sessions = pgTable(
   (t) => [
     index('sessions_user_id_idx').on(t.userId),
     check('sessions_no_device_data', sql`${t.ipAddress} is null and ${t.userAgent} is null`),
+    appAuthOnly('sessions'),
   ],
-);
+).enableRLS();
 
 export const accounts = pgTable(
   'accounts',
@@ -107,22 +126,23 @@ export const accounts = pgTable(
       sql`${t.accessToken} is null and ${t.refreshToken} is null and ${t.idToken} is null
           and ${t.password} is null`,
     ),
+    appAuthOnly('accounts'),
   ],
-);
+).enableRLS();
 
 export const verifications = pgTable(
   'verifications',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     // For a magic link, P0-10 part 2 must store a hash of the token (Better Auth's default is the
-    // token itself).
+    // token itself), with a test that a raw token is refused; nothing here enforces it yet.
     identifier: text('identifier').notNull(),
     value: text('value').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     ...timestamps,
   },
-  (t) => [index('verifications_identifier_idx').on(t.identifier)],
-);
+  (t) => [index('verifications_identifier_idx').on(t.identifier), appAuthOnly('verifications')],
+).enableRLS();
 
 export const passkeys = pgTable(
   'passkeys',
@@ -134,7 +154,8 @@ export const passkeys = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     credentialID: text('credential_id').notNull().unique(),
-    counter: integer('counter').notNull(),
+    // WebAuthn's signature counter: an unsigned 32-bit number.
+    counter: bigint('counter', { mode: 'number' }).notNull(),
     deviceType: text('device_type').notNull(),
     backedUp: boolean('backed_up').notNull(),
     transports: text('transports'),
@@ -143,6 +164,7 @@ export const passkeys = pgTable(
   },
   (t) => [
     index('passkeys_user_id_idx').on(t.userId),
-    check('passkeys_counter_check', sql`${t.counter} >= 0`),
+    check('passkeys_counter_check', sql`${t.counter} >= 0 and ${t.counter} <= 4294967295`),
+    appAuthOnly('passkeys'),
   ],
-);
+).enableRLS();

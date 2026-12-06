@@ -65,7 +65,8 @@ export const GLOBAL_TABLES: Readonly<Record<string, string>> = {
   users: 'accounts of people: a person belongs to no business',
   sessions: 'sign-in sessions of an account, not of a business',
   accounts: 'how an account signs in (magic link, Google, Apple), not business data',
-  verifications: 'short-lived sign-in proofs (hashed magic-link tokens), not business data',
+  verifications:
+    'short-lived sign-in proofs (magic-link tokens, which P0-10 part 2 stores hashed), not business data',
   passkeys: "an account's passkey public keys, not business data",
   // Product-lead ruling, 2026-12-03: events that belong to no business (sign-ins, platform staff,
   // the billing system) are chained at platform level. app_user may only insert; app_platform reads.

@@ -4,7 +4,9 @@
 //
 // The defaults below are a proposal for the product lead to confirm (listed in the P0-10 PR). They
 // start safe: the payment provider connection, payouts and the platform billing stay with the owner;
-// no cashier, kitchen or driver permission reaches billing, payments or members.
+// no cashier, kitchen or driver permission reaches billing, payments or members. Rule for later
+// permissions: anything that could take over the business (the owner's contact or recovery
+// details, where money is paid out, refund limits) is owner-only, never under `business.manage`.
 
 /**
  * The roles a member of a business can hold, in the database's order. The database's
@@ -40,10 +42,17 @@ export const PERMISSIONS = Object.freeze([
   'orders.view',
   /** Take and change orders and bookings at the counter. */
   'orders.manage',
+  /**
+   * Mark a cash or bank-transfer order paid (GUARDRAILS §1.4): whoever took the money, at the
+   * counter or at the door. Not a `payments.*` permission: it moves no money and needs no provider.
+   */
+  'orders.mark_paid',
   /** The kitchen display: tickets and their status. */
   'kitchen.work',
   /** Deliveries assigned to the member. */
   'deliveries.work',
+  /** The dispatch board: assign and batch deliveries. */
+  'deliveries.dispatch',
   /** Reports and exports. */
   'reports.view',
 ] as const);
@@ -57,9 +66,11 @@ const grants = (list: readonly Permission[]): readonly Permission[] => Object.fr
 export const PERMISSION_MAP: Readonly<Record<BusinessRole, readonly Permission[]>> = Object.freeze({
   owner: grants(PERMISSIONS),
   manager: grants(PERMISSIONS.filter((p) => !OWNER_ONLY.includes(p))),
-  cashier: grants(['orders.view', 'orders.manage']),
-  kitchen: grants(['orders.view', 'kitchen.work']),
-  driver: grants(['deliveries.work']),
+  cashier: grants(['orders.view', 'orders.manage', 'orders.mark_paid']),
+  // The kitchen display only: its tickets carry what to make, never the customer's contact details,
+  // so a kitchen member gets no order list (GUARDRAILS §3.1).
+  kitchen: grants(['kitchen.work']),
+  driver: grants(['deliveries.work', 'orders.mark_paid']),
 });
 
 function isRole(value: unknown): value is BusinessRole {

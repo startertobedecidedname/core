@@ -74,6 +74,31 @@ describe('can()', () => {
     },
   );
 
+  it('lets the members who take cash record it, and nobody else; it is not a payments permission', () => {
+    // GUARDRAILS §1.4: a cash or bank-transfer order becomes paid only when an authenticated
+    // business user marks it paid: the cashier at the counter, the driver who collected it.
+    for (const role of ['owner', 'manager', 'cashier', 'driver']) {
+      expect(can(role, 'orders.mark_paid'), role).toBe(true);
+    }
+    expect(can('kitchen', 'orders.mark_paid')).toBe(false);
+    expect((PERMISSIONS as readonly string[]).filter((p) => p.startsWith('payments.'))).toEqual([
+      'payments.connect',
+      'payments.refund',
+    ]);
+  });
+
+  it('keeps kitchen members to the kitchen display, without the order list', () => {
+    expect(PERMISSION_MAP.kitchen).toEqual(['kitchen.work']);
+  });
+
+  it('lets the owner and managers dispatch deliveries, and no one else', () => {
+    for (const role of ['owner', 'manager'])
+      expect(can(role, 'deliveries.dispatch'), role).toBe(true);
+    for (const role of ['cashier', 'kitchen', 'driver']) {
+      expect(can(role, 'deliveries.dispatch'), role).toBe(false);
+    }
+  });
+
   it('gives a cashier orders, a kitchen member the kitchen, a driver deliveries', () => {
     expect(can('cashier', 'orders.manage')).toBe(true);
     expect(can('cashier', 'kitchen.work')).toBe(false);

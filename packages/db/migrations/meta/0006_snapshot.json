@@ -1,5 +1,5 @@
 {
-  "id": "08684e04-4aa2-4d63-ad73-0c2e44ba071a",
+  "id": "cb1d01a1-6018-4446-b0e1-4ae67082a703",
   "prevId": "1f9b482c-aa33-4e36-b886-2ba57fac3338",
   "version": "7",
   "dialect": "postgresql",
@@ -145,14 +145,25 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
+      "policies": {
+        "accounts_app_auth": {
+          "name": "accounts_app_auth",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
       "checkConstraints": {
         "accounts_no_secrets": {
           "name": "accounts_no_secrets",
           "value": "\"accounts\".\"access_token\" is null and \"accounts\".\"refresh_token\" is null and \"accounts\".\"id_token\" is null\n          and \"accounts\".\"password\" is null"
         }
       },
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.audit_chain_heads": {
       "name": "audit_chain_heads",
@@ -755,7 +766,7 @@
         },
         "counter": {
           "name": "counter",
-          "type": "integer",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": true
         },
@@ -833,14 +844,25 @@
           ]
         }
       },
-      "policies": {},
+      "policies": {
+        "passkeys_app_auth": {
+          "name": "passkeys_app_auth",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
       "checkConstraints": {
         "passkeys_counter_check": {
           "name": "passkeys_counter_check",
-          "value": "\"passkeys\".\"counter\" >= 0"
+          "value": "\"passkeys\".\"counter\" >= 0 and \"passkeys\".\"counter\" <= 4294967295"
         }
       },
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.platform_audit_chain_head": {
       "name": "platform_audit_chain_head",
@@ -1123,14 +1145,25 @@
           ]
         }
       },
-      "policies": {},
+      "policies": {
+        "sessions_app_auth": {
+          "name": "sessions_app_auth",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
       "checkConstraints": {
         "sessions_no_device_data": {
           "name": "sessions_no_device_data",
           "value": "\"sessions\".\"ip_address\" is null and \"sessions\".\"user_agent\" is null"
         }
       },
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.users": {
       "name": "users",
@@ -1196,11 +1229,22 @@
           ]
         }
       },
-      "policies": {},
+      "policies": {
+        "users_app_auth": {
+          "name": "users_app_auth",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
       "checkConstraints": {
         "users_email_normal": {
           "name": "users_email_normal",
-          "value": "\"users\".\"email\" = lower(normalize(btrim(\"users\".\"email\"), NFC)) and length(\"users\".\"email\") <= 320\n          and \"users\".\"email\" ~ '^[^@[:space:]]+@[^@[:space:]]+$'"
+          "value": "\"users\".\"email\" = lower(normalize(btrim(\"users\".\"email\"), NFC) collate \"und-x-icu\") and length(\"users\".\"email\") <= 320\n          and \"users\".\"email\" ~ '^[^@[:space:]]+@[^@[:space:]]+$'"
         },
         "users_no_image": {
           "name": "users_no_image",
@@ -1211,7 +1255,7 @@
           "value": "length(\"users\".\"name\") <= 200"
         }
       },
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.verifications": {
       "name": "verifications",
@@ -1277,9 +1321,20 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
+      "policies": {
+        "verifications_app_auth": {
+          "name": "verifications_app_auth",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.worker_heartbeats": {
       "name": "worker_heartbeats",

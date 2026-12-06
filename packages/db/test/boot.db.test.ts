@@ -258,6 +258,15 @@ describe('databaseRoleViolations()', () => {
     }
   });
 
+  it('refuses a business role that is a member of the sign-in role (it could read every account)', async () => {
+    const role = `pt_auth_${String(Date.now())}`;
+    await asNewRole(role, [`create role ${role} login in role app_auth`], async (client) => {
+      expect(await databaseRoleViolations(client)).toContain(
+        'the database role is a member of the sign-in role',
+      );
+    });
+  });
+
   it('refuses a role that owns a function (dropping it can drop a guard trigger)', async () => {
     const role = `pt_fn_${String(Date.now())}`;
     await asNewRole(

@@ -34,6 +34,7 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
     owns_types: boolean;
     all_data: boolean;
     switched_role: boolean;
+    member_of_auth: boolean;
   }>(`
     select
       exists (select 1 from pg_roles r
@@ -66,7 +67,11 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
       exists (select 1 from pg_roles r
               where r.rolname in ('pg_read_all_data', 'pg_write_all_data')
                 and pg_has_role(current_user, r.oid, 'MEMBER')) as all_data,
-      session_user <> current_user as switched_role
+      session_user <> current_user as switched_role,
+      (current_user <> 'app_auth'
+        and exists (select 1 from pg_roles r
+                    where r.rolname = 'app_auth' and pg_has_role(current_user, r.oid, 'MEMBER')))
+        as member_of_auth
   `);
   const r = rows[0];
   if (!r) throw new Error('the database role check returned no row');
@@ -90,5 +95,8 @@ export async function databaseRoleViolations(db: Queryable): Promise<string[]> {
   }
   if (r.server_files) violations.push('the database role can reach server files or programs');
   if (r.replication) violations.push('the database role can replicate the database');
+  // Only sign-in connects as the sign-in role; a business role that could SET ROLE to it could
+  // read every account (ARCHITECTURE §3).
+  if (r.member_of_auth) violations.push('the database role is a member of the sign-in role');
   return violations;
 }

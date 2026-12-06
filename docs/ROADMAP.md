@@ -120,12 +120,15 @@ All contact details in seed data are fictional: `example.com` or `.invalid` addr
 - Built in two PRs: the identity tables, roles and permission map first; then sign-in (Better Auth), sessions and route guards.
 - Part 2 must also:
   - connect Better Auth as `app_auth` only, with database-generated UUIDs;
-  - clear the IP address and user agent Better Auth writes on a session, and the provider tokens on an account, before every write (the check constraints refuse them);
+  - clear the IP address and user agent Better Auth writes on a session, the provider tokens on an account, and the profile image social sign-in sets on a user, before every write (the check constraints refuse them);
   - normalise an email address as the database checks it (trimmed, NFC, lower-case) before every write;
-  - store magic-link tokens hashed, single-use and short-lived, and purge expired verifications and sessions;
+  - store magic-link tokens hashed, single-use and short-lived (a test shows a raw token is refused), and purge expired verifications and sessions;
+  - store session tokens hashed, or record the product lead's acceptance of raw ones (a backup or a read as `app_auth` would hold every live session token);
   - link a provider identity to an existing account only through a verified email address;
   - read the member's role from the database on every request;
-  - add a membership only with the person's consent (an invite they accept), enforce `canChangeMember`, and keep at least one owner;
+  - add a membership only with the person's consent (an invite they accept), enforce `canChangeMember`, and keep at least one owner, enforced by the database (a co-owner cannot remove the last other owner, and the last owner cannot step down);
+  - close the account-existence oracle: today `app_user` may insert a membership for any account id, and the foreign key's answer shows whether that account exists; membership inserts go through the invite path only;
+  - give the `app_auth` login the same boot guard the API has, refusing membership of any business role;
   - test that every field Better Auth needs exists in the identity tables;
   - grant `app_auth` what it needs to write sign-ins to the platform audit chain.
 - Every route declares its auth.

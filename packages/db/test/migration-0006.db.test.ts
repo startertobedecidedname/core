@@ -108,6 +108,13 @@ describe('migration 0006 on a database with memberships', () => {
       c.query<{ n: string }>(`select count(*)::text as n from pg_class where relname = 'users'`),
     );
     expect(left.rows[0]?.n).toBe('0');
+    // And memberships keeps FORCE row-level security: the lift inside 0006 rolled back with it.
+    const force = await asSuperuser(database, (c) =>
+      c.query<{ force: boolean }>(
+        `select relforcerowsecurity as force from pg_class where oid = 'public.memberships'::regclass`,
+      ),
+    );
+    expect(force.rows[0]?.force).toBe(true);
   });
 
   it('maps the old staff role to cashier instead of failing on it', async () => {

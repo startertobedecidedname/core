@@ -70,6 +70,66 @@ describe('identity table privileges', () => {
     expect(granted).toEqual(expected);
   });
 
+  it('forces row-level security on them, with one policy for app_auth: a mistaken grant shows nothing', async () => {
+    const tables = await asAdmin(async (c) => {
+      const r = await c.query<{ t: string; rls: boolean; force: boolean; policies: string[] }>(
+        `select c.relname as t, c.relrowsecurity as rls, c.relforcerowsecurity as force,
+                coalesce(array_agg(p.polname || ':' || pg_get_userbyid(r.r)::text
+                                   order by p.polname) filter (where p.polname is not null),
+                         '{}') as policies
+           from pg_class c
+           left join pg_policy p on p.polrelid = c.oid
+           left join lateral unnest(p.polroles) as r(r) on true
+          where c.oid = any(array(select ('public.' || t)::regclass from unnest($1::text[]) as t))
+          group by c.relname, c.relrowsecurity, c.relforcerowsecurity order by c.relname`,
+        [IDENTITY],
+      );
+      return r.rows;
+    });
+    expect(tables).toEqual(
+      [...IDENTITY].sort().map((t) => ({
+        t,
+        rls: true,
+        force: true,
+        policies: [`${t}_app_auth:app_auth`],
+      })),
+    );
+    // A grant made by mistake (or by infrastructure) still shows another role no account.
+    const seen = await asAdmin(async (c) => {
+      await c.query('begin');
+      try {
+        await c.query('grant select on users to app_user');
+        await c.query('set local role app_user');
+        const r = await c.query<{ n: number }>('select count(*)::int as n from users');
+        return r.rows[0]?.n;
+      } finally {
+        await c.query('rollback');
+      }
+    });
+    expect(seen).toBe(0);
+  });
+
+  it('lets app_auth never change a row id or the account a row belongs to', async () => {
+    const columns = await asAdmin(async (c) => {
+      const r = await c.query<{ x: string }>(
+        `select a.attrelid::regclass::text || '.' || a.attname as x
+           from pg_attribute a
+          where a.attrelid = any(array(select ('public.' || t)::regclass from unnest($1::text[]) as t))
+            and a.attnum > 0 and not a.attisdropped and a.attname in ('id', 'user_id')
+            and has_column_privilege('app_auth', a.attrelid, a.attnum, 'UPDATE')`,
+        [IDENTITY],
+      );
+      return r.rows.map((x) => x.x);
+    });
+    expect(columns).toEqual([]);
+    expect(await state('update users set id = gen_random_uuid() where id = $1', [user.id])).toBe(
+      '42501',
+    );
+    expect(await state('update users set name = $2 where id = $1', [user.id, 'Fixture'])).toBe(
+      'ok',
+    );
+  });
+
   it('keeps a business request (app_user) from reading or changing any account', async () => {
     const business = await createTestBusiness(testDb.db);
     const victim = `'${user.id}'`;
@@ -146,6 +206,9 @@ describe('what the identity tables may hold', () => {
       'two@at@example.invalid',
       'in side@example.invalid',
       `${'a'.repeat(309)}@example.invalid`,
+      // A capital outside ASCII: lower-case is judged by Unicode, whatever the database's collation.
+      'JOS\u00c9@example.invalid',
+      'jos\u00c9@example.invalid',
     ];
     for (const email of refused) expect(await insert(email), JSON.stringify(email)).toBe('23514');
     expect(await insert(user.email)).toBe('23505');
@@ -187,6 +250,10 @@ describe('what the identity tables may hold', () => {
       );
     expect(await insert(-1, null)).toBe('23514');
     expect(await insert(0, null)).toBe('ok');
+    // WebAuthn's signature counter is an unsigned 32-bit number.
+    expect(await insert(2 ** 31, null)).toBe('ok');
+    expect(await insert(2 ** 32 - 1, null)).toBe('ok');
+    expect(await insert(2 ** 32, null)).toBe('23514');
     expect(
       await state(
         `insert into passkeys (public_key, user_id, credential_id, counter, device_type, backed_up,

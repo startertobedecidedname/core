@@ -57,7 +57,7 @@ async function locked<T>(client: pg.Client, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Creates or re-asserts the four application roles. Idempotent. */
+/** Creates or re-asserts the five application roles. Idempotent. */
 export async function ensureRoles(client: pg.Client): Promise<void> {
   const sql = readFileSync(ROLES_SQL, 'utf8');
   await locked(client, () => client.query(sql));
